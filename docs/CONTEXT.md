@@ -1,85 +1,150 @@
-# Hostlight Context
+# Hostlight 上下文
 
-Hostlight is a macOS-native server workspace for developers and lightweight operators who use SSH as the trust boundary for remote status, Docker, file transfer, command execution, and terminal workflows.
+状态：Draft  
+最后更新：2026-07-08
 
-## Language
+## 产品边界
 
-**Host**:
-A remote machine saved as a managed server asset in Hostlight. A Host has connection identity, grouping metadata, health state, file paths, command history, and audit history.
-_Avoid_: Server row, session string, machine entry
+Hostlight 是 macOS 原生 SSH 服务器工作台。
 
-**Workspace**:
-A top-level local organization space for Hosts, groups, smart views, snippets, and audit records.
-_Avoid_: Organization, project. Use "team" only for personas or business context until a future Team/Vault product model is specified.
+默认前提：
 
-**Group**:
-A user-defined collection of Hosts inside a Workspace.
-_Avoid_: Folder when describing product concepts
+- SSH 是信任边界。
+- 本地优先，不默认上传服务器信息、凭据、命令输出或远端路径。
+- 不安装远端 agent。
+- 不默认开启 Docker TCP API。
+- 官网直发版本优先，App Store 能力差异后置验证。
 
-**Tag**:
-A lightweight label used to filter, search, and visually classify Hosts.
-_Avoid_: Group when the Host can have multiple labels
+## 术语表
 
-**Environment**:
-A Host classification that indicates operational risk, such as production, staging, development, or homelab.
-_Avoid_: Tag when risk policy depends on the value
+### Host
 
-**Host Snapshot**:
-The latest locally stored observation of a Host's reachability, health metrics, Docker summary, and collection errors.
-_Avoid_: Monitoring event, telemetry record
+远端机器在 Hostlight 中保存和管理的服务器资产。
 
-**Health Indicator**:
-A compact user-facing summary of a Host's current or last-known condition, including clear reasons when abnormal.
-_Avoid_: Red dot without reason, monitoring alert
+包含连接身份、分组元数据、健康状态、文件路径、命令历史和审计历史。
 
-**Remote Action**:
-Any operation Hostlight initiates over SSH or SFTP that can change remote state or retrieve user-selected remote data.
-_Avoid_: Background job when user intent and auditability matter
+避免使用：Server row、session string、machine entry。
 
-**Remote Probe**:
-A read-only command Hostlight runs over SSH to collect a Host Snapshot. A Remote Probe must be allowlisted, bounded, parsed, redacted where needed, and audited separately from user-triggered Remote Actions.
-_Avoid_: Silent background command, generic Remote Action
+### Workspace
 
-**Command Snippet**:
-A reusable command template with variables, environment constraints, and a risk level.
-_Avoid_: Macro, script, automation unless it performs multi-step logic
+Host、Group、Smart View、Snippet 和 Audit Record 的顶层本地组织空间。
 
-**Command Run**:
-A single execution of a rendered Command Snippet or ad hoc command against one Host.
-_Avoid_: Terminal session, log line
+避免使用：Organization、project。除非未来定义 Team/Vault 产品模型，否则不要把 Workspace 称为 team。
 
-**Command Block**:
-The structured UI record of a Command Run, including the rendered command, timing, exit code, stdout, stderr, and follow-up actions.
-_Avoid_: Raw terminal output
+### Group
 
-**Audit Record**:
-A local, user-reviewable record of a connection, trust decision, Remote Probe lifecycle, Last-Known View access, Credential Reference lifecycle, Remote Action, Docker Action, Transfer Job, or Command Run.
-_Avoid_: Analytics event, cloud log
+Workspace 内用户定义的一组 Host。
 
-**Credential Reference**:
-A local reference from Hostlight metadata to secret material stored in macOS Keychain or an approved system credential source.
-_Avoid_: Password field, secret copy
+避免使用：Folder。
 
-**Known Host Verification**:
-The user-visible trust decision for an SSH host key fingerprint, including first-use confirmation and changed-key warning.
-_Avoid_: Silent SSH acceptance
+### Tag
 
-**Docker Action**:
-A Remote Action targeting Docker state through the Host's SSH trust channel.
-_Avoid_: Docker API call when the product contract is SSH-first
+用于筛选、搜索和视觉分类 Host 的轻量标签。
 
-**Destructive Docker Action**:
-A Docker Action that can delete containers, images, volumes, networks, or build cache.
-_Avoid_: Cleanup, prune shortcut
+当一个 Host 可以拥有多个标签时，不要把 Tag 称为 Group。
 
-**Transfer Job**:
-A single queued SFTP upload or download with progress, conflict handling, cancellation, and retry state.
-_Avoid_: File copy when queue behavior matters
+### Environment
 
-**Conflict Resolution**:
-The user's explicit decision for handling a Transfer Job path collision.
-_Avoid_: Silent overwrite
+Host 的风险分类，例如 production、staging、development、homelab。
 
-**Last-Known View**:
-The offline Host detail view based on the most recent Host Snapshot and audit records.
-_Avoid_: Empty state for a previously configured Host
+当风险策略依赖这个值时，不要把 Environment 称为普通 Tag。
+
+### Health Indicator
+
+Host 当前或最后已知状态的紧凑用户可见摘要，异常时必须给出原因。
+
+避免使用：没有原因的红点。
+
+### Host Snapshot
+
+最近一次本地保存的 Host 观测结果，包含 reachability、健康指标、Docker summary 和采集错误。
+
+避免使用：Monitoring event、telemetry record。
+
+### Last-Known View
+
+基于最近 Host Snapshot 和 Audit Record 展示的离线 Host 详情。
+
+已有 Host 离线时应展示 Last-Known View，而不是空状态。
+
+### Remote Probe
+
+Hostlight 通过 SSH 运行的只读采集命令，用于生成 Host Snapshot。
+
+Remote Probe 必须 allowlisted、bounded、parsed、redacted，并独立审计。
+
+避免使用：Silent background command、generic Remote Action。
+
+### Remote Action
+
+Hostlight 通过 SSH 或 SFTP 发起的远程操作，会改变远端状态或获取用户选择的远端数据。
+
+Remote Action 必须可预期、可取消、可审计。危险动作必须确认。
+
+避免使用：Background job。
+
+### Docker Action
+
+通过 Host 的 SSH trust channel 影响 Docker 状态的 Remote Action。
+
+避免使用：Docker API call，除非实现确实不再是 SSH-first 合同。
+
+### Destructive Docker Action
+
+可能删除 container、image、volume、network 或 build cache 的 Docker Action。
+
+避免使用：cleanup、prune shortcut。
+
+### Transfer Job
+
+一个排队的 SFTP 上传或下载任务，包含进度、冲突处理、取消和重试状态。
+
+避免使用：File copy，除非不涉及队列行为。
+
+### Conflict Resolution
+
+用户对 Transfer Job 路径冲突做出的明确处理决定。
+
+避免使用：Silent overwrite。
+
+### Command Snippet
+
+带变量、环境约束和风险等级的可复用命令模板。
+
+避免使用：Macro、script、automation，除非它执行多步逻辑。
+
+### Command Run
+
+一次渲染后的 Command Snippet 或 ad hoc command 在单个 Host 上的执行。
+
+避免使用：Terminal session、log line。
+
+### Command Block
+
+Command Run 的结构化 UI 记录，包含渲染后的命令、时间、exit code、stdout、stderr 和后续动作。
+
+避免使用：Raw terminal output。
+
+### Audit Record
+
+本地、用户可查看的记录，覆盖连接、信任决策、Remote Probe 生命周期、Last-Known View 访问、Credential Reference 生命周期、Remote Action、Docker Action、Transfer Job 和 Command Run。
+
+避免使用：Analytics event、cloud log。
+
+### Credential Reference
+
+Hostlight metadata 指向 macOS Keychain 或批准系统凭据源中 secret material 的本地引用。
+
+避免使用：Password field、secret copy。
+
+### Known Host Verification
+
+用户可见的 SSH host key 信任决策，包括首次确认和 changed-key 警告。
+
+避免使用：Silent SSH acceptance。
+
+## 命名规则
+
+- 文档中的用户可见概念优先使用术语表中的英文名。
+- 中文说明可以保留，但概念名第一次出现时使用英文。
+- Feature gate、Audit Record kind、data model object 使用 PascalCase 或英文短语，避免同义词漂移。
