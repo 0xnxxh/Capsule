@@ -11,6 +11,10 @@ enum AtomicFileWriter {
                 withIntermediateDirectories: true,
                 attributes: [.posixPermissions: NSNumber(value: Int16(0o700))]
             )
+            try fileManager.setAttributes(
+                [.posixPermissions: NSNumber(value: Int16(0o700))],
+                ofItemAtPath: directory.path
+            )
             let temporary = directory.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).tmp")
             defer { try? fileManager.removeItem(at: temporary) }
 

@@ -86,6 +86,10 @@ final class CredentialVaultTests: XCTestCase {
         await vault.lock()
         let attributes = try FileManager.default.attributesOfItem(atPath: fixture.vaultURL.path)
         XCTAssertEqual((attributes[.posixPermissions] as? NSNumber)?.intValue, 0o600)
+        let directoryAttributes = try FileManager.default.attributesOfItem(
+            atPath: fixture.directory.path
+        )
+        XCTAssertEqual((directoryAttributes[.posixPermissions] as? NSNumber)?.intValue, 0o700)
 
         var data = try Data(contentsOf: fixture.vaultURL)
         data[data.startIndex] ^= 1
@@ -116,6 +120,19 @@ final class CredentialVaultTests: XCTestCase {
             restored,
             .password(Data("preserved-secret".utf8))
         )
+    }
+
+    func testCreateRejectsUnsupportedKDFParametersBeforeWriting() async throws {
+        let fixture = try VaultFixture()
+        let vault = EncryptedCredentialVault(fileURL: fixture.vaultURL)
+
+        await XCTAssertThrowsCapsule(.vaultDamaged) {
+            try await vault.create(
+                masterPassword: password,
+                parameters: VaultKDFParameters(operationsLimit: 0, memoryLimit: 1)
+            )
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.vaultURL.path))
     }
 
     func testDeletedCredentialCanBeRestoredWithSameIdentifier() async throws {

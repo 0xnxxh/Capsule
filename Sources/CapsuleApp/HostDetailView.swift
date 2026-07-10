@@ -9,6 +9,12 @@ struct HostDetailView: View {
 
     private var snapshot: HostSnapshot? { model.snapshot(for: host.id) }
     private var health: HostHealth { model.health(for: host) }
+    private var freshness: SnapshotFreshness {
+        SnapshotFreshness(snapshot: snapshot, now: model.freshnessNow)
+    }
+    private var showsHistoricalMetrics: Bool {
+        freshness.state == .stale || freshness.state == .lastKnown
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,8 +22,8 @@ struct HostDetailView: View {
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
-                    if let failure = snapshot?.failure {
-                        LastKnownBanner(failure: failure, sampledAt: snapshot?.sampledAt)
+                    if freshness.state == .lastKnown || freshness.state == .stale {
+                        SnapshotAgeBanner(freshness: freshness)
                     }
                     overview
                     connection
@@ -61,12 +67,20 @@ struct HostDetailView: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "Overview", subtitle: health.reason)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
-                MetricView(title: "Latency", value: snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? "Unknown")
-                MetricView(title: "CPU", value: percent(snapshot?.cpuPercent))
-                MetricView(title: "Memory", value: percent(snapshot?.memoryPercent))
-                MetricView(title: "Root Disk", value: percent(snapshot?.diskPercent))
-                MetricView(title: "Uptime", value: uptime(snapshot?.uptimeSeconds))
-                MetricView(title: "Sampled", value: snapshot?.sampledAt.formatted(date: .abbreviated, time: .shortened) ?? "Never")
+                MetricView(
+                    title: "Latency",
+                    value: snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? "Unknown",
+                    isHistorical: showsHistoricalMetrics
+                )
+                MetricView(title: "CPU", value: percent(snapshot?.cpuPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: "Memory", value: percent(snapshot?.memoryPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: "Root Disk", value: percent(snapshot?.diskPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: "Uptime", value: uptime(snapshot?.uptimeSeconds), isHistorical: showsHistoricalMetrics)
+                MetricView(
+                    title: "Sampled",
+                    value: snapshot?.sampledAt?.formatted(date: .abbreviated, time: .shortened) ?? "Never",
+                    isHistorical: showsHistoricalMetrics
+                )
             }
             if let errors = snapshot?.fieldErrors, !errors.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -103,17 +117,18 @@ struct HostDetailView: View {
     }
 }
 
-private struct LastKnownBanner: View {
-    let failure: ProbeFailure
-    let sampledAt: Date?
+private struct SnapshotAgeBanner: View {
+    let freshness: SnapshotFreshness
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "wifi.slash").foregroundStyle(Theme.danger)
+            Image(systemName: freshness.state == .lastKnown ? "wifi.slash" : "clock.badge.exclamationmark")
+                .foregroundStyle(freshness.state == .lastKnown ? Theme.danger : Theme.warning)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Last-Known View").fontWeight(.semibold)
-                Text(failure.message)
-                if let sampledAt {
+                Text(freshness.state == .lastKnown ? "Last-Known Snapshot" : "Stale Snapshot")
+                    .fontWeight(.semibold)
+                Text(message)
+                if let sampledAt = freshness.sampledAt {
                     Text("Showing snapshot from \(sampledAt.formatted(date: .abbreviated, time: .shortened)).")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -122,19 +137,35 @@ private struct LastKnownBanner: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.danger.opacity(0.35)))
+        .background(bannerColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+        .overlay(RoundedRectangle(cornerRadius: 6).stroke(bannerColor.opacity(0.35)))
+    }
+
+    private var message: String {
+        if let failure = freshness.failure { return failure.message }
+        if freshness.restoredAt != nil {
+            return "This snapshot came from a backup and is not live data. Refresh the Host to verify it."
+        }
+        return "This snapshot is outside the current 10-minute freshness window."
+    }
+
+    private var bannerColor: Color {
+        freshness.state == .lastKnown ? Theme.danger : Theme.warning
     }
 }
 
 private struct MetricView: View {
     let title: String
     let value: String
+    let isHistorical: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .medium, design: .monospaced))
+            if isHistorical {
+                Text("Historical").font(.caption2).foregroundStyle(Theme.warning)
+            }
         }
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)

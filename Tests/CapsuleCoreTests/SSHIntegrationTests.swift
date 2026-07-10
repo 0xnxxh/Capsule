@@ -32,6 +32,7 @@ final class SSHIntegrationTests: XCTestCase {
         XCTAssertNotNil(passwordSnapshot.cpuPercent)
         XCTAssertNotNil(passwordSnapshot.memoryPercent)
         XCTAssertNotNil(passwordSnapshot.diskPercent)
+        await assertNoActiveSSHResources(service)
 
         let keySecret = try await state.vault.credential(id: state.keyEntryID)
         let keySnapshot = try await service.probe(
@@ -41,6 +42,7 @@ final class SSHIntegrationTests: XCTestCase {
             timeoutSeconds: 8
         )
         XCTAssertNotNil(keySnapshot.uptimeSeconds)
+        await assertNoActiveSSHResources(service)
 
         let protectedSecret = try await state.vault.credential(id: state.protectedKeyEntryID)
         let protectedSnapshot = try await service.probe(
@@ -50,6 +52,7 @@ final class SSHIntegrationTests: XCTestCase {
             timeoutSeconds: 8
         )
         XCTAssertNotNil(protectedSnapshot.latencyMilliseconds)
+        await assertNoActiveSSHResources(service)
 
         do {
             _ = try await service.probe(
@@ -62,6 +65,7 @@ final class SSHIntegrationTests: XCTestCase {
         } catch {
             XCTAssertEqual(error as? CapsuleError, .authenticationFailed)
         }
+        await assertNoActiveSSHResources(service)
 
         try JSONEncoder.capsule.encode(presentation).write(to: environment.presentationURL)
         print("PASS product-password-authentication")
@@ -147,6 +151,7 @@ final class SSHIntegrationTests: XCTestCase {
             .seconds(3),
             "A one-second timeout must close the in-flight SSH channel promptly"
         )
+        await assertNoActiveSSHResources(service)
 
         let cancellationStartedAt = ContinuousClock.now
         let task = Task {
@@ -176,6 +181,7 @@ final class SSHIntegrationTests: XCTestCase {
             .seconds(3),
             "Cancellation must close the in-flight SSH channel promptly"
         )
+        await assertNoActiveSSHResources(service)
         print("PASS product-handshake-timeout")
         print("PASS product-cancellation")
     }
@@ -208,6 +214,17 @@ final class SSHIntegrationTests: XCTestCase {
             openSSHKey: presentation.openSSHKey,
             fingerprint: presentation.fingerprint
         )
+    }
+
+    private func assertNoActiveSSHResources(
+        _ service: SSHProbeService,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) async {
+        let activity = await service.activity()
+        XCTAssertEqual(activity.activeOperations, 0, file: file, line: line)
+        XCTAssertEqual(activity.transportChannels, 0, file: file, line: line)
+        XCTAssertEqual(activity.sessionChannels, 0, file: file, line: line)
     }
 }
 
@@ -317,6 +334,29 @@ private struct IntegrationState {
             name: "Protected Key Host",
             environment: environment,
             credentialID: protectedKeyEntryID
+        )
+        if await store.currentDocument().hosts.isEmpty {
+            try await store.addHost(
+                passwordHost,
+                credentialReference: Self.reference(
+                    id: passwordEntryID,
+                    kind: .password,
+                    displayName: "Integration password"
+                )
+            )
+        }
+    }
+
+    private static func reference(
+        id: UUID,
+        kind: CredentialKind,
+        displayName: String
+    ) -> CredentialReference {
+        CredentialReference(
+            id: id,
+            kind: kind,
+            vaultEntryID: id,
+            displayName: displayName
         )
     }
 

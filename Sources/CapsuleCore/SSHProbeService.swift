@@ -1,262 +1,13 @@
 import Citadel
 import Crypto
 import Foundation
-import NIOConcurrencyHelpers
 import NIOCore
 import NIOPosix
 @preconcurrency import NIOSSH
 
-private enum TrustValidationError: Error, Sendable {
-    case required(HostKeyPresentation)
-    case changed(previous: HostKeyPresentation, presented: HostKeyPresentation)
-}
-
-private final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, @unchecked Sendable {
-    private let expected: KnownHostRecord?
-
-    init(expected: KnownHostRecord?) {
-        self.expected = expected
-    }
-
-    func validateHostKey(
-        hostKey: NIOSSHPublicKey,
-        validationCompletePromise: EventLoopPromise<Void>
-    ) {
-        let presented = Self.presentation(for: hostKey)
-        guard let expected else {
-            validationCompletePromise.fail(TrustValidationError.required(presented))
-            return
-        }
-        guard expected.openSSHKey == presented.openSSHKey else {
-            let previous = HostKeyPresentation(
-                algorithm: expected.algorithm,
-                openSSHKey: expected.openSSHKey,
-                fingerprint: expected.fingerprint
-            )
-            validationCompletePromise.fail(
-                TrustValidationError.changed(previous: previous, presented: presented)
-            )
-            return
-        }
-        validationCompletePromise.succeed(())
-    }
-
-    private static func presentation(for key: NIOSSHPublicKey) -> HostKeyPresentation {
-        let openSSHKey = String(openSSHPublicKey: key)
-        let fields = openSSHKey.split(separator: " ")
-        let algorithm = fields.first.map(String.init) ?? "unknown"
-        let fingerprint: String
-        if fields.count >= 2, let blob = Data(base64Encoded: String(fields[1])) {
-            fingerprint = "SHA256:" + Data(SHA256.hash(data: blob))
-                .base64EncodedString()
-                .replacingOccurrences(of: "=", with: "")
-        } else {
-            fingerprint = "invalid"
-        }
-        return HostKeyPresentation(
-            algorithm: algorithm,
-            openSSHKey: openSSHKey,
-            fingerprint: fingerprint
-        )
-    }
-}
-
-private final class SSHHandshakeHandler: ChannelInboundHandler, @unchecked Sendable {
-    typealias InboundIn = Any
-
-    let authenticated: EventLoopFuture<Void>
-    private let promise: EventLoopPromise<Void>
-    private var completed = false
-
-    init(eventLoop: EventLoop) {
-        let promise = eventLoop.makePromise(of: Void.self)
-        self.promise = promise
-        self.authenticated = promise.futureResult
-    }
-
-    func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
-        if event is UserAuthSuccessEvent {
-            complete(.success(()))
-        }
-        context.fireUserInboundEventTriggered(event)
-    }
-
-    func errorCaught(context: ChannelHandlerContext, error: Error) {
-        complete(.failure(error))
-        context.close(promise: nil)
-    }
-
-    func channelInactive(context: ChannelHandlerContext) {
-        complete(.failure(ChannelError.eof))
-        context.fireChannelInactive()
-    }
-
-    private func complete(_ result: Result<Void, Error>) {
-        guard !completed else { return }
-        completed = true
-        promise.completeWith(result)
-    }
-}
-
-private final class ProbeOutputHandler: ChannelInboundHandler, @unchecked Sendable {
-    typealias InboundIn = SSHChannelData
-
-    let result: EventLoopFuture<ByteBuffer>
-    private let promise: EventLoopPromise<ByteBuffer>
-    private let maximumBytes: Int
-    private var output = ByteBuffer()
-    private var completed = false
-
-    init(eventLoop: EventLoop, maximumBytes: Int) {
-        let promise = eventLoop.makePromise(of: ByteBuffer.self)
-        self.promise = promise
-        self.result = promise.futureResult
-        self.maximumBytes = maximumBytes
-    }
-
-    func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-        let channelData = unwrapInboundIn(data)
-        guard case .byteBuffer(var bytes) = channelData.data else { return }
-
-        switch channelData.type {
-        case .channel:
-            guard output.readableBytes + bytes.readableBytes <= maximumBytes else {
-                complete(.failure(CapsuleError.probeOutputTooLarge))
-                context.close(promise: nil)
-                return
-            }
-            output.writeBuffer(&bytes)
-        case .stdErr:
-            complete(.failure(CapsuleError.connectionFailed(.probe)))
-            context.close(promise: nil)
-        default:
-            break
-        }
-    }
-
-    func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
-        switch event {
-        case let status as SSHChannelRequestEvent.ExitStatus where status.exitStatus != 0:
-            complete(.failure(CapsuleError.connectionFailed(.probe)))
-        case is ChannelFailureEvent:
-            complete(.failure(CapsuleError.connectionFailed(.probe)))
-        default:
-            context.fireUserInboundEventTriggered(event)
-        }
-    }
-
-    func errorCaught(context: ChannelHandlerContext, error: Error) {
-        complete(.failure(error))
-        context.close(promise: nil)
-    }
-
-    func handlerRemoved(context: ChannelHandlerContext) {
-        complete(.success(output))
-    }
-
-    private func complete(_ result: Result<ByteBuffer, Error>) {
-        guard !completed else { return }
-        completed = true
-        promise.completeWith(result)
-    }
-}
-
-private enum CancellationReason: Sendable {
-    case timeout
-    case user
-}
-
-private final class SSHConnectionBox: @unchecked Sendable {
-    private struct State {
-        var channel: Channel?
-        var cancellationReason: CancellationReason?
-    }
-
-    private let state = NIOLockedValueBox(State())
-
-    var cancellationReason: CancellationReason? {
-        state.withLockedValue { $0.cancellationReason }
-    }
-
-    func setChannel(_ channel: Channel) {
-        let shouldClose = state.withLockedValue { state in
-            state.channel = channel
-            return state.cancellationReason != nil
-        }
-        if shouldClose {
-            channel.close(promise: nil)
-        }
-    }
-
-    func cancel(_ reason: CancellationReason) {
-        let channel = state.withLockedValue { state in
-            if state.cancellationReason == nil {
-                state.cancellationReason = reason
-            }
-            return state.channel
-        }
-        channel?.close(promise: nil)
-    }
-
-    func close() {
-        let channel = state.withLockedValue { $0.channel }
-        channel?.close(promise: nil)
-    }
-}
-
-private final class ProbeRace: @unchecked Sendable {
-    private struct State {
-        var continuation: CheckedContinuation<HostSnapshot, Error>?
-        var tasks: [Task<Void, Never>] = []
-        var result: Result<HostSnapshot, Error>?
-    }
-
-    private let state = NIOLockedValueBox(State())
-
-    func install(_ continuation: CheckedContinuation<HostSnapshot, Error>) {
-        let result: Result<HostSnapshot, Error>? = state.withLockedValue { state in
-            if let result = state.result {
-                return result
-            }
-            state.continuation = continuation
-            return nil
-        }
-        if let result {
-            continuation.resume(with: result)
-        }
-    }
-
-    func track(_ tasks: [Task<Void, Never>]) {
-        let shouldCancel = state.withLockedValue { state in
-            guard state.result == nil else { return true }
-            state.tasks = tasks
-            return false
-        }
-        if shouldCancel {
-            tasks.forEach { $0.cancel() }
-        }
-    }
-
-    func resolve(_ result: Result<HostSnapshot, Error>) {
-        let completion = state.withLockedValue { state -> (
-            CheckedContinuation<HostSnapshot, Error>?,
-            [Task<Void, Never>]
-        )? in
-            guard state.result == nil else { return nil }
-            state.result = result
-            let completion = (state.continuation, state.tasks)
-            state.continuation = nil
-            state.tasks = []
-            return completion
-        }
-        guard let completion else { return }
-        completion.0?.resume(with: result)
-        completion.1.forEach { $0.cancel() }
-    }
-}
-
-public actor SSHProbeService {
+public actor SSHProbeService: SSHProbing {
     private var activeConnections: [UUID: SSHConnectionBox] = [:]
+    private var peakOperations = 0
 
     public init() {}
 
@@ -267,9 +18,19 @@ public actor SSHProbeService {
         knownHost: KnownHostRecord?,
         timeoutSeconds: Int
     ) async throws -> HostSnapshot {
+        try validateInput(
+            host: host,
+            credential: credential,
+            unsavedPassphrase: unsavedPassphrase,
+            knownHost: knownHost,
+            timeoutSeconds: timeoutSeconds
+        )
+        guard !Task.isCancelled else { throw CapsuleError.operationCancelled }
         let operationID = UUID()
         let connection = SSHConnectionBox()
         let race = ProbeRace()
+        activeConnections[operationID] = connection
+        peakOperations = max(peakOperations, activeConnections.count)
         do {
             return try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { continuation in
@@ -296,14 +57,24 @@ public actor SSHProbeService {
                         } catch {
                             return
                         }
-                        connection.cancel(.timeout)
+                        await self.cancelOperation(
+                            operationID: operationID,
+                            connection: connection,
+                            reason: .timeout
+                        )
                         race.resolve(.failure(CapsuleError.operationTimedOut))
                     }
                     race.track([worker, timeout])
                 }
             } onCancel: {
-                connection.cancel(.user)
-                race.resolve(.failure(CapsuleError.operationCancelled))
+                Task {
+                    await self.cancelOperation(
+                        operationID: operationID,
+                        connection: connection,
+                        reason: .user
+                    )
+                    race.resolve(.failure(CapsuleError.operationCancelled))
+                }
             }
         } catch is CancellationError {
             throw CapsuleError.operationCancelled
@@ -316,10 +87,64 @@ public actor SSHProbeService {
     }
 
     public func cancelAll() async {
-        let identifiers = Array(activeConnections.keys)
-        for identifier in identifiers {
-            activeConnections[identifier]?.cancel(.user)
+        let connections = activeConnections
+        for (identifier, connection) in connections {
+            await cancelOperation(
+                operationID: identifier,
+                connection: connection,
+                reason: .user
+            )
         }
+    }
+
+    private func cancelOperation(
+        operationID: UUID,
+        connection: SSHConnectionBox,
+        reason: CancellationReason
+    ) async {
+        await connection.cancelAndWait(reason)
+        if activeConnections[operationID] === connection {
+            activeConnections.removeValue(forKey: operationID)
+        }
+    }
+
+    private func validateInput(
+        host: Host,
+        credential: CredentialSecret,
+        unsavedPassphrase: Data?,
+        knownHost: KnownHostRecord?,
+        timeoutSeconds: Int
+    ) throws {
+        try HostValidator.validateConnection(host)
+        guard (1...60).contains(timeoutSeconds) else {
+            throw CapsuleError.invalidProbeTimeout
+        }
+        guard knownHost == nil || knownHost?.hostID == host.id else {
+            throw CapsuleError.knownHostMismatch
+        }
+        let validationSecret: CredentialSecret
+        switch credential {
+        case .password:
+            guard unsavedPassphrase == nil else {
+                throw CapsuleError.authenticationFailed
+            }
+            validationSecret = credential
+        case .privateKey(let key, let savedPassphrase):
+            validationSecret = .privateKey(
+                key,
+                savedPassphrase: savedPassphrase ?? unsavedPassphrase
+            )
+        }
+        try CredentialValidation.validate(validationSecret)
+    }
+
+    public func activity() async -> SSHProbeActivity {
+        SSHProbeActivity(
+            activeOperations: activeConnections.count,
+            transportChannels: activeConnections.values.filter(\.hasTransportChannel).count,
+            sessionChannels: activeConnections.values.filter(\.hasSessionChannel).count,
+            peakOperations: peakOperations
+        )
     }
 
     private func performProbe(
@@ -331,13 +156,18 @@ public actor SSHProbeService {
         timeoutSeconds: Int,
         connection: SSHConnectionBox
     ) async throws -> HostSnapshot {
+        defer {
+            if activeConnections[operationID] === connection {
+                activeConnections.removeValue(forKey: operationID)
+            }
+        }
+        try throwIfCancelled(connection)
         let authentication = SSHAuthenticationBox(try authenticationMethod(
             username: host.username,
             credential: credential,
             unsavedPassphrase: unsavedPassphrase
         ))
         let startedAt = ContinuousClock.now
-        activeConnections[operationID] = connection
 
         let channel: Channel
         do {
@@ -371,35 +201,35 @@ public actor SSHProbeService {
             try await handshake.authenticated.get()
             try throwIfCancelled(connection)
         } catch {
-            connection.close()
-            activeConnections.removeValue(forKey: operationID)
+            await connection.closeAndWait()
             if let reason = connection.cancellationReason {
                 throw cancellationError(for: reason)
             }
-            throw map(error)
+            throw map(error, fallbackStage: .tcp)
         }
         let latency = startedAt.duration(to: .now).capsuleMilliseconds
 
         do {
-            let output = try await executeProbe(on: channel)
-            try await channel.close()
-            activeConnections.removeValue(forKey: operationID)
+            let output = try await executeProbe(on: channel, connection: connection)
+            await connection.closeAndWait()
             return try LinuxProbeParser.parse(
                 Data(output.readableBytesView),
                 hostID: host.id,
                 latencyMilliseconds: latency
             )
         } catch {
-            try? await channel.close()
-            activeConnections.removeValue(forKey: operationID)
+            await connection.closeAndWait()
             if let reason = connection.cancellationReason {
                 throw cancellationError(for: reason)
             }
-            throw map(error)
+            throw map(error, fallbackStage: .probe)
         }
     }
 
-    private func executeProbe(on channel: Channel) async throws -> ByteBuffer {
+    private func executeProbe(
+        on channel: Channel,
+        connection: SSHConnectionBox
+    ) async throws -> ByteBuffer {
         let childChannel = try await channel.eventLoop.flatSubmit {
             let sshHandler: NIOSSHHandler
             do {
@@ -420,6 +250,7 @@ public actor SSHProbeService {
             }
             return channelPromise.futureResult
         }.get()
+        connection.setSessionChannel(childChannel)
         let outputHandler = try await childChannel.pipeline.handler(type: ProbeOutputHandler.self).get()
         let request = SSHChannelRequestEvent.ExecRequest(
             command: LinuxProbeDefinition.command,
@@ -466,7 +297,10 @@ public actor SSHProbeService {
         }
     }
 
-    private func map(_ error: Error) -> CapsuleError {
+    private func map(
+        _ error: Error,
+        fallbackStage: RemoteFailureStage
+    ) -> CapsuleError {
         if let trust = error as? TrustValidationError {
             switch trust {
             case .required(let presentation): .trustRequired(presentation)
@@ -490,7 +324,7 @@ public actor SSHProbeService {
         } else if error is InvalidHostKey {
             .connectionFailed(.knownHost)
         } else {
-            .connectionFailed(.tcp)
+            .connectionFailed(fallbackStage)
         }
     }
 }

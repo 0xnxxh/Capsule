@@ -1,12 +1,18 @@
 import CapsuleCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct VaultSheet: View {
     @ObservedObject var model: AppModel
     @State private var masterPassword = ""
     @State private var confirmation = ""
     @State private var newPassword = ""
+    @State private var backupMasterPassword = ""
     @State private var showingChangePassword = false
+    @State private var vaultDocument = BackupFileDocument()
+    @State private var showingVaultExporter = false
+    @State private var showingVaultImporter = false
+    @State private var pendingVaultRestore: Data?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -26,6 +32,25 @@ struct VaultSheet: View {
                 LabeledContent("State", value: stateLabel)
                 LabeledContent("Storage", value: model.paths.vaultURL.path)
                     .lineLimit(1)
+                HStack {
+                    if model.vaultState != .missing {
+                        Button("Export Encrypted Vault") {
+                            Task {
+                                guard let data = await model.exportEncryptedVaultBackup() else { return }
+                                vaultDocument = BackupFileDocument(data: data)
+                                showingVaultExporter = true
+                            }
+                        }
+                    }
+                    Button("Restore Encrypted Vault") {
+                        showingVaultImporter = true
+                    }
+                    .disabled(backupMasterPassword.isEmpty)
+                }
+                SecureField("Backup master password", text: $backupMasterPassword)
+                Text("Encrypted Vault backup is separate from metadata export and still requires its original master password.")
+                    .font(.caption)
+                    .foregroundStyle(Theme.warning)
                 switch model.vaultState {
                 case .missing:
                     SecureField("Create master password", text: $masterPassword)
@@ -99,6 +124,50 @@ struct VaultSheet: View {
             .padding(16)
         }
         .frame(width: 560, height: 400)
+        .fileExporter(
+            isPresented: $showingVaultExporter,
+            document: vaultDocument,
+            contentType: .data,
+            defaultFilename: "capsule-encrypted-vault"
+        ) { result in
+            if case .failure(let error) = result { model.show(error) }
+        }
+        .fileImporter(
+            isPresented: $showingVaultImporter,
+            allowedContentTypes: [.data, .json],
+            allowsMultipleSelection: false
+        ) { result in
+            do {
+                guard let url = try result.get().first else { return }
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                pendingVaultRestore = try Data(contentsOf: url)
+            } catch {
+                model.show(error)
+            }
+        }
+        .confirmationDialog(
+            "Replace Encrypted Vault?",
+            isPresented: Binding(
+                get: { pendingVaultRestore != nil },
+                set: { if !$0 { pendingVaultRestore = nil } }
+            )
+        ) {
+            Button("Restore Vault", role: .destructive) {
+                guard let data = pendingVaultRestore else { return }
+                pendingVaultRestore = nil
+                Task {
+                    let restored = await model.restoreEncryptedVaultBackup(
+                        data,
+                        masterPassword: backupMasterPassword
+                    )
+                    if restored { dismiss() }
+                }
+            }
+            Button("Cancel", role: .cancel) { pendingVaultRestore = nil }
+        } message: {
+            Text("Capsule validates the encrypted envelope, master password, and all credentials referenced by current metadata before replacing the Vault. A successful restore returns the Vault to locked state.")
+        }
     }
 
     private var stateLabel: String {

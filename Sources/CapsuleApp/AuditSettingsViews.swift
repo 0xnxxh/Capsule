@@ -1,5 +1,6 @@
 import CapsuleCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct AuditLogView: View {
     @ObservedObject var model: AppModel
@@ -72,6 +73,10 @@ struct SettingsView: View {
     @Binding var showingVault: Bool
     @State private var timeout = 12
     @State private var preferDark = true
+    @State private var metadataDocument = BackupFileDocument()
+    @State private var showingMetadataExporter = false
+    @State private var showingMetadataImporter = false
+    @State private var pendingMetadataRestore: Data?
 
     var body: some View {
         Form {
@@ -95,7 +100,19 @@ struct SettingsView: View {
             }
             Section("Local Data") {
                 LabeledContent("Directory", value: model.paths.dataDirectory.path)
-                Text("Host metadata, snapshots, settings, and Audit Records remain local by default.")
+                HStack {
+                    Button("Export Metadata Backup") {
+                        Task {
+                            guard let data = await model.exportMetadataBackup() else { return }
+                            metadataDocument = BackupFileDocument(data: data)
+                            showingMetadataExporter = true
+                        }
+                    }
+                    Button("Restore Metadata Backup") {
+                        showingMetadataImporter = true
+                    }
+                }
+                Text("Metadata backup includes Hosts, credential references, trusted keys, snapshots, settings, and Audit Records. It never includes credential secrets or Vault ciphertext.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -120,6 +137,44 @@ struct SettingsView: View {
         .onAppear {
             timeout = model.document.settings.probeTimeoutSeconds
             preferDark = model.document.settings.preferDarkAppearance
+        }
+        .fileExporter(
+            isPresented: $showingMetadataExporter,
+            document: metadataDocument,
+            contentType: .json,
+            defaultFilename: "capsule-metadata-backup"
+        ) { result in
+            if case .failure(let error) = result { model.show(error) }
+        }
+        .fileImporter(
+            isPresented: $showingMetadataImporter,
+            allowedContentTypes: [.json],
+            allowsMultipleSelection: false
+        ) { result in
+            do {
+                guard let url = try result.get().first else { return }
+                let accessing = url.startAccessingSecurityScopedResource()
+                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                pendingMetadataRestore = try Data(contentsOf: url)
+            } catch {
+                model.show(error)
+            }
+        }
+        .confirmationDialog(
+            "Replace Local Metadata?",
+            isPresented: Binding(
+                get: { pendingMetadataRestore != nil },
+                set: { if !$0 { pendingMetadataRestore = nil } }
+            )
+        ) {
+            Button("Restore Metadata", role: .destructive) {
+                guard let data = pendingMetadataRestore else { return }
+                pendingMetadataRestore = nil
+                Task { _ = await model.restoreMetadataBackup(data) }
+            }
+            Button("Cancel", role: .cancel) { pendingMetadataRestore = nil }
+        } message: {
+            Text("Restore is atomic and requires an unlocked Vault containing every referenced credential. No missing credential will be skipped or created automatically.")
         }
         .background(Theme.canvas)
     }

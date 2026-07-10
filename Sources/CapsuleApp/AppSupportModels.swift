@@ -5,6 +5,7 @@ struct HostHealth {
     enum State: Equatable {
         case healthy
         case warning
+        case stale
         case offline
         case unknown
     }
@@ -12,18 +13,45 @@ struct HostHealth {
     let state: State
     let reason: String
     let sortOrder: Int
+    let freshness: SnapshotFreshness.State
 
-    init(snapshot: HostSnapshot?) {
-        guard let snapshot else {
+    init(snapshot: HostSnapshot?, now: Date) {
+        let projection = SnapshotFreshness(snapshot: snapshot, now: now)
+        freshness = projection.state
+        switch projection.state {
+        case .neverRefreshed:
             state = .unknown
             reason = "Never refreshed"
             sortOrder = 2
             return
-        }
-        if let failure = snapshot.failure {
+        case .unavailable:
             state = .offline
-            reason = failure.message
+            reason = projection.failure?.message ?? "Latest refresh failed"
             sortOrder = 0
+            return
+        case .lastKnown:
+            state = .offline
+            reason = "Last-Known: \(projection.failure?.message ?? "latest refresh failed")"
+            sortOrder = 0
+            return
+        case .stale:
+            state = .stale
+            if projection.restoredAt != nil {
+                reason = "Restored snapshot — refresh required"
+            } else if projection.sampledAt.map({ $0 > now }) == true {
+                reason = "Snapshot time is ahead of this Mac — refresh required"
+            } else {
+                reason = "Stale snapshot — last sampled over 10 minutes ago"
+            }
+            sortOrder = 1
+            return
+        case .fresh:
+            break
+        }
+        guard let snapshot else {
+            state = .unknown
+            reason = "Never refreshed"
+            sortOrder = 2
             return
         }
         let elevated = [snapshot.cpuPercent, snapshot.memoryPercent, snapshot.diskPercent]
@@ -44,7 +72,8 @@ struct HostHealth {
         }
     }
 
-    var isUnhealthy: Bool { state == .offline || state == .warning || state == .unknown }
+    var isUnhealthy: Bool { state != .healthy }
+    var showsCurrentMetrics: Bool { freshness == .fresh }
 }
 
 struct HostDraft: Identifiable {

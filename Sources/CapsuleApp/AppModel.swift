@@ -25,14 +25,22 @@ final class AppModel: ObservableObject {
     @Published var pendingTrust: PendingTrust?
     @Published var pendingPassphraseHostID: UUID?
     @Published var activeProbeHostIDs: Set<UUID> = []
+    @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
     @Published var isReady = false
+    var localDataRestoreInProgress = false
 
     let paths: ApplicationPaths
-    private let store: MetadataStore
-    private let vault: EncryptedCredentialVault
-    private let probeService = SSHProbeService()
+    let store: MetadataStore
+    let vault: EncryptedCredentialVault
+    let refreshCoordinator: HostRefreshCoordinator
+    let backupService: LocalBackupService
+    let backgroundRefreshScheduler = BackgroundRefreshScheduler(
+        cadence: HostRefreshPolicy.cadence
+    )
+    var sceneIsActive = false
+    var freshnessTicker: Task<Void, Never>?
     private var lastKnownAuditHostID: UUID?
 
     init() {
@@ -60,8 +68,26 @@ final class AppModel: ObservableObject {
         paths = setup.0
         store = setup.1
         vault = setup.2
+        refreshCoordinator = HostRefreshCoordinator(
+            store: setup.1,
+            vault: setup.2,
+            probe: SSHProbeService(),
+            concurrencyLimit: HostRefreshPolicy.concurrencyLimit
+        )
+        backupService = LocalBackupService(store: setup.1, vault: setup.2)
         startupBlocker = setup.3
         Task { await reload() }
+    }
+
+    deinit {
+        freshnessTicker?.cancel()
+        let scheduler = backgroundRefreshScheduler
+        let coordinator = refreshCoordinator
+        Task {
+            await scheduler.stop {
+                await coordinator.cancelAll()
+            }
+        }
     }
 
     var selectedHost: CapsuleCore.Host? {
@@ -88,7 +114,7 @@ final class AppModel: ObservableObject {
     }
 
     func health(for host: CapsuleCore.Host) -> HostHealth {
-        HostHealth(snapshot: snapshot(for: host.id))
+        HostHealth(snapshot: snapshot(for: host.id), now: freshnessNow)
     }
 
     func reload() async {
@@ -102,7 +128,11 @@ final class AppModel: ObservableObject {
 
     func selectHost(_ id: UUID?) {
         selectedHostID = id
-        guard let id, lastKnownAuditHostID != id, snapshot(for: id)?.failure != nil else { return }
+        guard let id,
+              lastKnownAuditHostID != id,
+              SnapshotFreshness(snapshot: snapshot(for: id), now: freshnessNow).state == .lastKnown else {
+            return
+        }
         lastKnownAuditHostID = id
         Task {
             do {
@@ -129,6 +159,7 @@ final class AppModel: ObservableObject {
                 AuditRecord(kind: .vaultCreated, outcome: .success, summary: "Encrypted credential Vault created")
             )
         }
+        await updateBackgroundRefresh()
     }
 
     func unlockVault(masterPassword: String) async {
@@ -139,10 +170,12 @@ final class AppModel: ObservableObject {
                 AuditRecord(kind: .vaultUnlocked, outcome: .success, summary: "Encrypted credential Vault unlocked")
             )
         }
+        await updateBackgroundRefresh()
     }
 
     func lockVault() async {
         guard ensureWritable() else { return }
+        await stopBackgroundRefresh()
         await vault.lock()
         await perform {
             try await store.appendAudit(
@@ -251,6 +284,7 @@ final class AppModel: ObservableObject {
 
     func deleteHost(_ host: CapsuleCore.Host, deleteCredential: Bool) async {
         guard ensureWritable() else { return }
+        await refreshCoordinator.cancel(hostID: host.id)
         await perform {
             let reference = credentialReference(for: host)
             if deleteCredential, let reference {
@@ -270,113 +304,6 @@ final class AppModel: ObservableObject {
             }
             selectedHostID = nil
         }
-    }
-
-    func refreshSelectedHost() async {
-        guard let host = selectedHost else { return }
-        await refresh(hostID: host.id, unsavedPassphrase: nil)
-    }
-
-    func refresh(hostID: UUID, unsavedPassphrase: String?) async {
-        guard ensureWritable() else { return }
-        guard let host = document.hosts.first(where: { $0.id == hostID }),
-              let reference = credentialReference(for: host) else {
-            show(CapsuleError.missingCredentialReference)
-            return
-        }
-        guard vaultState == .unlocked else {
-            show(CapsuleError.vaultLocked)
-            return
-        }
-        do {
-            let secret = try await vault.credential(id: reference.vaultEntryID)
-            if case .privateKey(_, let savedPassphrase) = secret,
-               reference.kind == .privateKeyWithPassphrase,
-               savedPassphrase == nil,
-               unsavedPassphrase == nil {
-                pendingPassphraseHostID = hostID
-                return
-            }
-            activeProbeHostIDs.insert(hostID)
-            try await store.appendAudit(
-                AuditRecord(
-                    kind: .connectionAttempt,
-                    hostID: hostID,
-                    outcome: .success,
-                    summary: "SSH connection attempted",
-                    details: ["credentialKind": reference.kind.rawValue]
-                )
-            )
-            try await store.appendAudit(
-                AuditRecord(kind: .probeStarted, hostID: hostID, outcome: .success, summary: "Read-only probe started")
-            )
-            let snapshot = try await probeService.probe(
-                host: host,
-                credential: secret,
-                unsavedPassphrase: unsavedPassphrase.map { Data($0.utf8) },
-                knownHost: await store.knownHost(for: hostID),
-                timeoutSeconds: document.settings.probeTimeoutSeconds
-            )
-            try await store.saveSnapshot(snapshot)
-            try await store.appendAudit(
-                AuditRecord(kind: .probeSucceeded, hostID: hostID, outcome: .success, summary: "Read-only probe succeeded")
-            )
-        } catch let CapsuleError.trustRequired(presentation) {
-            pendingTrust = PendingTrust(hostID: hostID, previous: nil, presented: presentation)
-        } catch let CapsuleError.hostKeyChanged(previous, presented) {
-            pendingTrust = PendingTrust(hostID: hostID, previous: previous, presented: presented)
-            do {
-                try await store.appendAudit(
-                    AuditRecord(
-                        kind: .knownHostChanged,
-                        hostID: hostID,
-                        outcome: .blocked,
-                        summary: "Changed SSH host key blocked"
-                    )
-                )
-            } catch {
-                show(error)
-            }
-        } catch {
-            let capsule = error as? CapsuleError ?? .connectionFailed(.tcp)
-            let displaysLastKnown = snapshot(for: hostID) != nil
-            let failure = ProbeFailure(
-                stage: failureStage(for: capsule),
-                code: String(describing: capsule),
-                message: capsule.localizedDescription
-            )
-            do {
-                try await store.saveProbeFailure(hostID: hostID, failure: failure)
-                try await store.appendAudit(
-                    AuditRecord(
-                        kind: .connectionFailed,
-                        hostID: hostID,
-                        outcome: capsule == .operationCancelled ? .cancelled : .failure,
-                        summary: failure.message,
-                        details: ["stage": failure.stage.rawValue]
-                    )
-                )
-                try await store.appendAudit(
-                    AuditRecord(kind: .probeFailed, hostID: hostID, outcome: .failure, summary: failure.message)
-                )
-                if displaysLastKnown {
-                    lastKnownAuditHostID = hostID
-                    try await store.appendAudit(
-                        AuditRecord(
-                            kind: .lastKnownViewed,
-                            hostID: hostID,
-                            outcome: .success,
-                            summary: "Last-known Host state viewed"
-                        )
-                    )
-                }
-                show(capsule)
-            } catch {
-                show(error)
-            }
-        }
-        activeProbeHostIDs.remove(hostID)
-        await reload()
     }
 
     func acceptPendingTrust() async {
@@ -445,29 +372,30 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func failureStage(for error: CapsuleError) -> RemoteFailureStage {
-        switch error {
-        case .authenticationFailed: .authentication
-        case .trustRequired, .hostKeyChanged: .knownHost
-        case .operationTimedOut: .timeout
-        case .operationCancelled: .cancelled
-        case .probeOutputTooLarge, .probeParseFailed: .parse
-        case .vaultLocked, .vaultMissing, .vaultAuthenticationFailed, .vaultDamaged, .credentialMissing: .vault
-        case .connectionFailed(let stage): stage
-        default: .probe
-        }
-    }
-
-    private func show(_ error: Error) {
+    func show(_ error: Error) {
         alertMessage = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
     }
 
     @discardableResult
-    private func ensureWritable() -> Bool {
+    func ensureWritable() -> Bool {
+        guard !localDataRestoreInProgress else {
+            alertMessage = "Wait for the current local data restore to finish."
+            return false
+        }
         guard startupBlocker == nil else {
             alertMessage = startupBlocker
             return false
         }
         return true
+    }
+
+    func beginLocalDataRestore() -> Bool {
+        guard ensureWritable() else { return false }
+        localDataRestoreInProgress = true
+        return true
+    }
+
+    func endLocalDataRestore() {
+        localDataRestoreInProgress = false
     }
 }

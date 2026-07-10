@@ -107,7 +107,9 @@ public struct ProbeFailure: Codable, Equatable, Sendable {
 public struct HostSnapshot: Identifiable, Codable, Equatable, Sendable {
     public var id: UUID
     public var hostID: UUID
-    public var sampledAt: Date
+    public var sampledAt: Date?
+    public var lastAttemptedAt: Date?
+    public var restoredAt: Date?
     public var latencyMilliseconds: Double?
     public var cpuPercent: Double?
     public var memoryPercent: Double?
@@ -119,7 +121,9 @@ public struct HostSnapshot: Identifiable, Codable, Equatable, Sendable {
     public init(
         id: UUID = UUID(),
         hostID: UUID,
-        sampledAt: Date = Date(),
+        sampledAt: Date? = Date(),
+        lastAttemptedAt: Date? = nil,
+        restoredAt: Date? = nil,
         latencyMilliseconds: Double? = nil,
         cpuPercent: Double? = nil,
         memoryPercent: Double? = nil,
@@ -131,6 +135,8 @@ public struct HostSnapshot: Identifiable, Codable, Equatable, Sendable {
         self.id = id
         self.hostID = hostID
         self.sampledAt = sampledAt
+        self.lastAttemptedAt = lastAttemptedAt ?? sampledAt
+        self.restoredAt = restoredAt
         self.latencyMilliseconds = latencyMilliseconds
         self.cpuPercent = cpuPercent
         self.memoryPercent = memoryPercent
@@ -138,6 +144,52 @@ public struct HostSnapshot: Identifiable, Codable, Equatable, Sendable {
         self.uptimeSeconds = uptimeSeconds
         self.fieldErrors = fieldErrors
         self.failure = failure
+    }
+}
+
+public struct SnapshotFreshness: Equatable, Sendable {
+    public enum State: Equatable, Sendable {
+        case neverRefreshed
+        case fresh
+        case stale
+        case lastKnown
+        case unavailable
+    }
+
+    public let state: State
+    public let sampledAt: Date?
+    public let lastAttemptedAt: Date?
+    public let restoredAt: Date?
+    public let failure: ProbeFailure?
+
+    public init(
+        snapshot: HostSnapshot?,
+        now: Date = Date(),
+        staleInterval: TimeInterval = HostRefreshPolicy.staleInterval
+    ) {
+        sampledAt = snapshot?.sampledAt
+        lastAttemptedAt = snapshot?.lastAttemptedAt
+        restoredAt = snapshot?.restoredAt
+        failure = snapshot?.failure
+
+        guard let snapshot else {
+            state = .neverRefreshed
+            return
+        }
+        if snapshot.failure != nil {
+            state = snapshot.sampledAt == nil ? .unavailable : .lastKnown
+            return
+        }
+        guard let sampledAt = snapshot.sampledAt else {
+            state = .neverRefreshed
+            return
+        }
+        if snapshot.restoredAt != nil {
+            state = .stale
+            return
+        }
+        let age = now.timeIntervalSince(sampledAt)
+        state = (0...staleInterval).contains(age) ? .fresh : .stale
     }
 }
 

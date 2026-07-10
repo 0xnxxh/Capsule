@@ -18,6 +18,11 @@ public actor MetadataStore {
                 guard decoded.formatVersion == 1 else {
                     throw CapsuleError.unsupportedMetadataVersion(decoded.formatVersion)
                 }
+                do {
+                    try Self.validate(decoded)
+                } catch {
+                    throw CapsuleError.storageReadFailed
+                }
                 document = decoded
             } catch let error as CapsuleError {
                 throw error
@@ -171,13 +176,66 @@ public actor MetadataStore {
         }
     }
 
-    public func saveProbeFailure(hostID: UUID, failure: ProbeFailure) throws {
+    public func recordProbeSuccess(_ snapshot: HostSnapshot) throws {
+        try Task.checkCancellation()
         try update { candidate in
-            if let index = candidate.snapshots.firstIndex(where: { $0.hostID == hostID }) {
-                candidate.snapshots[index].failure = failure
-            } else {
-                candidate.snapshots.append(HostSnapshot(hostID: hostID, failure: failure))
-            }
+            candidate.snapshots.removeAll { $0.hostID == snapshot.hostID }
+            candidate.snapshots.append(snapshot)
+            candidate.auditRecords.append(
+                AuditRecord(
+                    kind: .probeSucceeded,
+                    hostID: snapshot.hostID,
+                    outcome: .success,
+                    summary: "Read-only probe succeeded"
+                )
+            )
+        }
+    }
+
+    public func saveProbeFailure(
+        hostID: UUID,
+        failure: ProbeFailure,
+        attemptedAt: Date = Date()
+    ) throws {
+        try update { candidate in
+            applyProbeFailure(
+                hostID: hostID,
+                failure: failure,
+                attemptedAt: attemptedAt,
+                to: &candidate
+            )
+        }
+    }
+
+    public func recordProbeFailure(
+        hostID: UUID,
+        failure: ProbeFailure,
+        attemptedAt: Date = Date()
+    ) throws {
+        try Task.checkCancellation()
+        try update { candidate in
+            applyProbeFailure(
+                hostID: hostID,
+                failure: failure,
+                attemptedAt: attemptedAt,
+                to: &candidate
+            )
+            candidate.auditRecords.append(contentsOf: [
+                AuditRecord(
+                    kind: .connectionFailed,
+                    hostID: hostID,
+                    outcome: .failure,
+                    summary: failure.message,
+                    details: ["stage": failure.stage.rawValue]
+                ),
+                AuditRecord(
+                    kind: .probeFailed,
+                    hostID: hostID,
+                    outcome: .failure,
+                    summary: failure.message,
+                    details: ["stage": failure.stage.rawValue]
+                )
+            ])
         }
     }
 
@@ -197,9 +255,88 @@ public actor MetadataStore {
         try update { $0.settings = settings }
     }
 
+    public func replaceDocument(_ replacement: MetadataDocument) throws {
+        try Self.validate(replacement)
+        let data = try JSONEncoder.capsule.encode(replacement)
+        try AtomicFileWriter.write(data, to: fileURL)
+        document = replacement
+    }
+
+    static func validate(_ candidate: MetadataDocument) throws {
+        guard candidate.formatVersion == 1,
+              Set(candidate.hosts.map(\.id)).count == candidate.hosts.count,
+              Set(candidate.credentialReferences.map(\.id)).count == candidate.credentialReferences.count,
+              Set(candidate.knownHosts.map(\.hostID)).count == candidate.knownHosts.count,
+              Set(candidate.snapshots.map(\.hostID)).count == candidate.snapshots.count else {
+            throw CapsuleError.invalidBackup
+        }
+        let hostIDs = Set(candidate.hosts.map(\.id))
+        let referenceIDs = Set(candidate.credentialReferences.map(\.id))
+        guard candidate.hosts.allSatisfy({ referenceIDs.contains($0.credentialReferenceID) }),
+              candidate.knownHosts.allSatisfy({ hostIDs.contains($0.hostID) }),
+              candidate.snapshots.allSatisfy({ hostIDs.contains($0.hostID) }) else {
+            throw CapsuleError.invalidBackup
+        }
+        for host in candidate.hosts {
+            do {
+                try HostValidator.validate(
+                    host,
+                    existingHosts: candidate.hosts,
+                    credentialReferences: candidate.credentialReferences
+                )
+            } catch {
+                throw CapsuleError.invalidBackup
+            }
+        }
+        guard candidate.snapshots.allSatisfy(Self.isValidSnapshot) else {
+            throw CapsuleError.invalidBackup
+        }
+        guard (1...60).contains(candidate.settings.probeTimeoutSeconds) else {
+            throw CapsuleError.invalidBackup
+        }
+    }
+
+    private static func isValidSnapshot(_ snapshot: HostSnapshot) -> Bool {
+        guard isNonnegative(snapshot.latencyMilliseconds),
+              isPercentage(snapshot.cpuPercent),
+              isPercentage(snapshot.memoryPercent),
+              isPercentage(snapshot.diskPercent),
+              isNonnegative(snapshot.uptimeSeconds) else {
+            return false
+        }
+        if let sampledAt = snapshot.sampledAt {
+            _ = sampledAt
+            return snapshot.failure == nil || snapshot.lastAttemptedAt != nil
+        }
+        return snapshot.failure != nil
+            && snapshot.lastAttemptedAt != nil
+            && snapshot.restoredAt == nil
+            && snapshot.latencyMilliseconds == nil
+            && snapshot.cpuPercent == nil
+            && snapshot.memoryPercent == nil
+            && snapshot.diskPercent == nil
+            && snapshot.uptimeSeconds == nil
+            && snapshot.fieldErrors.isEmpty
+    }
+
+    private static func isPercentage(_ value: Double?) -> Bool {
+        guard let value else { return true }
+        return value.isFinite && (0...100).contains(value)
+    }
+
+    private static func isNonnegative(_ value: Double?) -> Bool {
+        guard let value else { return true }
+        return value.isFinite && value >= 0
+    }
+
     private func update(_ mutation: (inout MetadataDocument) -> Void) throws {
         var candidate = document
         mutation(&candidate)
+        do {
+            try Self.validate(candidate)
+        } catch {
+            throw CapsuleError.storageWriteFailed
+        }
         let data = try JSONEncoder.capsule.encode(candidate)
         try AtomicFileWriter.write(data, to: fileURL)
         document = candidate
@@ -210,6 +347,27 @@ public actor MetadataStore {
             values[index] = value
         } else {
             values.append(value)
+        }
+    }
+
+    private func applyProbeFailure(
+        hostID: UUID,
+        failure: ProbeFailure,
+        attemptedAt: Date,
+        to candidate: inout MetadataDocument
+    ) {
+        if let index = candidate.snapshots.firstIndex(where: { $0.hostID == hostID }) {
+            candidate.snapshots[index].failure = failure
+            candidate.snapshots[index].lastAttemptedAt = attemptedAt
+        } else {
+            candidate.snapshots.append(
+                HostSnapshot(
+                    hostID: hostID,
+                    sampledAt: nil,
+                    lastAttemptedAt: attemptedAt,
+                    failure: failure
+                )
+            )
         }
     }
 }

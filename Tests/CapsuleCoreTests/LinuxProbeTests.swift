@@ -53,6 +53,49 @@ final class LinuxProbeTests: XCTestCase {
         }
     }
 
+    func testRejectsUnknownDuplicateMalformedAndControlFields() {
+        let invalidOutputs = [
+            "cpu_percent=1\nunknown=2\n",
+            "cpu_percent=1\ncpu_percent=2\n",
+            "cpu_percent=1\nmalformed\n",
+            "cpu_percent=1\u{0000}\n"
+        ]
+
+        for output in invalidOutputs {
+            XCTAssertThrowsError(
+                try LinuxProbeParser.parse(
+                    Data(output.utf8),
+                    hostID: UUID(),
+                    latencyMilliseconds: 1
+                ),
+                "Expected rejection for: \(output.debugDescription)"
+            ) { error in
+                XCTAssertEqual(error as? CapsuleError, .probeParseFailed)
+            }
+        }
+    }
+
+    func testRejectsNonFiniteAndOverlongValues() {
+        let invalidOutputs = [
+            "cpu_percent=nan\n",
+            "cpu_percent=inf\n",
+            "uptime_seconds=inf\n",
+            "cpu_percent=\(String(repeating: "1", count: 129))\n"
+        ]
+
+        for output in invalidOutputs {
+            XCTAssertThrowsError(
+                try LinuxProbeParser.parse(
+                    Data(output.utf8),
+                    hostID: UUID(),
+                    latencyMilliseconds: 1
+                )
+            ) { error in
+                XCTAssertEqual(error as? CapsuleError, .probeParseFailed)
+            }
+        }
+    }
+
     func testCommandDoesNotContainInterpolationMarkers() {
         XCTAssertFalse(LinuxProbeDefinition.command.contains("\\("))
         XCTAssertTrue(LinuxProbeDefinition.command.contains("/proc/stat"))

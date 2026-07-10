@@ -5,11 +5,14 @@ root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-integration.XXXXXX")
 run_id=$$
+mode=${1:-}
 ssh_container=capsule-product-ssh-test-$run_id
 blackhole_container=capsule-product-ssh-blackhole-$run_id
 image=capsule-ssh-test:$run_id
 port=22223
 blackhole_port=22225
+benchmark_port_start=22300
+benchmark_host_count=20
 started_service=0
 
 cleanup_container() {
@@ -60,9 +63,14 @@ container build \
 
 start_host() {
   cleanup_container "$ssh_container"
-  container run --detach \
-    --name "$ssh_container" \
-    --publish "127.0.0.1:${port}:22" \
+  set -- --detach --name "$ssh_container" --publish "127.0.0.1:${port}:22"
+  benchmark_index=0
+  while [ "$benchmark_index" -lt "$benchmark_host_count" ]; do
+    benchmark_port=$((benchmark_port_start + benchmark_index))
+    set -- "$@" --publish "127.0.0.1:${benchmark_port}:22"
+    benchmark_index=$((benchmark_index + 1))
+  done
+  container run "$@" \
     --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
     "$image" >/dev/null
 
@@ -89,6 +97,7 @@ run_test() {
   filter=$1
   CAPSULE_SSH_HOST=127.0.0.1 \
   CAPSULE_SSH_PORT=$port \
+  CAPSULE_SSH_BENCHMARK_PORT_START=$benchmark_port_start \
   CAPSULE_SSH_BLACKHOLE_PORT=$blackhole_port \
   CAPSULE_SSH_PASSWORD_PATH="$fixture/password" \
   CAPSULE_SSH_KEY_PATH="$fixture/id_ed25519" \
@@ -98,12 +107,35 @@ run_test() {
     swift test --filter "$filter"
 }
 
+run_benchmark() {
+  commit=$(git describe --always --dirty)
+  macos=$(sw_vers -productVersion)
+  architecture=$(uname -m)
+  swift_version=$(swift --version | head -n 1)
+  xcode_version=$(xcodebuild -version | tr '\n' ' ')
+  container_version=$(container --version 2>&1 | head -n 1)
+  CAPSULE_BENCHMARK_COMMIT="$commit" \
+  CAPSULE_BENCHMARK_MACOS="$macos" \
+  CAPSULE_BENCHMARK_ARCH="$architecture" \
+  CAPSULE_BENCHMARK_SWIFT="$swift_version" \
+  CAPSULE_BENCHMARK_XCODE="$xcode_version" \
+  CAPSULE_BENCHMARK_CONTAINER="$container_version" \
+    run_test SSHBenchmarkTests/testTwentyHostBenchmark
+}
+
 cd "$root"
 start_host
-run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
-run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
-start_host
-run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
+if [ "$mode" = "--benchmark" ]; then
+  run_benchmark
+elif [ -z "$mode" ]; then
+  run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
+  run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
+  start_host
+  run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
+else
+  echo "usage: scripts/test-integration.sh [--benchmark]" >&2
+  exit 2
+fi
 
 if rg -l -F "$password" "$fixture/state" >/dev/null 2>&1; then
   echo "generated integration password leaked into business state" >&2

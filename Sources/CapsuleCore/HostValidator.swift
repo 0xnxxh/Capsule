@@ -6,18 +6,7 @@ public enum HostValidator {
         existingHosts: [Host],
         credentialReferences: [CredentialReference]
     ) throws {
-        guard !host.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw CapsuleError.invalidHostName
-        }
-        guard isValidHostname(host.hostname) else {
-            throw CapsuleError.invalidHostname
-        }
-        guard (1...65_535).contains(host.port) else {
-            throw CapsuleError.invalidPort
-        }
-        guard !host.username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw CapsuleError.invalidUsername
-        }
+        try validateConnection(host)
         guard credentialReferences.contains(where: { $0.id == host.credentialReferenceID }) else {
             throw CapsuleError.missingCredentialReference
         }
@@ -28,6 +17,24 @@ public enum HostValidator {
                 && candidate.username == host.username
         }) else {
             throw CapsuleError.duplicateHost
+        }
+    }
+
+    public static func validateConnection(_ host: Host) throws {
+        guard !host.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw CapsuleError.invalidHostName
+        }
+        guard isValidHostname(host.hostname) else {
+            throw CapsuleError.invalidHostname
+        }
+        guard (1...65_535).contains(host.port) else {
+            throw CapsuleError.invalidPort
+        }
+        let username = host.username.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !username.isEmpty,
+              username.utf8.count <= 255,
+              !username.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) else {
+            throw CapsuleError.invalidUsername
         }
     }
 

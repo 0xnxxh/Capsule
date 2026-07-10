@@ -9,6 +9,11 @@ LC_ALL=C sh -c 'read _ u1 n1 s1 i1 w1 q1 z1 t1 g1 gn1 < /proc/stat; sleep 0.2; r
 }
 
 public enum LinuxProbeParser {
+    private static let allowedKeys: Set<String> = [
+        "cpu_percent", "memory_percent", "disk_percent", "uptime_seconds"
+    ]
+    private static let maximumValueLength = 128
+
     public static func parse(
         _ data: Data,
         hostID: UUID,
@@ -21,12 +26,24 @@ public enum LinuxProbeParser {
         guard let output = String(data: data, encoding: .utf8) else {
             throw CapsuleError.probeParseFailed
         }
+        guard !output.unicodeScalars.contains(where: { scalar in
+            scalar.value == 0 || (scalar.value < 0x20 && scalar.value != 0x0A && scalar.value != 0x0D)
+        }) else {
+            throw CapsuleError.probeParseFailed
+        }
 
         var values: [String: String] = [:]
         for line in output.split(whereSeparator: \Character.isNewline) {
             let parts = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
-            guard parts.count == 2 else { continue }
-            values[String(parts[0])] = String(parts[1])
+            guard parts.count == 2 else { throw CapsuleError.probeParseFailed }
+            let key = String(parts[0])
+            let value = String(parts[1])
+            guard allowedKeys.contains(key),
+                  values[key] == nil,
+                  value.count <= maximumValueLength else {
+                throw CapsuleError.probeParseFailed
+            }
+            values[key] = value
         }
 
         var errors: [String: String] = [:]
@@ -56,7 +73,8 @@ public enum LinuxProbeParser {
         values: [String: String],
         errors: inout [String: String]
     ) -> Double? {
-        guard let value = values[key], let number = Double(value), (0...100).contains(number) else {
+        guard let value = values[key], let number = Double(value), number.isFinite,
+              (0...100).contains(number) else {
             errors[key] = values[key] == nil ? "Missing from probe output" : "Invalid percentage"
             return nil
         }
@@ -68,7 +86,7 @@ public enum LinuxProbeParser {
         values: [String: String],
         errors: inout [String: String]
     ) -> Double? {
-        guard let value = values[key], let number = Double(value), number >= 0 else {
+        guard let value = values[key], let number = Double(value), number.isFinite, number >= 0 else {
             errors[key] = values[key] == nil ? "Missing from probe output" : "Invalid nonnegative number"
             return nil
         }

@@ -299,9 +299,9 @@ private struct HostRow: View {
                         .padding(.vertical, 2)
                         .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 4))
                     Spacer()
-                    metric("cpu", snapshot?.cpuPercent)
-                    metric("mem", snapshot?.memoryPercent)
-                    metric("disk", snapshot?.diskPercent)
+                    metric("cpu", health.showsCurrentMetrics ? snapshot?.cpuPercent : nil)
+                    metric("mem", health.showsCurrentMetrics ? snapshot?.memoryPercent : nil)
+                    metric("disk", health.showsCurrentMetrics ? snapshot?.diskPercent : nil)
                 }
             }
             .padding(.vertical, 8)
@@ -321,13 +321,20 @@ private struct HostRow: View {
     }
 
     private var latencyText: String {
-        snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? "—"
+        switch health.freshness {
+        case .lastKnown: "LAST-KNOWN"
+        case .stale: "STALE"
+        case .unavailable: "OFFLINE"
+        case .neverRefreshed: "—"
+        case .fresh: snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? "—"
+        }
     }
 
     private var statusColor: Color {
         switch health.state {
         case .healthy: Theme.accent
         case .warning: Theme.warning
+        case .stale: Theme.warning
         case .offline: Theme.danger
         case .unknown: .secondary
         }

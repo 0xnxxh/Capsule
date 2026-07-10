@@ -70,6 +70,7 @@ public actor EncryptedCredentialVault {
 
     private static let formatVersion = 1
     private static let algorithm = "argon2id13+xchacha20poly1305ietf"
+    private static let maximumEnvelopeBytes = 16 * 1_024 * 1_024
 
     private let fileURL: URL
     private let sodium = Sodium()
@@ -92,6 +93,7 @@ public actor EncryptedCredentialVault {
         }
         guard !masterPassword.isEmpty else { throw CapsuleError.vaultAuthenticationFailed }
         let kdf = parameters ?? Self.moderateParameters(sodium: sodium)
+        guard isSupportedKDF(kdf) else { throw CapsuleError.vaultDamaged }
         let newPayload = VaultPayload(formatVersion: Self.formatVersion, entries: [])
         let result = try encrypt(payload: newPayload, masterPassword: masterPassword, parameters: kdf)
         try AtomicFileWriter.write(try JSONEncoder.capsule.encode(result.envelope), to: fileURL)
@@ -105,41 +107,25 @@ public actor EncryptedCredentialVault {
             throw CapsuleError.vaultMissing
         }
         let loaded = try loadEnvelope()
-        let key = try deriveKey(
-            masterPassword: masterPassword,
-            salt: [UInt8](loaded.salt),
-            parameters: loaded.kdf
-        )
-        let additionalData = authenticatedMetadata(for: loaded)
-        guard let plaintext = sodium.aead.xchacha20poly1305ietf.decrypt(
-            nonceAndAuthenticatedCipherText: [UInt8](loaded.ciphertext),
-            secretKey: key,
-            additionalData: additionalData
-        ) else {
-            zeroize(key)
-            throw CapsuleError.vaultAuthenticationFailed
-        }
-        let decoded: VaultPayload
-        do {
-            decoded = try JSONDecoder.capsule.decode(VaultPayload.self, from: Data(plaintext))
-        } catch {
-            zeroize(key)
-            throw CapsuleError.vaultDamaged
-        }
-        guard decoded.formatVersion == Self.formatVersion else {
-            zeroize(key)
-            throw CapsuleError.vaultDamaged
-        }
-        encryptionKey = key
-        payload = decoded
+        let result = try decrypt(loaded, masterPassword: masterPassword)
+        encryptionKey = result.key
+        payload = result.payload
         envelope = loaded
     }
 
     public func lock() {
-        if var key = encryptionKey { zeroize(&key) }
-        if var currentPayload = payload { zeroize(&currentPayload) }
+        var key = encryptionKey
+        var currentPayload = payload
         encryptionKey = nil
         payload = nil
+        if var value = key {
+            key = nil
+            zeroize(&value)
+        }
+        if var value = currentPayload {
+            currentPayload = nil
+            zeroize(&value)
+        }
         envelope = nil
     }
 
@@ -166,6 +152,86 @@ public actor EncryptedCredentialVault {
             throw CapsuleError.credentialMissing
         }
         return entry
+    }
+
+    public func validateCredentialIDs(_ requiredIDs: Set<UUID>) throws {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            throw CapsuleError.vaultMissing
+        }
+        let loaded = try loadEnvelope()
+        guard let payload, let envelope else { throw CapsuleError.vaultLocked }
+        guard loaded == envelope else { throw CapsuleError.vaultDamaged }
+        guard requiredIDs.isSubset(of: Set(payload.entries.map(\.id))) else {
+            throw CapsuleError.vaultCredentialMismatch
+        }
+    }
+
+    public func validateCredentialReferences(
+        _ references: [CredentialReference]
+    ) throws {
+        try validateCredentialIDs(Set(references.map(\.vaultEntryID)))
+        guard let payload else { throw CapsuleError.vaultLocked }
+        guard Self.matches(references: references, entries: payload.entries) else {
+            throw CapsuleError.vaultCredentialMismatch
+        }
+    }
+
+    public func exportEncryptedBackup() throws -> Data {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else {
+            throw CapsuleError.vaultMissing
+        }
+        do {
+            let data = try Data(contentsOf: fileURL)
+            _ = try decodeEnvelope(data)
+            return data
+        } catch let error as CapsuleError {
+            throw error
+        } catch {
+            throw CapsuleError.vaultDamaged
+        }
+    }
+
+    public func restoreEncryptedBackup(
+        _ data: Data,
+        masterPassword: Data,
+        requiredReferences: [CredentialReference]
+    ) throws {
+        guard data.count <= Self.maximumEnvelopeBytes else {
+            throw CapsuleError.vaultDamaged
+        }
+        let candidate = try decodeEnvelope(data)
+        var result = try decrypt(candidate, masterPassword: masterPassword)
+        defer {
+            zeroize(&result.key)
+            zeroize(&result.payload)
+        }
+        guard Self.matches(
+            references: requiredReferences,
+            entries: result.payload.entries
+        ) else {
+            throw CapsuleError.vaultCredentialMismatch
+        }
+
+        try AtomicFileWriter.write(data, to: fileURL)
+        lock()
+    }
+    private static func matches(
+        references: [CredentialReference],
+        entries: [VaultCredentialEntry]
+    ) -> Bool {
+        guard Set(entries.map(\.id)).count == entries.count else { return false }
+        let entriesByID = Dictionary(uniqueKeysWithValues: entries.map { ($0.id, $0) })
+        return references.allSatisfy { reference in
+            guard let entry = entriesByID[reference.vaultEntryID] else { return false }
+            switch (reference.kind, entry.secret) {
+            case (.password, .password),
+                 (.privateKey, .privateKey),
+                 (.privateKeyWithPassphrase, .privateKey):
+                return true
+            default:
+                return false
+            }
+        }
     }
 
     @discardableResult
@@ -217,7 +283,12 @@ public actor EncryptedCredentialVault {
             parameters: currentEnvelope.kdf
         )
         try AtomicFileWriter.write(try JSONEncoder.capsule.encode(result.envelope), to: fileURL)
-        if var oldKey = encryptionKey { zeroize(&oldKey) }
+        var oldKey = encryptionKey
+        encryptionKey = nil
+        if var value = oldKey {
+            oldKey = nil
+            zeroize(&value)
+        }
         encryptionKey = result.key
         envelope = result.envelope
     }
@@ -257,7 +328,7 @@ public actor EncryptedCredentialVault {
         parameters: VaultKDFParameters
     ) throws -> (envelope: VaultEnvelope, key: [UInt8]) {
         let salt = try randomBytes(count: sodium.pwHash.SaltBytes)
-        let key = try deriveKey(
+        var key = try deriveKey(
             masterPassword: masterPassword,
             salt: salt,
             parameters: parameters
@@ -276,7 +347,7 @@ public actor EncryptedCredentialVault {
             secretKey: key,
             additionalData: authenticatedMetadata(for: newEnvelope)
         ) else {
-            zeroize(key)
+            zeroize(&key)
             throw CapsuleError.storageWriteFailed
         }
         newEnvelope.ciphertext = Data(ciphertext)
@@ -285,20 +356,69 @@ public actor EncryptedCredentialVault {
     }
 
     private func loadEnvelope() throws -> VaultEnvelope {
+        do {
+            return try decodeEnvelope(Data(contentsOf: fileURL))
+        } catch let error as CapsuleError {
+            throw error
+        } catch {
+            throw CapsuleError.vaultDamaged
+        }
+    }
+
+    private func decodeEnvelope(_ data: Data) throws -> VaultEnvelope {
         let loaded: VaultEnvelope
         do {
-            loaded = try JSONDecoder.capsule.decode(VaultEnvelope.self, from: Data(contentsOf: fileURL))
+            loaded = try JSONDecoder.capsule.decode(VaultEnvelope.self, from: data)
         } catch {
             throw CapsuleError.vaultDamaged
         }
         guard loaded.formatVersion == Self.formatVersion,
               loaded.algorithm == Self.algorithm,
               loaded.salt.count == sodium.pwHash.SaltBytes,
+              isSupportedKDF(loaded.kdf),
               loaded.checksum == checksum(for: loaded)
         else {
             throw CapsuleError.vaultDamaged
         }
         return loaded
+    }
+
+    private func isSupportedKDF(_ parameters: VaultKDFParameters) -> Bool {
+        (sodium.pwHash.OpsLimitInteractive...sodium.pwHash.OpsLimitModerate)
+            .contains(parameters.operationsLimit)
+            && (sodium.pwHash.MemLimitInteractive...sodium.pwHash.MemLimitModerate)
+                .contains(parameters.memoryLimit)
+    }
+
+    private func decrypt(
+        _ candidate: VaultEnvelope,
+        masterPassword: Data
+    ) throws -> (payload: VaultPayload, key: [UInt8]) {
+        var key = try deriveKey(
+            masterPassword: masterPassword,
+            salt: [UInt8](candidate.salt),
+            parameters: candidate.kdf
+        )
+        guard let plaintext = sodium.aead.xchacha20poly1305ietf.decrypt(
+            nonceAndAuthenticatedCipherText: [UInt8](candidate.ciphertext),
+            secretKey: key,
+            additionalData: authenticatedMetadata(for: candidate)
+        ) else {
+            zeroize(&key)
+            throw CapsuleError.vaultAuthenticationFailed
+        }
+        let decoded: VaultPayload
+        do {
+            decoded = try JSONDecoder.capsule.decode(VaultPayload.self, from: Data(plaintext))
+        } catch {
+            zeroize(&key)
+            throw CapsuleError.vaultDamaged
+        }
+        guard decoded.formatVersion == Self.formatVersion else {
+            zeroize(&key)
+            throw CapsuleError.vaultDamaged
+        }
+        return (decoded, key)
     }
 
     private func deriveKey(
@@ -357,26 +477,6 @@ public actor EncryptedCredentialVault {
     }
 }
 
-private extension Data {
-    mutating func appendInteger(_ value: Int) {
-        var integer = Int64(value).bigEndian
-        Swift.withUnsafeBytes(of: &integer) { append(contentsOf: $0) }
-    }
-}
-
-private func zeroize(_ bytes: [UInt8]) {
-    var copy = bytes
-    zeroize(&copy)
-}
-
-private func zeroize(_ bytes: inout [UInt8]) {
-    bytes.withUnsafeMutableBytes { buffer in
-        guard let baseAddress = buffer.baseAddress else { return }
-        sodium_memzero(baseAddress, buffer.count)
-    }
-    bytes.removeAll(keepingCapacity: false)
-}
-
 private func zeroize(_ payload: inout VaultPayload) {
     for index in payload.entries.indices {
         zeroize(&payload.entries[index])
@@ -387,8 +487,10 @@ private func zeroize(_ payload: inout VaultPayload) {
 private func zeroize(_ entry: inout VaultCredentialEntry) {
     switch entry.secret {
     case .password(var password):
+        entry.secret = .password(Data())
         password.resetBytes(in: 0..<password.count)
     case .privateKey(var key, var passphrase):
+        entry.secret = .privateKey(Data(), savedPassphrase: nil)
         key.resetBytes(in: 0..<key.count)
         if var value = passphrase {
             value.resetBytes(in: 0..<value.count)
