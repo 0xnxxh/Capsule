@@ -27,20 +27,26 @@
 ## 已完成：Capsule identity migration
 
 状态：Completed / Go
-Trellis task：`.trellis/tasks/07-10-capsule-project-migration/`
+Trellis task：`.trellis/tasks/archive/2026-07/07-10-capsule-project-migration/`
 
 - Package、modules、types、paths、bundle、environment、Application Support 和 Vault domain 已切换为 Capsule。
 - 真实 SSH integration fixture 已切换到 Apple `container` CLI orchestration。
 - Clean build、unit、integration、secret scan、package、launch 和 residue scan 已记录为通过。
 - 不读取或迁移旧产品数据、环境变量与 Vault。
 
+## 当前任务：Gate 0 SSH Foundation Hardening
+
+状态：Completed / Verified，等待用户确认后提交与归档
+Trellis task：`.trellis/tasks/07-10-ssh-foundation-hardening/`
+
+- [x] 20 Host benchmark 可重复运行；生产并发 8、round p95 ≤ 1500 ms、连续两次通过。
+- [x] active-scene background refresh、明确并发上限、同 Host 去重、批量/单 Host/lifecycle cancellation。
+- [x] 10 分钟 stale policy；stale/Last-Known/unavailable/never-refreshed 明确区分。
+- [x] probe input/output/timeout/cancellation/error/cleanup 合同与测试。
+- [x] metadata-only 默认备份与独立 encrypted Vault 备份恢复；无 secret 默认导出、无 silent fallback。
+- [x] clean build、全量 unit、真实 SSH integration、secret scan、package、launch 最终门禁。
+
 ## 后续 Backlog
-
-### Gate 0：SSH Foundation Hardening
-
-- [ ] 20 Host performance benchmark。
-- [ ] Background refresh、concurrency、stale policy。
-- [ ] Probe contracts、数据备份与恢复边界。
 
 ### Gate 1：Remote Command 与 Command Snippets
 
@@ -91,8 +97,8 @@ Trellis task：`.trellis/tasks/07-10-capsule-project-migration/`
 
 ## Review
 
-完成情况：当前实现和历史发布证据保持不变；本次只纠正正式文档中的产品范围与优先级。
+完成情况：Gate 0 实现已完成；最终发布式验证结果以 `docs/qa/gate0-ssh-foundation-evidence.md` 为准。
 
-遗留问题：Gate 0–7 均未实现；特别是 arbitrary remote command、interactive terminal、remote Docker/Compose 和 Apple `container` 更新不能写成当前能力。
+遗留问题：Gate 1–7 均未实现；特别是 arbitrary remote command、interactive terminal、remote Docker/Compose 和 Apple `container` 更新不能写成当前能力。
 
-下一入口：完成本轮文档一致性验证后，按 Gate 0 → Gate 1 的顺序进入实现规划。
+下一入口：Gate 0 最终门禁通过并经用户确认后，再规划 Gate 1。

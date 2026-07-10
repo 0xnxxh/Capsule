@@ -27,11 +27,13 @@
 - 独立 master password；不得持久化 master password、等价 token 或可复用 derived key。
 - App 重启后 locked；不使用 Apple Keychain 自动解锁。
 - Argon2id、每 Vault random salt、authenticated encryption、random nonce 和 versioned parameters。
-- Owner-only file permission、atomic write、authentication/corruption detection。
+- Owner-only `0700` directory / `0600` file permission、atomic write、authentication/corruption detection。
 - wrong password、locked、damaged、missing credential 分别失败。
 - secret 只在 authentication 所需最短生命周期存在；Lock Now 后旧引用不可继续认证。
 - UI、debug log、Audit、crash report、fixture 和默认 export 不含 secret。
 - Change Master Password 失败必须保持原 Vault 可解锁。
+- 默认 metadata backup 不含 password、private key、passphrase、master password、derived key 或 Vault ciphertext。
+- Encrypted Vault backup 是独立显式 artifact；restore 必须在 Argon2 前校验 KDF 范围，并校验 checksum/authenticated metadata、master password、payload version、reference UUID 与 credential kind，失败保持当前 bytes/in-memory state，成功后 locked。
 
 ## SSH Authentication 与 Known Host
 
@@ -47,6 +49,8 @@
 - 每次执行有 timeout、output bound、parser、captured fields 和 retention rule。
 - 不采集 home、environment、process arguments 等未声明敏感内容。
 - parse failure 显示 unknown；raw output 不持久化或上传。
+- success requires explicit remote exit `0`; stderr、non-zero exit、missing exit status 和 oversized output 均 fail closed。
+- scene inactive、Vault lock、Host delete、restore 或 model shutdown 必须取消 queued/running probe 并关闭 transport/session。
 - start/success/failure 写 Audit。
 
 ## 未来 Remote Command 与 Command Snippet

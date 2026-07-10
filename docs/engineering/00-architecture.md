@@ -19,7 +19,8 @@ flowchart LR
   UI["CapsuleApp / SwiftUI"] --> Model["AppModel"]
   Model --> Store["MetadataStore actor"]
   Model --> Vault["EncryptedCredentialVault actor"]
-  Model --> SSH["SSHProbeService"]
+  Model --> Refresh["HostRefreshCoordinator"]
+  Refresh --> SSH["SSHProbeService"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
   Probe --> Snapshot["HostSnapshot"]
@@ -35,6 +36,7 @@ flowchart LR
 - `CapsuleApp.swift` owns scene and commands。
 - `WorkspaceView` owns three-column shell and presentation routing。
 - `AppModel` coordinates UI state and cross-store rollback；view 不直接持有 secret。
+- `BackgroundRefreshScheduler` 只在 active scene + unlocked Vault 运行；`HostRefreshCoordinator` owns Host reservation、全局并发 8 和 cancellation lifecycle。
 - UI 只消费 typed domain model，不解析 SSH raw output。
 
 ### `CapsuleCore`
@@ -43,6 +45,8 @@ flowchart LR
 - `MetadataStore`：versioned JSON document，copy-on-write + atomic rename。
 - `EncryptedCredentialVault`：Argon2id + XChaCha20-Poly1305、独立文件、actor 隔离。
 - `SSHProbeService`：NIOSSH channel lifecycle、authentication、trust、timeout/cancellation、固定 session command。
+- `SnapshotFreshness`：以 `sampledAt`/`lastAttemptedAt`/`restoredAt` 投影 10 分钟 fresh/stale/Last-Known 状态；恢复与未来时间样本在新 probe 成功前保持 stale。
+- `LocalBackupService`：metadata-only 与 encrypted Vault 两个独立 artifact 的 staged validation/atomic restore。
 
 ## 当前 SSH runtime 边界
 
@@ -50,13 +54,15 @@ flowchart LR
 - NIOSSH 0.3.6 提供 SSH pipeline。
 - Capsule 管理 TCP channel、SSH handler、session channel、Known Host、probe、timeout 和 cancellation。
 - Probe output 上限 16 KiB，command 固定编译，禁止用户插值。
+- Probe success requires explicit exit `0`; stderr、non-zero、missing exit status、parse、timeout 和 cancellation 分别失败；public return 后 tracked operation/transport/session 必须为零。
 - 当前 `SSHProbeService` 不能直接扩展为任意命令或终端接口；新增执行面必须重新定义 protocol、lifecycle 和 output contract。
 
 ## 当前写入与持久化边界
 
 - 默认目录：`~/Library/Application Support/Capsule`；override：`CAPSULE_DATA_DIR`。
 - metadata：`metadata.json`；Vault：`credentials.vault`；Vault domain：`capsule-vault`。
-- metadata 与 Vault 的组合变更使用 candidate state + rollback，不能出现 Host 引用未保存 credential。
+- metadata 与 Vault 的组合变更使用 candidate state + rollback，不能出现 Host 引用未保存 credential；目录/文件权限固定为 `0700`/`0600`。
+- 默认 backup 只导出 metadata；encrypted Vault 需单独显式导出。metadata restore 校验 unlocked Vault 的磁盘/内存 envelope、UUID 和 credential kind；Vault restore 在 Argon2 前校验 KDF 范围，并校验当前 metadata UUID/kind，成功后返回 locked。
 - 不探测身份切换前的目录、环境变量或 Vault domain，不提供 silent fallback。
 
 ## 计划中的执行架构

@@ -19,6 +19,7 @@
 - Host CRUD、Capsule Encrypted Credential Vault。
 - 三种 SSH authentication、Known Host Verification。
 - 固定只读 Linux Remote Probe、Host Snapshot、Last-Known View。
+- Gate 0 SSH Foundation Hardening：20 Host benchmark、并发 8 的 active-scene background refresh、10 分钟 stale policy、probe 合同、metadata/Vault 分离备份恢复。
 - Audit、Settings、build/test/integration/package/launch 证据。
 - Capsule package、bundle、runtime data 与文档身份迁移。
 
@@ -34,8 +35,12 @@
 
 ### Gate 0：现有 SSH 基座加固
 
-- 20 Host 性能、并发刷新、stale policy、备份恢复边界。
-- 该 Gate 是后续远端操作的质量门，不新增用户操作面。
+- 状态：Verified；clean build、全量测试、真实 SSH、secret scan、package、launch 结果记录于 `docs/qa/gate0-ssh-foundation-evidence.md`。
+- 20 Host 性能阈值：生产并发 8，受控基准单轮 p95 ≤ 1500 ms，连续两次通过。
+- active scene + unlocked Vault 才刷新；立即执行一轮，之后每 5 分钟，无重叠，inactive/lock/delete/restore/shutdown 取消并等待 cleanup。
+- stale window 为 10 分钟；stale/Last-Known 不显示为实时指标。
+- metadata backup 默认不含 secret；encrypted Vault 是独立显式 artifact，恢复 fail-closed 且原子。
+- 该 Gate 是后续远端操作的质量门，不实现 Remote Command、Terminal、Docker/Compose 或 Apple `container` GUI。
 
 ### Gate 1：Remote Command 与 Command Snippets
 

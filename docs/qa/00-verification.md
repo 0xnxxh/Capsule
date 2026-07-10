@@ -1,6 +1,6 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0 Verified；后续 Gates Planned
+状态：SSH MVP-0 与 Gate 0 Verified；后续 Gates Planned
 最后更新：2026-07-10
 
 ## 原则
@@ -35,11 +35,17 @@ codesign --verify --deep --strict build/Capsule.app
 | Probe | fixed read-only、bounded parse、timeout/cancellation。 | `LinuxProbeTests`、blackhole tests |
 | Snapshot | success 保存，failure 保留 Last-Known。 | integration snapshot test |
 | Audit | Vault/Host/Credential/connection/trust/probe/failure 可查看。 | metadata assertions、UI QA |
-| Performance | 20 Host 与 background refresh。 | 未验证，Gate 0 |
+| Gate 0 concurrency | 20 Host、生产并发 8、同 Host/轮次不重叠、取消无迟到写入。 | `HostRefreshCoordinatorTests`、`BackgroundRefreshSchedulerTests` |
+| Gate 0 freshness | 10 分钟边界、future/restored stale、Last-Known/unavailable、失败保留 last success。 | `SnapshotFreshnessTests`、`MetadataStoreTests`、`BackupRestoreTests` |
+| Gate 0 probe | input/output/exit/timeout/cancel/exactly-once/resource cleanup。 | `SSHProbeContractTests`、真实 SSH integration |
+| Gate 0 recovery | metadata 默认无 secret；Vault 独立 staged/atomic restore；磁盘/内存 envelope、KDF、UUID/kind、`0700`/`0600`、失败原子性。 | `BackupRestoreTests`、`VaultBackupRestoreTests`、secret scan |
+| Performance | 20 Host concurrency 1/2/4/8；生产 8 的 round p95 ≤ 1500 ms。 | `scripts/test-integration.sh --benchmark`、Gate 0 evidence |
 
 真实 SSH integration 由本机 Apple `container` CLI 创建受控 Linux SSH fixture；这只证明测试 orchestration，不证明 Apple `container` 产品功能。
 
 完整历史证据：`docs/qa/release-evidence-mvp0.md`。
+
+Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`。
 
 ## Remote Command 与 Command Snippet matrix
 

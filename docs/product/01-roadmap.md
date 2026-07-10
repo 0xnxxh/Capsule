@@ -23,12 +23,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 0：SSH Foundation Hardening
 
-状态：`Planned`
+状态：`Verified`
 目标：为后续远端命令和容器操作加固连接与状态基座。
 
 范围：20 Host 性能、background refresh、concurrency limit、stale policy、probe contract、备份恢复边界。
 
-出口：并发刷新有可重复证据，Last-Known 不会被误标为实时，连接取消不会泄漏 session。
+已实现：生产并发 8；active/unlocked immediate + 5-minute background refresh；10-minute stale projection；strict probe exit/output/error contract；separate metadata/encrypted-Vault recovery。
+
+出口证据：`docs/qa/gate0-ssh-foundation-evidence.md`。Gate 1 仍为 Planned，当前没有 arbitrary command surface。
 
 ## Gate 1：Remote Command 与 Command Snippets
 

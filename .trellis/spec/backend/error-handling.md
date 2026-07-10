@@ -53,6 +53,68 @@ return try await withCheckedThrowingContinuation { continuation in
 }
 ```
 
+## Scenario: SSH probe validation, output, and refresh persistence
+
+### 1. Scope / Trigger
+
+- Trigger: any fixed Linux probe submitted through `SSHProbing` or persisted by `HostRefreshCoordinator`.
+
+### 2. Signatures
+
+- `SSHProbing.probe(host:credential:unsavedPassphrase:knownHost:timeoutSeconds:)`
+- `SSHProbing.cancelAll()` / `SSHProbing.activity()`
+- `HostRefreshCoordinator.refresh(hostID:trigger:unsavedPassphrase:)`
+
+### 3. Contracts
+
+- Validate Host connection fields, username controls/length, timeout `1...60`, known-host ownership, credential byte limits, and credential/passphrase compatibility before registering an operation or opening a channel.
+- The remote command is compile-time fixed; stdout is capped at 16 KiB and parsed only from allowlisted keys.
+- Success requires explicit remote exit status `0`; stderr, non-zero exit, missing exit status, channel failure, invalid output, timeout, and cancellation are distinct errors.
+- Every success/failure/timeout/cancellation terminal path waits for transport and child session close completion before the public operation returns. `activity()` must then report zero active operations/channels.
+- Exactly one result wins. Late worker/handler completion cannot replace timeout/cancellation.
+- Probe terminal persistence checks task cancellation at the storage linearization point. Cancellation cannot write a late success/failure; if cancellation Audit persistence fails, return `storageWriteFailed` rather than hiding it.
+- Persisted `ProbeFailure.code` values are explicit stable snake_case identifiers; never use `String(describing:)` because associated values can leak host keys and produce unstable codes.
+
+### 4. Validation & Error Matrix
+
+- invalid Host/port/username -> matching validation error before connect.
+- username control/overlength, password > 4 KiB, private key > 1 MiB, or password + unsaved passphrase -> validation error before connect.
+- invalid timeout -> `invalidProbeTimeout`; known-host Host mismatch -> `knownHostMismatch`.
+- stderr -> `probeStandardError`; non-zero exit -> `probeRemoteExit(status)`.
+- channel closes without exit status -> `probeMissingExitStatus`.
+- output > 16 KiB -> `probeOutputTooLarge`; malformed/unknown/duplicate/control output -> `probeParseFailed`.
+- timeout/cancel -> exact `operationTimedOut` / `operationCancelled`, zero tracked resources, and no late terminal persistence.
+- failure persistence error -> `storageWriteFailed` with prior document preserved.
+
+### 5. Good/Base/Bad Cases
+
+- Good: exit `0`, bounded allowlisted output, parsed snapshot, zero activity after cleanup.
+- Base: partial allowlisted metrics return a snapshot with field errors.
+- Bad: treating handler removal as success without seeing exit `0`, or swallowing a metadata write failure.
+
+### 6. Tests Required
+
+- Unit: invalid inputs allocate no resources; control/size/passphrase mismatch, output limit/stderr/non-zero/missing-exit/parser cases map exactly.
+- Coordinator: production concurrency cap, duplicate Host suppression, single/batch cancellation, no late write, persistence-failure propagation.
+- Storage: cancelled tasks cannot commit probe success/failure; persisted failure codes contain no host-key material.
+- Integration: password/key/protected key, trust change, auth failure, timeout/cancel; assert operation/transport/session counts are zero.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+func handlerRemoved(...) { complete(.success(output)) }
+try? await store.saveProbeFailure(...)
+```
+
+#### Correct
+
+```swift
+let data = try accumulator.finish() // requires explicit exit 0
+try await store.saveProbeFailure(...)
+```
+
 > How errors are handled in this project.
 
 ---

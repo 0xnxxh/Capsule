@@ -31,7 +31,16 @@
 
 作为用户，我可以查看 reachability、latency、CPU、memory、root disk、uptime、采样时间和错误原因。
 
-验收：Remote Probe 只运行固定只读命令；状态区分 healthy/warning/offline/unknown；失败保留并标记 Last-Known；支持 timeout 和 cancellation。
+验收：Remote Probe 只运行固定只读命令；状态区分 fresh/stale/Last-Known/unavailable/never-refreshed；10 分钟以上样本不显示为实时；支持 timeout、cancellation 和 tracked-resource cleanup。
+
+## R3.1 SSH Foundation Hardening
+
+状态：`Verified`
+
+- 20 Host 受控 benchmark 可重复运行；生产并发 8，参考环境 round p95 ≤ 1500 ms，连续两次通过。
+- background refresh 仅在 active scene + unlocked Vault 运行，立即一轮后每 5 分钟；同 Host 与轮次均不重叠。
+- scene inactive、Vault lock、Host delete、restore 和 model shutdown 取消并等待 cleanup。
+- metadata backup 默认不含 secret；恢复 snapshot 持久化来源并保持 stale，encrypted Vault 备份独立显式；恢复前验证 password/envelope/KDF/UUID/credential kind，失败不改变当前数据。
 
 ## R4. 明确信任与本地审计
 
