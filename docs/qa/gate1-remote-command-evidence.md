@@ -2,7 +2,7 @@
 
 ## Status
 
-Verified on 2026-07-10; implementation and release checks passed. Git commit and Trellis archive are intentionally pending user confirmation.
+Verified on 2026-07-10; implementation and release checks passed. The user approved the work commits and Trellis archive on 2026-07-10.
 
 ## Scope
 
@@ -103,4 +103,4 @@ The first completion-audit run exposed a real SwiftUI race: `PassphraseSheet` cr
 
 ## Decision
 
-Gate 1 is ready for user review. Do not commit or archive the Trellis tasks until the user explicitly approves.
+Gate 1 passed user review and is approved for commit and Trellis archive.

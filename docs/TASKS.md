@@ -48,13 +48,13 @@ Trellis task：`.trellis/tasks/archive/2026-07/07-10-ssh-foundation-hardening/`
 
 ## 当前任务：Gate 1 Remote Command 与 Command Snippets
 
-状态：Implemented / Verified / Awaiting User Confirmation
+状态：Completed / Verified / Approved for Archive
 Trellis parent task：`.trellis/tasks/07-10-gate1-remote-command-snippets/`
 
 - [x] Remote Command Core：immutable request、structured output、failure taxonomy、timeout/cancel/output bound、cleanup、真实 SSH/apt fixture。
 - [x] Command Snippets：CRUD、typed/required variables、deterministic rendering、risk/environment/confirmation、redaction/Audit。
 - [x] UI and Verification：Host 选择、preview、confirm、execute/cancel、structured result、完整发布验证与文档证据。
-- [ ] 最终提交与 task archive 前报告范围、测试、真实证据和残余风险，等待用户确认。
+- [x] 最终提交与 task archive 前已报告范围、测试、真实证据和残余风险，并获得用户确认。
 
 ## 后续 Backlog
 
@@ -102,6 +102,6 @@ Trellis parent task：`.trellis/tasks/07-10-gate1-remote-command-snippets/`
 
 完成情况：Gate 0 已归档；Gate 1 代码、真实 SSH/APT、packaged UI E2E、release verification 与正式文档均已完成。
 
-遗留问题：Gate 1 尚未提交或归档，等待用户确认；Gate 2–7 均未实现。Interactive Terminal、Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
+遗留问题：Gate 2–7 均未实现。Interactive Terminal、Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
 
-下一入口：用户复核范围、证据和残余风险后，才执行 git commit 与 Trellis archive。
+完成门：用户已复核范围、证据和残余风险，并授权 Gate 1 work commits 与 Trellis archive。

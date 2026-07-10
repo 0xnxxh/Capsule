@@ -49,7 +49,7 @@
 - 单 Host 命令执行、结构化 stdout/stderr/exit status、timeout、cancellation。
 - 可复用 Command Snippet、变量校验、风险级别、环境限制、命令预览与 Audit。
 - `apt update` 等用户明确发起的命令属于本 Gate；禁止隐藏执行或把失败包装成成功。
-- 按 Remote Command Core、Command Snippets、UI/Verification 三个顺序子任务交付；最终提交与归档等待用户确认。
+- 按 Remote Command Core、Command Snippets、UI/Verification 三个顺序子任务交付；最终提交与归档需用户确认，已于 2026-07-10 获得确认。
 - 验证证据记录于 `docs/qa/gate1-remote-command-evidence.md`。
 
 ### Gate 2：Interactive SSH Terminal
