@@ -104,3 +104,37 @@ Archived the completed Capsule identity migration task after confirming all acce
 ### Next Steps
 
 - None - task complete
+
+
+## Session 4: Gate 0 SSH Foundation Hardening
+
+**Date**: 2026-07-10
+**Task**: Gate 0 SSH Foundation Hardening
+**Branch**: `main`
+
+### Summary
+
+Completed Gate 0 with bounded background refresh and cancellation, explicit snapshot freshness, hardened SSH probe contracts, separate metadata/Vault recovery, repeatable 20 Host benchmark, synchronized specs/docs, and full release verification. Archived the Trellis task locally after user approval.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `8e60afb` | (see git log) |
+| `fe60a7b` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
