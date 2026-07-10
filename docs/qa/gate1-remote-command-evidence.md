@@ -2,7 +2,7 @@
 
 ## Status
 
-Verified on 2026-07-10; implementation and release checks passed. The user approved the work commits and Trellis archive on 2026-07-10.
+Verified on 2026-07-10; implementation and release checks passed. The user approved the work commits, and the parent plus three child Trellis tasks were archived on 2026-07-10.
 
 ## Scope
 
@@ -103,4 +103,4 @@ The first completion-audit run exposed a real SwiftUI race: `PassphraseSheet` cr
 
 ## Decision
 
-Gate 1 passed user review and is approved for commit and Trellis archive.
+Gate 1 passed user review, was committed, and its Trellis task tree was archived.

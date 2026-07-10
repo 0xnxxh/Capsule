@@ -46,10 +46,10 @@ Trellis task：`.trellis/tasks/archive/2026-07/07-10-ssh-foundation-hardening/`
 - [x] metadata-only 默认备份与独立 encrypted Vault 备份恢复；无 secret 默认导出、无 silent fallback。
 - [x] clean build、全量 unit、真实 SSH integration、secret scan、package、launch 最终门禁。
 
-## 当前任务：Gate 1 Remote Command 与 Command Snippets
+## 已完成：Gate 1 Remote Command 与 Command Snippets
 
-状态：Completed / Verified / Approved for Archive
-Trellis parent task：`.trellis/tasks/07-10-gate1-remote-command-snippets/`
+状态：Completed / Verified / Archived
+Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate1-remote-command-snippets/`
 
 - [x] Remote Command Core：immutable request、structured output、failure taxonomy、timeout/cancel/output bound、cleanup、真实 SSH/apt fixture。
 - [x] Command Snippets：CRUD、typed/required variables、deterministic rendering、risk/environment/confirmation、redaction/Audit。
@@ -104,4 +104,4 @@ Trellis parent task：`.trellis/tasks/07-10-gate1-remote-command-snippets/`
 
 遗留问题：Gate 2–7 均未实现。Interactive Terminal、Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
 
-完成门：用户已复核范围、证据和残余风险，并授权 Gate 1 work commits 与 Trellis archive。
+完成门：用户已复核范围、证据和残余风险；Gate 1 work commits 已创建，父任务与三个子任务均已归档。
