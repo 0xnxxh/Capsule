@@ -1,6 +1,6 @@
 # Capsule 工程架构
 
-状态：SSH visibility foundation Implemented；Remote Operations、Remote Docker/Compose、Local Apple Container Planned
+状态：SSH visibility foundation 与 Remote Command Implemented；Remote Docker/Compose、Local Apple Container Planned
 最后更新：2026-07-10
 
 ## 当前仓库事实
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前不包含 arbitrary Remote Command、Command Snippets、SSH PTY Terminal、Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
+- 当前包含受确认、受边界约束的单 Host Remote Command 与 Command Snippets；不包含 SSH PTY Terminal、Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
 
 ## 当前模块与数据流
 
@@ -20,7 +20,9 @@ flowchart LR
   Model --> Store["MetadataStore actor"]
   Model --> Vault["EncryptedCredentialVault actor"]
   Model --> Refresh["HostRefreshCoordinator"]
+  Model --> Command["RemoteCommandCoordinator"]
   Refresh --> SSH["SSHProbeService"]
+  Command --> CommandSSH["RemoteCommandService"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
   Probe --> Snapshot["HostSnapshot"]
@@ -47,6 +49,9 @@ flowchart LR
 - `SSHProbeService`：NIOSSH channel lifecycle、authentication、trust、timeout/cancellation、固定 session command。
 - `SnapshotFreshness`：以 `sampledAt`/`lastAttemptedAt`/`restoredAt` 投影 10 分钟 fresh/stale/Last-Known 状态；恢复与未来时间样本在新 probe 成功前保持 stale。
 - `LocalBackupService`：metadata-only 与 encrypted Vault 两个独立 artifact 的 staged validation/atomic restore。
+- `CommandSnippet` / `RemoteCommandRequestFactory`：typed variable validation、deterministic POSIX token rendering、risk/environment/confirmation 与 actual/redacted request pair。
+- `RemoteCommandCoordinator`：current Host/Vault/Known Host revalidation、start/terminal redacted Audit、cancel-waits-for-Audit lifecycle。
+- `RemoteCommandService`：共享 Gate 0 SSH connection runtime 的 bounded one-shot exec；stdout/stderr/status/duration 结构化返回。
 
 ## 当前 SSH runtime 边界
 
@@ -65,7 +70,7 @@ flowchart LR
 - 默认 backup 只导出 metadata；encrypted Vault 需单独显式导出。metadata restore 校验 unlocked Vault 的磁盘/内存 envelope、UUID 和 credential kind；Vault restore 在 Argon2 前校验 KDF 范围，并校验当前 metadata UUID/kind，成功后返回 locked。
 - 不探测身份切换前的目录、环境变量或 Vault domain，不提供 silent fallback。
 
-## 计划中的执行架构
+## 执行架构
 
 三类执行模式必须分离：
 
@@ -136,7 +141,7 @@ flowchart TB
 | Local metadata | Implemented | partial write、format mismatch | `MetadataStore` |
 | Local Vault | Implemented | secret persistence、corruption | `EncryptedCredentialVault` |
 | Remote SSH probe | Implemented | host impersonation、auth、unbounded I/O | `SSHProbeService` |
-| Remote Command | Planned | shell semantics、secret/output leak、wrong Host | `RemoteCommandService` |
+| Remote Command | Implemented | shell semantics、secret/output leak、wrong Host | `RemoteCommandCoordinator` / `RemoteCommandService` |
 | Interactive SSH PTY | Planned | paste injection、session leak、unbounded stream | `SSHTerminalSession` |
 | Remote Docker/Compose | Planned | wrong Host/resource、version drift、destructive dependency | `RemoteDockerAdapter` |
 | Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |

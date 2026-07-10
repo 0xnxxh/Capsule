@@ -34,10 +34,10 @@ Trellis task：`.trellis/tasks/archive/2026-07/07-10-capsule-project-migration/`
 - Clean build、unit、integration、secret scan、package、launch 和 residue scan 已记录为通过。
 - 不读取或迁移旧产品数据、环境变量与 Vault。
 
-## 当前任务：Gate 0 SSH Foundation Hardening
+## 已完成：Gate 0 SSH Foundation Hardening
 
-状态：Completed / Verified，等待用户确认后提交与归档
-Trellis task：`.trellis/tasks/07-10-ssh-foundation-hardening/`
+状态：Completed / Verified / Archived
+Trellis task：`.trellis/tasks/archive/2026-07/07-10-ssh-foundation-hardening/`
 
 - [x] 20 Host benchmark 可重复运行；生产并发 8、round p95 ≤ 1500 ms、连续两次通过。
 - [x] active-scene background refresh、明确并发上限、同 Host 去重、批量/单 Host/lifecycle cancellation。
@@ -46,14 +46,17 @@ Trellis task：`.trellis/tasks/07-10-ssh-foundation-hardening/`
 - [x] metadata-only 默认备份与独立 encrypted Vault 备份恢复；无 secret 默认导出、无 silent fallback。
 - [x] clean build、全量 unit、真实 SSH integration、secret scan、package、launch 最终门禁。
 
+## 当前任务：Gate 1 Remote Command 与 Command Snippets
+
+状态：Implemented / Verified / Awaiting User Confirmation
+Trellis parent task：`.trellis/tasks/07-10-gate1-remote-command-snippets/`
+
+- [x] Remote Command Core：immutable request、structured output、failure taxonomy、timeout/cancel/output bound、cleanup、真实 SSH/apt fixture。
+- [x] Command Snippets：CRUD、typed/required variables、deterministic rendering、risk/environment/confirmation、redaction/Audit。
+- [x] UI and Verification：Host 选择、preview、confirm、execute/cancel、structured result、完整发布验证与文档证据。
+- [ ] 最终提交与 task archive 前报告范围、测试、真实证据和残余风险，等待用户确认。
+
 ## 后续 Backlog
-
-### Gate 1：Remote Command 与 Command Snippets
-
-- [ ] 单 Host command executor：stdout/stderr/exit status、timeout、cancellation、output bound。
-- [ ] Command Preview 与实际发送内容同源。
-- [ ] Snippet CRUD、variables、risk、environment restriction、confirmation。
-- [ ] `apt update` 受控示例与失败/取消/Audit 测试。
 
 ### Gate 2：Interactive SSH Terminal
 
@@ -97,8 +100,8 @@ Trellis task：`.trellis/tasks/07-10-ssh-foundation-hardening/`
 
 ## Review
 
-完成情况：Gate 0 实现已完成；最终发布式验证结果以 `docs/qa/gate0-ssh-foundation-evidence.md` 为准。
+完成情况：Gate 0 已归档；Gate 1 代码、真实 SSH/APT、packaged UI E2E、release verification 与正式文档均已完成。
 
-遗留问题：Gate 1–7 均未实现；特别是 arbitrary remote command、interactive terminal、remote Docker/Compose 和 Apple `container` 更新不能写成当前能力。
+遗留问题：Gate 1 尚未提交或归档，等待用户确认；Gate 2–7 均未实现。Interactive Terminal、Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
 
-下一入口：Gate 0 最终门禁通过并经用户确认后，再规划 Gate 1。
+下一入口：用户复核范围、证据和残余风险后，才执行 git commit 与 Trellis archive。

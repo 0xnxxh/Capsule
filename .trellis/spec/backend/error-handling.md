@@ -115,6 +115,89 @@ let data = try accumulator.finish() // requires explicit exit 0
 try await store.saveProbeFailure(...)
 ```
 
+## Scenario: Bounded one-shot SSH Remote Command
+
+### 1. Scope / Trigger
+
+- Trigger: any `RemoteCommandService` one-shot SSH exec or a shared SSH lifecycle change used by probe and command execution.
+
+### 2. Signatures
+
+- `RemoteCommandExecutionRequest.init(host:command:displayCommand:timeoutSeconds:outputPolicy:riskLevel:allowedEnvironments:source:operationSummary:requiresElevatedConfirmation:)`
+- `RemoteCommandService.execute(request:credential:unsavedPassphrase:knownHost:)`
+- `RemoteCommandService.cancel(requestID:)` / `cancelAll()` / `activity()`
+- `SSHConnectionRuntime.makeAuthentication(...)` / `connect(...)` / `map(...)`
+
+### 3. Contracts
+
+- Preview and execution consume the same immutable request value. The request binds the Host value, actual/display command, timeout, output policy, risk, environment restriction and source; it is not `Codable`.
+- Validate Host, known-host ownership, credential/passphrase, command `1...16 KiB`, command control characters, timeout `1...900`, allowed environment and output limits before registering an operation.
+- Capture stdout and stderr separately. Default limits are 1 MiB per stream and 2 MiB combined; configured limits are at most 8 MiB per stream and 16 MiB combined.
+- Do not use Citadel `executeCommandPair`: its current streams use unbounded buffering. Consume NIOSSH frames directly into bounded accumulators.
+- Success requires an explicit exit status `0`. A non-zero exit is an error carrying the structured stdout/stderr/status/duration result.
+- Active operation state owns both the `SSHConnectionBox` and the exactly-once race. Targeted cancel must close resources and resolve that race; removing the channel alone does not cancel the caller.
+- Cancellation starts child-session and transport close concurrently, then awaits both. Waiting for child close before starting transport close can block until a remote descendant releases its output descriptors.
+- Every terminal state returns only after cleanup; activity then reports zero operations, transport channels and session channels. Late worker/handler completion cannot replace timeout/cancel.
+- Coordinator targeted/all cancellation also waits until the owning `execute` call finishes terminal Audit persistence. Vault lock, Host mutation, restore and shutdown must not race a late Audit write.
+
+### 4. Validation & Error Matrix
+
+- empty/oversized/control command -> `invalidRemoteCommand` before resource registration.
+- timeout outside `1...900` -> `invalidRemoteCommandTimeout`.
+- invalid stream/combined limit -> `invalidRemoteCommandOutputPolicy`.
+- Host environment outside immutable allowlist -> `remoteCommandEnvironmentBlocked`.
+- TCP/handshake/trust/auth failure -> existing explicit SSH error.
+- stdout/stderr/combined overflow -> `remoteCommandOutputLimitExceeded(stream)` and immediate session/transport cleanup.
+- invalid UTF-8 -> `remoteCommandInvalidEncoding(stream)`.
+- no exit status -> `remoteCommandMissingExitStatus`.
+- non-zero -> `remoteCommandRemoteExit(result)` with both streams, status and duration.
+- timer/targeted cancel/parent cancellation -> exact `operationTimedOut` / `operationCancelled` in under three seconds for controlled blackhole/sleep fixtures.
+
+### 5. Good/Base/Bad Cases
+
+- Good: a command writes both streams, exits `0`, returns structured data, and activity is zero.
+- Base: a command exits non-zero and the UI can still show its captured stdout/stderr/status/duration.
+- Bad: `cancel(requestID:)` closes/removes a channel but never resolves the execution race, allowing a later remote exit to appear successful.
+- Bad: cancellation awaits child close before starting transport close, so `sleep 30` or an APT hook delays cancel for 30 seconds.
+
+### 6. Tests Required
+
+- Unit: immutable preview equality; command/timeout/environment/policy validation; separate streams; missing/duplicate exit; independent/combined limits; per-stream UTF-8; immediate cancellation allocates no resources.
+- Controlled SSH: trust/auth/transport failure, both streams, non-zero result, invalid encoding, large output, blackhole timeout and active `sleep` cancellation; assert zero resources after every terminal state.
+- Controlled APT: actual `apt update` success, non-zero using an invalid local source, and active cancellation using an APT pre-invoke sleep. No developer server, sudo fallback or mock apt binary.
+- Coordinator: start Audit failure blocks the executor; terminal Audit failure preserves the remote outcome; cancel waits until terminal Audit completes.
+- Regression: all Gate 0 authentication, timeout/cancel and changed-host tests after any shared runtime or fixture change.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+await connection.cancelAndWait(.user)
+activeConnections.removeValue(forKey: requestID)
+// The execution continuation is still pending.
+```
+
+```swift
+try? await session.close().get()
+try? await transport.close().get() // Starts too late.
+```
+
+#### Correct
+
+```swift
+let operation = operations[requestID]
+await operation.connection.cancelAndWait(.user)
+operation.race.resolve(.failure(CapsuleError.operationCancelled))
+```
+
+```swift
+let sessionClose = session.map(closeFuture)
+let transportClose = transport.map(closeFuture)
+try? await sessionClose?.get()
+try? await transportClose?.get()
+```
+
 > How errors are handled in this project.
 
 ---

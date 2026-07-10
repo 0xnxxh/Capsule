@@ -234,3 +234,32 @@
 升级 ADR 条件：
 
 - 该脚本的 command runner 或 capability detection 被产品代码复用。
+
+## D-20260710-gate1-immutable-bounded-remote-command
+
+状态：Accepted
+
+背景：
+
+- Gate 1 需要一次性用户命令，但不能引入无边界 stream、第二套 SSH trust/credential 逻辑、silent sudo 或持久化 secret/command output。
+- Preview 后重建 Host、command 或 policy 会产生“用户确认的内容”和“实际发送内容”漂移。
+
+选择：
+
+- Preview、confirmation、trust/passphrase resume 与 SSH exec 共享同一个非 `Codable` immutable `RemoteCommandExecutionRequest`。
+- Probe 与 command 共用 `SSHConnectionRuntime` 的 validation/auth/trust/connect/error mapping；command 单独拥有 bounded exec handler 与结构化结果。
+- Snippet placeholder 只能位于 shell quote 外；typed value 总是渲染成一个 POSIX single-quoted token。
+- Start Audit 先于网络执行；terminal Audit 使用 allowlist。Cancellation 等待 SSH cleanup 与 terminal Audit 完成。
+- UI 同时只运行一个前台 command；不增加 PTY、Command History、background 或 multi-Host API。
+- UI one-time secret 在 async boundary 前复制为 immutable value 并同步清空 field；trust resume 保留 request ID，但不保留 passphrase。
+
+影响：
+
+- 用户能明确区分 non-zero、timeout、cancel、trust、auth、transport、encoding 与 output-limit。
+- Secret variable 仍可能被 Swift/第三方库在进程内复制，但不会由 Capsule 持久化、记录或显示 actual value。
+- Target account shell semantics 仍然生效；Gate 1 不承诺 shell sandbox。
+- Packaged UI completion audit 曾发现 mutable `@State` passphrase 被异步 task 读取为空；App-layer regression、controlled SSH integration 和 packaged E2E 共同锁定修复。
+
+升级 ADR 条件：
+
+- 引入 Command History、multi-Host/background execution、typed Docker adapter 复用或其他 shell/quoting strategy。

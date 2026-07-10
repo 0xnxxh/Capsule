@@ -60,6 +60,105 @@ let freshness = SnapshotFreshness(snapshot: snapshot, now: now)
 guard freshness.state == .fresh else { return freshness.label }
 ```
 
+## Scenario: Foreground one-shot Remote Command state
+
+### 1. Scope / Trigger
+
+- Trigger: Host command preview, confirmation, execute/cancel, trust/passphrase resume, Vault lock, Host mutation, restore, or model shutdown.
+
+### 2. Signatures
+
+- `AppModel.submitRemoteCommand(_:confirmation:)`
+- `AppModel.executeRemoteCommand(_:unsavedPassphrase:)`
+- `AppModel.cancelRemoteCommand(for:)` / `cancelAllRemoteCommands()`
+- `RemoteCommandView` / `RemoteCommandPreviewSheet` / `RemoteCommandResultView`
+
+### 3. Contracts
+
+- Form and secret values remain view-local. Building a request clears secret form values.
+- A one-time passphrase handoff copies the current `@State` value into an immutable local value and clears the field synchronously before creating an async `Task`. The task must capture only that local copy; it must never read mutable view state after suspension.
+- Preview retains one immutable `RemoteCommandExecutionRequest`; confirmation and trust/passphrase resume submit that exact value and request ID.
+- `AppModel` permits one foreground command, retains only redacted display command plus structured terminal result in memory, and never creates Command History.
+- Every command requires primary confirmation; high risk or production additionally requires elevated confirmation.
+- Host edit/delete, Vault lock, metadata/Vault restore and model shutdown cancel and wait for SSH cleanup plus terminal Audit completion.
+- Result UI separates stdout, stderr, exit, duration, exact failure category and terminal-Audit warning.
+
+### 4. Validation & Error Matrix
+
+- locked Vault -> `vaultLocked`, no request starts.
+- incompatible environment or changed Host after preview -> blocked by coordinator.
+- missing private-key passphrase -> passphrase sheet retains the same request, then retries once with unsaved bytes.
+- first-use trust after an unsaved passphrase -> the accepted request ID remains unchanged; because trust state does not retain the secret, the app may explicitly request the passphrase again before the trusted retry.
+- trust required/changed -> trust sheet retains the same request, then retries only after explicit acceptance.
+- second foreground request -> visible wait/cancel message, no hidden queue.
+
+### 5. Good/Base/Bad Cases
+
+- Good: user previews redacted command, confirms, cancels an active command, and sees `cancellation` with empty active state.
+- Base: Snippet library has no compatible entry and shows an explicit environment-bound empty state.
+- Bad: re-rendering a Snippet after confirmation, persisting actual command in presentation state, or dismissing Vault lock before cancellation completes.
+- Bad: starting `Task { use(passphrase) }` and then clearing `passphrase`; the task can observe the cleared `@State` value and turn a valid key into an authentication/parse failure.
+
+### 6. Tests Required
+
+- Core equality tests for preview/request/executor and risk confirmation.
+- Coordinator tests for Host/environment revalidation, passphrase forwarding and cancel-waits-for-terminal-Audit.
+- App-layer regression proving one-time secret handoff returns the pre-clear value and clears form state.
+- Packaged UI E2E with controlled SSH for execute/cancel, trust resume, unsaved-passphrase resume, Snippet rendering, secret redaction and environment blocking.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+Button("Execute") {
+    let rebuilt = renderer.render(currentFormValues)
+    service.execute(rebuilt)
+}
+```
+
+#### Correct
+
+```swift
+let request = RemoteCommandPreview(request: builtRequest).request
+await model.submitRemoteCommand(request, confirmation: confirmation)
+```
+
+#### Wrong
+
+```swift
+Task { await connect(passphrase: passphrase) }
+passphrase = ""
+```
+
+#### Correct
+
+```swift
+let submittedPassphrase = OneTimeSecretInput.take(&passphrase)
+Task { await connect(passphrase: submittedPassphrase) }
+```
+
+## Gotcha: Actor-call creation is not actor-call admission
+
+- Creating `Task { await actor.stop() }` does not prove `stop()` has entered the actor before the next statement runs.
+- Async lifecycle tests must wait on an observable actor-owned state/continuation before releasing a gate that changes the outcome.
+- A `Task.yield()` is not an admission barrier and can produce schedule-dependent false failures.
+
+Wrong:
+
+```swift
+let stopping = Task { await scheduler.stop() }
+await cleanup.release() // stop may not have entered the actor yet
+```
+
+Correct:
+
+```swift
+let stopping = Task { await scheduler.stop() }
+while await scheduler.stopRequestCount() < expected { await Task.yield() }
+await cleanup.release()
+```
+
 > How state is managed in this project.
 
 ---

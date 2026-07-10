@@ -40,6 +40,7 @@ For each arrow, ask:
 | Service ↔ Database    | Format conversions, null handling |
 | Backend ↔ Frontend    | Serialization, date formats       |
 | Component ↔ Component | Props shape changes               |
+| SwiftUI state ↔ async task | Mutable `@State` read after it was cleared or changed |
 
 ### Step 3: Define Contracts
 
@@ -100,6 +101,25 @@ create one owner for:
 
 Rendering code may format fields, but it must not redefine the payload contract.
 
+### Mistake 5: Capturing Mutable UI Secrets Across an Async Boundary
+
+**Bad**: Create a task that reads a passphrase from `@State`, then immediately
+clear the field. Task scheduling is not a value snapshot; the closure may read
+the cleared value.
+
+**Good**: Synchronize the handoff before the async boundary:
+
+```swift
+let submitted = OneTimeSecretInput.take(&passphrase)
+Task { await service.connect(passphrase: submitted) }
+```
+
+For one-time secrets, verify all three layers together:
+
+- UI state is cleared synchronously;
+- the immutable pre-clear value reaches the service;
+- controlled integration and persistence scans prove successful use without storage.
+
 ---
 
 ## Checklist for Cross-Layer Features
@@ -120,6 +140,8 @@ After implementation:
       casting payload fields locally
 - [ ] Checked that derived state points back to the source event identifier
       (`seq`, `id`, `version`) instead of inventing a second cursor
+- [ ] Copied mutable UI input into an immutable value before launching async work
+- [ ] For one-time secrets, tested both successful real use and post-action non-persistence
 
 ---
 

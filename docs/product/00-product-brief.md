@@ -44,9 +44,13 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 
 - 固定只读 Linux Remote Probe、timeout、cancellation 和 Last-Known View。
 - Audit、Settings、打包与启动验证。
 
+当前 `Verified` 还包括：
+
+- 单 Host Remote Command、Command Snippets、preview/confirmation、cancel 和结构化结果。
+
 当前 `Planned`：
 
-- Command Snippets、任意远程命令和交互式 SSH Terminal。
+- 交互式 SSH Terminal。
 - 远端 Docker/Compose 的查看与管理。
 - 本地 Apple `container` GUI、安装与版本更新管理。
 

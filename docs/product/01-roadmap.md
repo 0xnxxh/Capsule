@@ -30,16 +30,20 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 已实现：生产并发 8；active/unlocked immediate + 5-minute background refresh；10-minute stale projection；strict probe exit/output/error contract；separate metadata/encrypted-Vault recovery。
 
-出口证据：`docs/qa/gate0-ssh-foundation-evidence.md`。Gate 1 仍为 Planned，当前没有 arbitrary command surface。
+出口证据：`docs/qa/gate0-ssh-foundation-evidence.md`。
 
 ## Gate 1：Remote Command 与 Command Snippets
 
-状态：`Planned`
+状态：`Verified`
 目标：从选定 Host 安全执行一次性命令和可复用操作片段。
 
 范围：command executor、stdout/stderr/exit status、timeout/cancellation、output bound、snippet variables、risk、environment restriction、preview、Audit。
 
 出口：`apt update` 示例可在用户确认后发送到目标 Linux Host；preview 与发送内容一致；失败和取消可区分且不伪装成功。
+
+已实现：单 Host immutable request、bounded stdout/stderr、non-zero/timeout/cancel/trust/auth/transport/output-limit 分类、Command Snippet CRUD/typed variables/risk/environment/confirmation、secret-safe Audit，以及 Host detail 的 preview/execute/cancel/result UI。
+
+证据：`docs/qa/gate1-remote-command-evidence.md`。
 
 ## Gate 2：Interactive SSH Terminal
 

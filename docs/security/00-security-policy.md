@@ -1,6 +1,6 @@
 # Capsule 安全与隐私策略
 
-状态：SSH visibility foundation Implemented；Remote Operations、Remote Docker/Compose、Local Runtime policy Planned
+状态：SSH visibility foundation 与 Remote Command Implemented；Remote Docker/Compose、Local Runtime policy Planned
 最后更新：2026-07-10
 
 ## 核心原则
@@ -53,11 +53,11 @@
 - scene inactive、Vault lock、Host delete、restore 或 model shutdown 必须取消 queued/running probe 并关闭 transport/session。
 - start/success/failure 写 Audit。
 
-## 未来 Remote Command 与 Command Snippet
+## Remote Command 与 Command Snippet
 
-状态：`Planned`
+状态：`Implemented / Verified`
 
-一次性 Remote Command 与 Command Snippet 在实现前必须定义：
+一次性 Remote Command 与 Command Snippet 当前执行合同：
 
 - Host、渲染后 command、operation summary、risk 和 environment restriction。
 - preview 与实际发送内容同源。
@@ -65,6 +65,12 @@
 - stdout/stderr/exit status、output bound 和 retention。
 - redaction 与 Audit fields。
 - high-risk confirmation 和 environment restriction。
+- command `1...16 KiB`、timeout `1...900` 秒（默认 120）、stdout/stderr 各默认 1 MiB、combined 默认 2 MiB。
+- secret variable 禁止 default/persistence；renderer 同时产生 actual 与 redacted display command，UI 只展示后者。
+- one-time private-key passphrase 必须在创建 async task 前复制到 immutable handoff，并同步清空 UI field；trust state 不保留 secret，需要时再次显式询问。
+- request/result 不进入 metadata；Audit 只保存 request/snippet UUID、risk、environment、policy、exit/failure code 和 duration。
+- start Audit 失败阻止执行；terminal Audit 失败保留远端结果并显式告警。
+- cancellation 等待 child session、transport 与终态 Audit；Host edit/delete、Vault lock、restore 和 shutdown 不允许迟到写入。
 
 禁止把自由文本命令当成 typed Docker action 绕过资源影响预览；禁止默认批量 Host mutation。
 
@@ -139,8 +145,8 @@ delete、prune、kill、Compose down、system stop 和 runtime update 等操作�
 ## Audit 与 Command History
 
 - Audit 面向安全和用户操作追溯；Command History 面向本地 CLI 调试，两者不能默认记录同一敏感 payload。
-- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe 和 Last-Known。
-- 未来记录 Remote Command、Remote Docker/Compose、local runtime mutation、runtime update、diagnostics export、registry action 和 file action，但只保存非秘密标识、结果和 redacted summary。
+- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Command Snippet CRUD 和 Remote Command terminal outcome。
+- 未来记录 Remote Docker/Compose、local runtime mutation、runtime update、diagnostics export、registry action 和 file action，但只保存非秘密标识、结果和 redacted summary。
 - retention、export 和 deletion 在对外发布前必须可配置或明确文档化。
 
 ## 隐私与遥测

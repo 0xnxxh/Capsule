@@ -20,6 +20,7 @@
 - 三种 SSH authentication、Known Host Verification。
 - 固定只读 Linux Remote Probe、Host Snapshot、Last-Known View。
 - Gate 0 SSH Foundation Hardening：20 Host benchmark、并发 8 的 active-scene background refresh、10 分钟 stale policy、probe 合同、metadata/Vault 分离备份恢复。
+- Gate 1 Remote Command 与 Command Snippets：immutable preview/execution request、bounded one-shot SSH exec、typed Snippet CRUD、risk/environment confirmation、redacted Audit、最小 UI 闭环。
 - Audit、Settings、build/test/integration/package/launch 证据。
 - Capsule package、bundle、runtime data 与文档身份迁移。
 
@@ -44,9 +45,12 @@
 
 ### Gate 1：Remote Command 与 Command Snippets
 
+- 状态：Verified / Awaiting Commit and Archive Confirmation；Trellis parent task 为 `.trellis/tasks/07-10-gate1-remote-command-snippets/`。
 - 单 Host 命令执行、结构化 stdout/stderr/exit status、timeout、cancellation。
 - 可复用 Command Snippet、变量校验、风险级别、环境限制、命令预览与 Audit。
 - `apt update` 等用户明确发起的命令属于本 Gate；禁止隐藏执行或把失败包装成成功。
+- 按 Remote Command Core、Command Snippets、UI/Verification 三个顺序子任务交付；最终提交与归档等待用户确认。
+- 验证证据记录于 `docs/qa/gate1-remote-command-evidence.md`。
 
 ### Gate 2：Interactive SSH Terminal
 
@@ -94,7 +98,7 @@
 
 ## 风险与回滚
 
-- 任意远程命令和交互式 Terminal 扩大了 mutation 面，必须先完成 redaction、timeout、cancellation、Audit 与测试合同。
+- Gate 1 shell command 使用目标账户的 shell semantics；它不是 shell sandbox。交互式 Terminal 仍需独立 PTY/backpressure/paste 合同。
 - Docker/Compose command surface 随远端版本变化；capability detection 必须基于目标 Host，不可假定版本一致。
 - Apple `container` command surface 和分发方式会变化；每个 Gate 开始前重新核对官方资料与本机 CLI。
 - 每个 Gate 独立验证；失败不能通过 silent fallback、mock success 或隐藏 stderr 掩盖。

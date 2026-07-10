@@ -119,6 +119,66 @@ try AtomicFileWriter.write(candidate, to: vaultURL)
 vault.lock()
 ```
 
+## Scenario: Command Snippet metadata and redacted Remote Command Audit
+
+### 1. Scope / Trigger
+
+- Trigger: Command Snippet CRUD, metadata backup/restore, or Remote Command start/terminal persistence.
+
+### 2. Signatures
+
+- `MetadataStore.createCommandSnippet(_:)` / `updateCommandSnippet(_:)` / `deleteCommandSnippet(id:)`
+- `MetadataDocument.commandSnippets`
+- `RemoteCommandCoordinator.execute(request:confirmation:unsavedPassphrase:)`
+
+### 3. Contracts
+
+- `commandSnippets` is additive format-version-1 metadata; legacy documents decode a missing field as `[]`.
+- Startup, restore and CRUD use `CommandSnippet.validate` plus unique UUID and normalized-name checks before one atomic document replacement.
+- Persistent Snippets contain definitions only. Secret variables cannot have defaults or persisted execution values.
+- Remote Command start Audit must persist before SSH execution. Terminal Audit contains only allowlisted identifiers, policy, exit/failure code and duration.
+- Command text, display text, stdout, stderr, variable names and variable values are forbidden in Audit.
+- A terminal Audit write failure preserves the real remote result and sets `auditPersistenceFailed`; a start Audit write failure blocks execution.
+
+### 4. Validation & Error Matrix
+
+- duplicate normalized name -> `duplicateCommandSnippet`.
+- missing update/delete UUID -> `commandSnippetMissing`.
+- invalid definition during startup/restore -> `storageReadFailed` / `invalidBackup`.
+- failed CRUD or restore write -> `storageWriteFailed`, prior bytes and in-memory state unchanged.
+- start Audit failure -> thrown `storageWriteFailed`, executor call count remains zero.
+- terminal Audit failure -> remote terminal outcome plus `auditPersistenceFailed == true`.
+
+### 5. Good/Base/Bad Cases
+
+- Good: a valid definition round-trips through metadata backup and execution secret canaries remain absent.
+- Base: Gate 0 metadata without `commandSnippets` opens with an empty library.
+- Bad: serializing `RemoteCommandExecutionRequest`, command output, or arbitrary redacted payloads into metadata/Audit.
+
+### 6. Tests Required
+
+- CRUD/reopen/legacy-decode/duplicate/missing/write-failure tests.
+- Metadata backup restore and invalid-Snippet no-mutation tests.
+- Start/terminal Audit failure tests and serialized Audit canary scan.
+- Assert request/result stay runtime-only values and are never added to `MetadataDocument`.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+details["command"] = request.displayCommand
+try? await store.appendAudit(terminalRecord)
+```
+
+#### Correct
+
+```swift
+try await store.appendAudit(startAudit(for: request))
+let outcome = await executeRemote(request)
+let auditFailed = await persistTerminalAudit(outcome) == false
+```
+
 > Database patterns and conventions for this project.
 
 ---

@@ -50,7 +50,7 @@
 
 ## R5. 执行 Remote Command 与 Command Snippet
 
-状态：`Planned`
+状态：`Verified`
 
 作为用户，我可以选择目标 Host，发送一次性命令或带变量的 Command Snippet，例如 `apt update`。
 
@@ -61,6 +61,8 @@
 - Snippet variables 有类型/必填校验；高风险操作必须再次确认。
 - output 有上限或 backpressure；secret 在 owner 层 redacted。
 - preview 与实际发送内容来自同一个 command model，执行写入 Audit。
+- secret variable 只在执行时输入；metadata、backup、Audit 和结果展示只保留 redacted/非秘密字段。
+- 所有 terminal state 返回前 transport/session/operation 为 0；Vault lock、Host mutation、restore 和 shutdown 等待终态 Audit 完成。
 
 ## R6. 交互式 SSH Terminal
 
