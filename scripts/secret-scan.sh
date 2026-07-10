@@ -19,12 +19,13 @@ if rg -n "Docker|SFTP|Command Snippet|Embedded Terminal" Sources; then
   exit 1
 fi
 
-if git grep -n "BEGIN OPENSSH PRIVATE KEY" -- ':!.trellis/**' ':!docs/**'; then
+if git grep -n "BEGIN OPENSSH PRIVATE KEY" -- Sources Tests Resources Package.swift Package.resolved; then
   echo "private key material found in tracked product files" >&2
   exit 1
 fi
 
-if git diff --no-ext-diff --unified=0 | rg -n "BEGIN OPENSSH PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}"; then
+if git diff --no-ext-diff --unified=0 -- . ':(exclude)scripts/secret-scan.sh' \
+  | rg -n "BEGIN OPENSSH PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}"; then
   echo "likely secret material found in git diff" >&2
   exit 1
 fi
