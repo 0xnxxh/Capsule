@@ -9,6 +9,8 @@
 
 Hostlight 是 macOS 原生 SSH 服务器工作台。它以 SSH 作为信任边界，把 Host 管理、健康状态、Docker、SFTP、快捷命令、终端和审计记录组织成一个本地优先的桌面工具。
 
+凭据边界：Hostlight 不使用 Apple Keychain。MVP-0 使用由用户 master password 解锁的本地 Encrypted Credential Vault，并必须支持 password、private key、private key + passphrase 三种 SSH authentication。
+
 当前仓库尚未包含应用代码，因此文档先承担三件事：
 
 1. 锁定产品范围和术语，避免开发时反复重开方向讨论。

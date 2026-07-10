@@ -17,8 +17,8 @@ PRD 中的 P0 是产品意图，不是一个工程批次。
 
 - 直接下载分发，不把 Mac App Store 沙盒作为发布阻塞。
 - Host CRUD：名称、地址、端口、用户名、Group、Tag、Environment、默认远端路径。
-- Credential Reference：凭据材料通过 macOS Keychain 或批准的本地凭据源保存，业务数据库只保存引用。
-- SSH 连接：支持范围由 SSH library spike 决定，至少覆盖 key 或 password 中的一条可用路径。
+- Encrypted Credential Vault：凭据材料由 Hostlight 自有的本地加密 Vault 保存，用户通过 master password 解锁；不使用 Apple Keychain，业务数据库只保存 Credential Reference。
+- SSH 连接：MVP-0 必须同时支持 password、无 passphrase 的 private key、带 passphrase 的 private key。SSH library spike 用于证明并落地全部三条路径，而不是从中择一。
 - Known Host Verification：首次信任确认、变更警告、拒绝路径。
 - Remote Probe：只读状态采集，Linux 优先，失败显示 unknown，不做 silent fallback。
 - Host Snapshot：保存最近一次可用状态。
@@ -38,6 +38,7 @@ PRD 中的 P0 是产品意图，不是一个工程批次。
 MVP-0 出口标准：
 
 - 用户可以添加 2 台 Host，完成 SSH 信任确认，采集只读状态。
+- 用户可以分别使用 password、private key 和 private key + passphrase 完成真实 SSH 认证。
 - 用户可以在 10 秒内从列表识别异常 Host。
 - 用户可以断网重开 app，看到 Last-Known View。
 - 所有 MVP-0 Audit Record 类型可在 Audit Log 中查看。
@@ -62,7 +63,7 @@ MVP-0 出口标准：
 - Jump host、ProxyJump、bastion。
 - Port forwarding 管理。
 - Docker compose project 识别与 compose logs/restart。
-- iCloud 同步 Host metadata，凭据仍走 Keychain 或 iCloud Keychain。
+- iCloud 同步 Host metadata；Encrypted Credential Vault 默认不同步，任何 Vault 同步能力必须另立安全与迁移 Gate。
 - 菜单栏 mini monitor。
 - 会话布局恢复。
 - SFTP 目录同步。

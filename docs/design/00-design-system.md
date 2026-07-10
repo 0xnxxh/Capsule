@@ -18,6 +18,12 @@ Hostlight 应该像一个冷静、可信、信息密度高的 macOS 原生服务
 
 界面是工具，不是营销页。第一屏必须是可用工作台，不出现 hero、宣传文案或空洞欢迎页。
 
+## 概念图使用边界
+
+- `docs/images/` 用于布局、密度、层级和交互方向参考，不是安全或功能范围的规范来源。
+- 文档正文与概念图文字冲突时，以 `docs/CONTEXT.md`、产品、安全和工程文档为准。
+- `08-add-host-credentials.png` 与 `10-audit-settings.png` 中任何 Keychain、System SSH 或旧 Credential Source 文案均已废弃；实现必须显示 Hostlight Encrypted Credential Vault。
+
 ## 色彩
 
 Dark mode 默认：
@@ -131,6 +137,20 @@ Detail：
 - Known Host Verification flow。
 - Audit Log。
 - Settings。
+
+Add Host / credentials flow 必须提供：
+
+- Password。
+- Private Key。
+- Private Key + Passphrase。
+- `Save passphrase in encrypted Vault` 的显式选择，默认不静默保存。
+- Vault locked 时先显示 unlock flow，不把解锁失败伪装为 SSH authentication failure。
+
+Settings 必须显示：
+
+- Credential Storage：Hostlight Encrypted Credential Vault。
+- Vault lock 状态、Lock Now、Change Master Password。
+- 明确说明 Hostlight 不使用 Apple Keychain，master password 无法由系统恢复。
 
 ## 交互规则
 

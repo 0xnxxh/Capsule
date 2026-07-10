@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+
+root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
+cd "$root"
+
+if rg -n "import AppKit|NSViewRepresentable|NSWindow|NSHosting|private API" Sources; then
+  echo "prohibited AppKit or private API reference found" >&2
+  exit 1
+fi
+
+if rg -n "SecItem|kSecClass|Security\.framework|ssh-agent|SSH_AUTH_SOCK" Sources Package.swift; then
+  echo "prohibited Keychain or ssh-agent dependency found" >&2
+  exit 1
+fi
+
+if rg -n "Docker|SFTP|Command Snippet|Embedded Terminal" Sources; then
+  echo "future-gate UI or implementation found in MVP-0 source" >&2
+  exit 1
+fi
+
+if git grep -n "BEGIN OPENSSH PRIVATE KEY" -- ':!.trellis/**' ':!docs/**'; then
+  echo "private key material found in tracked product files" >&2
+  exit 1
+fi
+
+if git diff --no-ext-diff --unified=0 | rg -n "BEGIN OPENSSH PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{20,}"; then
+  echo "likely secret material found in git diff" >&2
+  exit 1
+fi
+
+echo "PASS source-policy-scan"
+echo "PASS git-diff-secret-scan"

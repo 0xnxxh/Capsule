@@ -9,7 +9,7 @@
 
 - 落地一个 macOS 原生 Hostlight MVP-0：Safe Host Visibility。
 - 建立可维护的 Swift/macOS 项目骨架、测试策略、CI 或本地验证命令。
-- 完成 Host CRUD、Credential Reference、SSH 连接、Known Host Verification、Remote Probe、Host Snapshot、Last-Known View、Audit Record 和基础三栏 UI。
+- 完成 Host CRUD、Encrypted Credential Vault、Credential Reference、三种必需 SSH authentication、Known Host Verification、Remote Probe、Host Snapshot、Last-Known View、Audit Record 和基础三栏 UI。
 - 保持 SSH-first、本地优先、安全可审计，不引入 silent fallback、mock success 或未验证的兼容层。
 - 将 Docker、SFTP、Command Snippets、Terminal depth、SSH config import、App Store matrix 作为后续 feature gates 管理。
 
@@ -23,7 +23,9 @@ MVP-0 完成时必须满足：
 - Host List 可以显示在线状态、延迟、基础健康指标、unknown 状态和最后刷新时间。
 - 断网或 Host 不可达时，Host Detail 可以展示 Last-Known View。
 - Audit Log 可以查看 MVP-0 关键事件。
-- 凭据不写入业务数据库；业务层只保存 Credential Reference。
+- Password、private key、private-key passphrase 和 Vault master password 不写入业务数据库；业务层只保存 Credential Reference。
+- 不使用 Apple Keychain；Vault 由用户 master password 解锁，app 重启后重新锁定。
+- Password、private key、private key + passphrase 三种 SSH authentication 全部真实可用。
 - 默认不上传 hostname、IP、username、command output、remote path、local path、credential material、raw probe output。
 - 受影响测试、lint/typecheck/build 已执行，失败项被修复或明确记录为阻塞。
 
@@ -33,7 +35,7 @@ MVP-0 完成时必须满足：
 
 - macOS app 项目初始化。
 - 本地数据模型和持久化边界。
-- Keychain 或批准凭据源接入。
+- 应用自有 Encrypted Credential Vault：创建、解锁、锁定、change master password、credential lifecycle。
 - SSH library spike 和落地。
 - Known Host Verification。
 - Read-only Remote Probe 和 Host Snapshot。
@@ -77,8 +79,9 @@ MVP-0 完成时必须满足：
 
 1. 读取 `docs/README.md`、`docs/CONTEXT.md`、`docs/product/01-roadmap.md`、`docs/engineering/00-architecture.md`、`docs/security/00-security-policy.md`、`docs/qa/00-verification.md`。
 2. 检查仓库是否已有代码、构建系统、隐藏配置或用户未提交变更。
-3. 明确 macOS 技术路线：SwiftUI + 必要 AppKit escape hatches，还是已有项目事实指向其他路线。
-4. 更新 `docs/TASKS.md` 的当前状态。
+3. 确认 macOS 技术路线为纯 SwiftUI UI，不使用 AppKit escape hatch。
+4. 确认凭据路线为 Hostlight Encrypted Credential Vault，不使用 Apple Keychain。
+5. 更新 `docs/TASKS.md` 的当前状态。
 
 验证：
 
@@ -111,16 +114,18 @@ MVP-0 完成时必须满足：
 
 步骤：
 
-1. 定义 Host、CredentialRef、HostSnapshot、AuditRecord 的代码模型。
+1. 定义 Host、CredentialRef、CredentialVault metadata、HostSnapshot、AuditRecord 的代码模型。
 2. 实现本地 metadata 存储，明确迁移和删除边界。
-3. 接入 Keychain 或批准凭据源；禁止业务数据库保存 secret。
-4. 实现 Audit Service：append、query、display-ready redaction。
-5. 为 credential lifecycle 和 audit 写单元测试。
-6. 必要时创建 ADR：local store、Keychain strategy、migration policy。
+3. 完成 Encrypted Credential Vault spike，确定成熟密码学库、KDF、authenticated encryption、版本化格式、原子写入和损坏检测。
+4. 实现 Vault create/unlock/lock/change-master-password 和 credential add/update/delete；禁止业务数据库保存 secret。
+5. 实现 Audit Service：append、query、display-ready redaction。
+6. 为 Vault、credential lifecycle 和 audit 写单元测试。
+7. 更新 `docs/adr/0001-encrypted-credential-vault.md`，固化经验证的库、算法参数和迁移策略；必要时补 local store ADR。
 
 验证：
 
-- Secret 不出现在业务存储或 debug log。
+- Password、private key、passphrase、master password 和可复用派生密钥不出现在业务存储或 debug log。
+- App 重启后 Vault 为 locked；正确 master password 可解锁，错误密码不能修改原 Vault。
 - Audit Record 可写入和查询。
 - 删除 Host 与 Credential Reference 行为有测试覆盖。
 
@@ -131,14 +136,14 @@ MVP-0 完成时必须满足：
 步骤：
 
 1. 对候选 SSH/SFTP library 做 spike。
-2. 验证 key、password、passphrase、ssh-agent、timeout、cancellation、keepalive。
+2. 分别验证 password、未加密 private key、passphrase-protected private key、timeout、cancellation、keepalive。
 3. 实现 Known Host first-use accept/reject。
 4. 实现 Known Host changed 阻断路径。
 5. 将 library 选择、限制和未覆盖能力写入 `docs/engineering/01-decision-log.md`，必要时升级 ADR。
 
 验证：
 
-- 至少一条 auth 路径可稳定连接。
+- Password、private key、private key + passphrase 三条 auth 路径都可稳定连接。
 - first-use、reject、changed-key 均有可复现测试或手动验收记录。
 - 连接失败能区分 DNS、TCP、handshake、auth、known-hosts。
 
@@ -169,7 +174,7 @@ MVP-0 完成时必须满足：
 步骤：
 
 1. 实现三栏布局：Sidebar、Host List、Host Detail。
-2. 实现 Add/Edit/Delete Host。
+2. 实现 Add/Edit/Delete Host，并提供三种 SSH credential 类型与 Vault unlock flow。
 3. 实现 Settings 入口和基础偏好占位。
 4. 实现 Audit Log 列表和详情。
 5. 实现 Host Detail Overview：当前状态、Last-Known View、错误原因、刷新动作。
@@ -191,7 +196,7 @@ MVP-0 完成时必须满足：
 1. 补齐 `docs/qa/00-verification.md` 中 MVP-0 证据位置。
 2. 运行 build、tests、lint/typecheck。
 3. 手动验收主链路：add Host、connect、known host、probe、offline、audit。
-4. 检查安全约束：secret、logs、redaction、privacy defaults。
+4. 检查安全约束：Vault、master password、secret、logs、redaction、privacy defaults。
 5. 记录 known issues、风险和发布结论。
 
 验证：
@@ -234,7 +239,7 @@ MVP-0 完成时必须满足：
 只读 research/spike agent：
 
 - SSH/SFTP library 调研和最小复现。
-- macOS Keychain/API 行为验证。
+- Encrypted Credential Vault 密码学库、文件格式、重加密和损坏恢复验证。
 - Terminal component 后续 spike。
 
 实现 agent：
@@ -259,7 +264,7 @@ QA agent：
 
 - 当前没有代码，首次项目骨架可能暴露 Swift/Xcode/SPM 路线选择问题。
 - SSH/SFTP library 能力可能无法同时满足 auth、known_hosts、agent、SFTP、cancellation。
-- Keychain、sandbox、ssh-agent、`~/.ssh/config` 在直发和 App Store 下能力不同。
+- Vault 文件访问、sandbox、ssh-agent、`~/.ssh/config` 在直发和 App Store 下能力不同。
 - Remote Probe 可能采集敏感信息，必须先限定 commands 和 captured fields。
 - 终端、Docker、SFTP resume 成本高，不进入 MVP-0。
 
@@ -275,6 +280,6 @@ QA agent：
 - 仓库事实：`git status --short`、`find . -maxdepth 3 -type f`。
 - 构建：记录实际 build 命令和结果。
 - 测试：记录实际 test 命令和结果。
-- 安全：检查 secret、logs、redaction、privacy defaults。
+- 安全：检查 Vault、master password、secret、logs、redaction、privacy defaults。
 - UI：检查空状态、错误状态、offline、known host flows。
 - 文档：更新 `docs/TASKS.md`、`docs/qa/00-verification.md`、`docs/engineering/01-decision-log.md`，必要时新增 ADR。

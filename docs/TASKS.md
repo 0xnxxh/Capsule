@@ -3,9 +3,21 @@
 ## 当前任务：Hostlight MVP-0 正式开发落地
 
 开始时间：2026-07-08  
-状态：Ready for Development  
-负责人：研发 agent team  
+完成时间：2026-07-10
+状态：MVP-0 Completed / Go
+负责人：Codex（单 agent，无 sub-agents）
 总控文档：`docs/PLAN.md`
+
+## MVP-0 完成证据
+
+- Trellis task：`.trellis/tasks/07-10-hostlight-mvp0/`。
+- Clean build：`scripts/build.sh --clean`，最终工作树 107.46 秒完成。
+- Tests：`scripts/test.sh`，18 tests / 3 controlled-integration skips / 0 failures；随后 `scripts/test-integration.sh` 单独执行全部 3 个真实集成用例并通过。
+- SSH：Password、OpenSSH Ed25519、passphrase-protected OpenSSH Ed25519、first-use trust、changed-key block、timeout、cancellation、probe、Last-Known 全部通过。
+- App：`scripts/package-app.sh`、`scripts/launch.sh --verify`、codesign、Info.plist 和 Mach-O 检查通过。
+- UI QA：纯 SwiftUI 三栏、Vault、Host CRUD 表单、三种认证入口、Known Host、Probe、Last-Known、Audit、Settings 通过。
+- Security：`scripts/secret-scan.sh` 与运行时随机 canary 扫描通过。
+- 完整发布记录：`docs/qa/release-evidence-mvp0.md`。
 
 ## 工作规则
 
@@ -81,13 +93,21 @@
   - 验证：
 - [ ] 定义 CredentialRef 模型。
   - 验证：
+- [ ] 定义 CredentialVault metadata 和版本化存储 envelope。
+  - 验证：
 - [ ] 定义 HostSnapshot 模型。
   - 验证：
 - [ ] 定义 AuditRecord 模型。
   - 验证：
 - [ ] 实现本地 metadata 存储。
   - 验证：
-- [ ] 接入 Keychain 或批准凭据源。
+- [ ] 完成 Encrypted Credential Vault spike，选择成熟密码学库、memory-hard KDF 和 authenticated encryption。
+  - 验证：
+- [ ] 实现 Vault create/unlock/lock。
+  - 验证：
+- [ ] 实现 Change Master Password，失败时保留原 Vault。
+  - 验证：
+- [ ] 实现 password/private key/passphrase credential add/update/delete。
   - 验证：
 - [ ] 确保业务数据库不保存 secret。
   - 验证：
@@ -99,12 +119,13 @@
   - 验证：
 - [ ] 为 AuditRecord 写入和查询写测试。
   - 验证：
-- [ ] 记录 local store、Keychain、migration 的 decision log 或 ADR 判断。
-  - 文件：
+- [ ] 更新 `docs/adr/0001-encrypted-credential-vault.md`，记录实际库、算法参数、格式和 migration。
+  - 文件：`docs/adr/0001-encrypted-credential-vault.md`
 
 出口标准：
 
-- Secret 不出现在业务存储或 debug log。
+- Password、private key、passphrase、master password 和可复用派生密钥不出现在业务存储或 debug log。
+- App 重启后 Vault 为 locked；错误 master password 不会修改原 Vault。
 - AuditRecord 可写入、查询、展示。
 - 删除 Host 与 Credential Reference 行为明确。
 
@@ -114,13 +135,13 @@
 
 - [ ] 列出候选 SSH/SFTP library 和选择标准。
   - 文件：
-- [ ] 验证 SSH key auth。
+- [ ] 验证未加密 private key auth。
   - 证据：
 - [ ] 验证 password auth。
   - 证据：
-- [ ] 验证 passphrase 支持。
+- [ ] 验证 passphrase-protected private key auth。
   - 证据：
-- [ ] 验证 ssh-agent 支持。
+- [ ] 验证三种认证路径都从 Encrypted Credential Vault 安全读取 secret，且不写入临时明文文件或日志。
   - 证据：
 - [ ] 验证 timeout、cancellation、keepalive。
   - 证据：
@@ -139,7 +160,7 @@
 
 出口标准：
 
-- 至少一条 auth 路径稳定可用。
+- Password、private key、private key + passphrase 三条 auth 路径全部稳定可用。
 - known host first-use、reject、changed-key 都可复现。
 - 连接失败不会被伪装为正常。
 
@@ -182,6 +203,10 @@
 - [ ] 实现三栏布局：Sidebar、Host List、Host Detail。
   - 验证：
 - [ ] 实现 Add Host。
+  - 验证：
+- [ ] 实现 Vault 创建、解锁、锁定和 Change Master Password UI。
+  - 验证：
+- [ ] 实现 Password、Private Key、Private Key + Passphrase credential flow。
   - 验证：
 - [ ] 实现 Edit Host。
   - 验证：
@@ -238,7 +263,11 @@
   - 证据：
 - [ ] 手动验收 Audit Log。
   - 证据：
-- [ ] 检查 secret 不在业务数据库、日志、测试 fixture 或 git diff 中。
+- [ ] 检查 password、private key、passphrase、master password 和可复用派生密钥不在业务数据库、日志、测试 fixture 或 git diff 中。
+  - 证据：
+- [ ] 手动验收 app 重启后 Vault locked、正确解锁、错误密码、Vault damaged 和 missing credential 状态。
+  - 证据：
+- [ ] 对 password、private key、private key + passphrase 三种路径分别执行真实 SSH 集成验收。
   - 证据：
 - [ ] 复查 `git diff`，确认无无关改动。
   - 命令：`git diff --stat`
@@ -319,7 +348,8 @@
 
 ### Gate 8：App Store Matrix
 
-- [ ] ssh-agent behavior。
+- [ ] Encrypted Credential Vault 在 App Store sandbox 下的文件访问与迁移行为。
+- [ ] ssh-agent behavior（可选能力，不替代 MVP-0 三种必需认证路径）。
 - [ ] known_hosts behavior。
 - [ ] `~/.ssh/config` access。
 - [ ] local shell behavior。
@@ -340,7 +370,7 @@
 可委派给只读 agent：
 
 - SSH/SFTP library 能力扫描。
-- macOS Keychain 文档和最小复现。
+- Encrypted Credential Vault 密码学库、文件格式、重加密和损坏恢复调研。
 - UI QA 截图审查。
 - QA 矩阵覆盖检查。
 
@@ -362,16 +392,14 @@
 
 完成情况：
 
-- 待研发执行后回填。
+- MVP-0 实现、真实 SSH 集成、Vault 安全测试、UI QA、打包启动与发布证据全部完成。
 
 遗留问题：
 
-- 当前还没有 app 代码和构建系统。
-- SSH/SFTP library、Keychain strategy、local store、distribution pipeline 均未技术定案。
-- 外部竞品资料未重新验证，不作为最新市场证据。
+- 仅保证 OpenSSH Ed25519 私钥与 Linux probe。
+- 20 Host 性能基准、Developer ID notarization 和后续 feature gates 不属于 MVP-0。
 
 后续建议：
 
-- 先做 Phase 0 和 Phase 1，避免在没有可运行 app 骨架时深入功能实现。
-- Phase 2 前不要接入真实远端命令。
-- Phase 3 的 SSH 选择一旦影响持久化或跨模块接口，应立即升级 ADR。
+- 进入 Gate 1 前先补 20 Host 性能与背景刷新策略。
+- 新增密钥算法、远程命令或可变 probe 前必须扩展安全合同与真实集成矩阵。

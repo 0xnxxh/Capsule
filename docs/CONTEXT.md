@@ -11,6 +11,8 @@ Hostlight 是 macOS 原生 SSH 服务器工作台。
 
 - SSH 是信任边界。
 - 本地优先，不默认上传服务器信息、凭据、命令输出或远端路径。
+- 不使用 Apple Keychain 保存或管理 Hostlight 凭据。
+- Password、private key 和用户明确选择保存的 private-key passphrase 由 Hostlight Encrypted Credential Vault 在本地加密保存；Vault 由用户主密码解锁。
 - 不安装远端 agent。
 - 不默认开启 Docker TCP API。
 - 官网直发版本优先，App Store 能力差异后置验证。
@@ -133,9 +135,19 @@ Command Run 的结构化 UI 记录，包含渲染后的命令、时间、exit co
 
 ### Credential Reference
 
-Hostlight metadata 指向 macOS Keychain 或批准系统凭据源中 secret material 的本地引用。
+Hostlight metadata 指向 Encrypted Credential Vault 中 secret material 的非秘密本地引用。
+
+Credential Reference 本身不得包含 password、private key、passphrase、Vault master password 或可还原 secret 的派生数据。
 
 避免使用：Password field、secret copy。
+
+### Encrypted Credential Vault
+
+Hostlight 自有的本地加密凭据容器，用于保存 SSH password、private key 和用户明确选择保存的 private-key passphrase。
+
+Vault 由用户提供的 master password 解锁；Hostlight 不保存 master password，也不依赖 Apple Keychain 自动解锁。
+
+避免使用：Keychain、system credential store、plaintext credential database。
 
 ### Known Host Verification
 
