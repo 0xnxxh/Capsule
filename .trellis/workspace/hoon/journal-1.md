@@ -71,3 +71,36 @@ Fixed the committed secret-scan script to exclude its own detection signatures f
 ### Next Steps
 
 - None - task complete
+
+
+## Session 3: Capsule project migration
+
+**Date**: 2026-07-10
+**Task**: Capsule project migration
+**Branch**: `main`
+
+### Summary
+
+Archived the completed Capsule identity migration task after confirming all acceptance criteria and validation batches were marked complete; Gate 0 planning starts from product-code baseline 7ac8829.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `7ac8829` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
