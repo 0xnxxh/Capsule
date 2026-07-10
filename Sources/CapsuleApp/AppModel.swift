@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     enum Destination: Hashable {
         case allHosts
         case unhealthy
+        case snippets
         case audit
         case settings
     }
@@ -16,6 +17,7 @@ final class AppModel: ObservableObject {
         let hostID: UUID
         let previous: HostKeyPresentation?
         let presented: HostKeyPresentation
+        let remoteCommandRequest: RemoteCommandExecutionRequest?
     }
 
     @Published var document = MetadataDocument()
@@ -24,7 +26,10 @@ final class AppModel: ObservableObject {
     @Published var vaultState: EncryptedCredentialVault.State = .missing
     @Published var pendingTrust: PendingTrust?
     @Published var pendingPassphraseHostID: UUID?
+    @Published var pendingRemoteCommandPassphraseRequest: RemoteCommandExecutionRequest?
     @Published var activeProbeHostIDs: Set<UUID> = []
+    @Published var activeRemoteCommandRequest: RemoteCommandExecutionRequest?
+    @Published var remoteCommandPresentations: [UUID: RemoteCommandPresentation] = [:]
     @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
@@ -35,6 +40,7 @@ final class AppModel: ObservableObject {
     let store: MetadataStore
     let vault: EncryptedCredentialVault
     let refreshCoordinator: HostRefreshCoordinator
+    let remoteCommandCoordinator: RemoteCommandCoordinator
     let backupService: LocalBackupService
     let backgroundRefreshScheduler = BackgroundRefreshScheduler(
         cadence: HostRefreshPolicy.cadence
@@ -74,6 +80,11 @@ final class AppModel: ObservableObject {
             probe: SSHProbeService(),
             concurrencyLimit: HostRefreshPolicy.concurrencyLimit
         )
+        remoteCommandCoordinator = RemoteCommandCoordinator(
+            store: setup.1,
+            vault: setup.2,
+            executor: RemoteCommandService()
+        )
         backupService = LocalBackupService(store: setup.1, vault: setup.2)
         startupBlocker = setup.3
         Task { await reload() }
@@ -83,10 +94,12 @@ final class AppModel: ObservableObject {
         freshnessTicker?.cancel()
         let scheduler = backgroundRefreshScheduler
         let coordinator = refreshCoordinator
+        let remoteCommands = remoteCommandCoordinator
         Task {
             await scheduler.stop {
                 await coordinator.cancelAll()
             }
+            await remoteCommands.cancelAll()
         }
     }
 
@@ -176,6 +189,7 @@ final class AppModel: ObservableObject {
     func lockVault() async {
         guard ensureWritable() else { return }
         await stopBackgroundRefresh()
+        await cancelAllRemoteCommands()
         await vault.lock()
         await perform {
             try await store.appendAudit(
@@ -248,6 +262,7 @@ final class AppModel: ObservableObject {
                 existingHosts: document.hosts,
                 credentialReferences: document.credentialReferences
             )
+            await cancelRemoteCommand(for: id)
             if draft.replaceCredential {
                 guard vaultState == .unlocked,
                       let reference = credentialReference(for: existing) else {
@@ -285,6 +300,7 @@ final class AppModel: ObservableObject {
     func deleteHost(_ host: CapsuleCore.Host, deleteCredential: Bool) async {
         guard ensureWritable() else { return }
         await refreshCoordinator.cancel(hostID: host.id)
+        await cancelRemoteCommand(for: host.id)
         await perform {
             let reference = credentialReference(for: host)
             if deleteCredential, let reference {
@@ -326,9 +342,14 @@ final class AppModel: ObservableObject {
                 )
             )
             let hostID = pendingTrust.hostID
+            let request = pendingTrust.remoteCommandRequest
             self.pendingTrust = nil
             await reload()
-            await refresh(hostID: hostID, unsavedPassphrase: nil)
+            if let request {
+                await executeRemoteCommand(request, unsavedPassphrase: nil)
+            } else {
+                await refresh(hostID: hostID, unsavedPassphrase: nil)
+            }
         } catch {
             show(error)
         }

@@ -10,6 +10,7 @@ public actor BackgroundRefreshScheduler {
     private var loop: Loop?
     private var requestedOperation: (@Sendable () async -> Void)?
     private var isStopping = false
+    private var acceptedStopRequests = 0
     private var pendingCleanups: [@Sendable () async -> Void] = []
     private var stopWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -43,6 +44,7 @@ public actor BackgroundRefreshScheduler {
     public func stop(
         cleanup: @escaping @Sendable () async -> Void = {}
     ) async {
+        acceptedStopRequests += 1
         requestedOperation = nil
         pendingCleanups.append(cleanup)
         if isStopping {
@@ -73,5 +75,9 @@ public actor BackgroundRefreshScheduler {
 
     public func isRunning() -> Bool {
         loop != nil
+    }
+
+    func stopRequestCount() -> Int {
+        acceptedStopRequests
     }
 }

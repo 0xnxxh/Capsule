@@ -243,12 +243,30 @@ struct PassphraseSheet: View {
             SecureField("Passphrase", text: $passphrase)
             Spacer()
             HStack {
-                Button("Cancel", role: .cancel) { model.pendingPassphraseHostID = nil }
+                Button("Cancel", role: .cancel) {
+                    model.pendingPassphraseHostID = nil
+                    model.pendingRemoteCommandPassphraseRequest = nil
+                }
                 Spacer()
                 Button("Connect") {
-                    guard let hostID = model.pendingPassphraseHostID else { return }
-                    model.pendingPassphraseHostID = nil
-                    Task { await model.refresh(hostID: hostID, unsavedPassphrase: passphrase) }
+                    let submittedPassphrase = OneTimeSecretInput.take(&passphrase)
+                    if let request = model.pendingRemoteCommandPassphraseRequest {
+                        model.pendingRemoteCommandPassphraseRequest = nil
+                        Task {
+                            await model.executeRemoteCommand(
+                                request,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    } else if let hostID = model.pendingPassphraseHostID {
+                        model.pendingPassphraseHostID = nil
+                        Task {
+                            await model.refresh(
+                                hostID: hostID,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    }
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(Theme.accent)

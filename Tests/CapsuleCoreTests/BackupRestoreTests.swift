@@ -331,6 +331,64 @@ final class BackupRestoreTests: XCTestCase {
         XCTAssertEqual(blockedDocument, MetadataDocument())
     }
 
+    func testCommandSnippetBackupRestoresAndInvalidDefinitionDoesNotMutate() async throws {
+        let fixture = try BackupFixture()
+        let vault = EncryptedCredentialVault(fileURL: fixture.vaultURL)
+        try await vault.create(masterPassword: password, parameters: fastKDF)
+        let sourceStore = try MetadataStore(fileURL: fixture.sourceMetadataURL)
+        let snippet = try CommandSnippet(
+            name: "Inspect service",
+            summary: "Read service state",
+            commandTemplate: "systemctl status {{service}}",
+            variables: [
+                CommandSnippetVariable(
+                    key: "service",
+                    label: "Service",
+                    kind: .text,
+                    required: true
+                )
+            ],
+            riskLevel: .low,
+            allowedEnvironments: [.development]
+        )
+        try await sourceStore.createCommandSnippet(snippet)
+        let backup = try await LocalBackupService(store: sourceStore, vault: vault)
+            .exportMetadata()
+        let destinationStore = try MetadataStore(
+            fileURL: fixture.destinationMetadataURL
+        )
+        let service = LocalBackupService(store: destinationStore, vault: vault)
+
+        try await service.restoreMetadata(backup)
+
+        var restored = await destinationStore.currentDocument()
+        XCTAssertEqual(restored.commandSnippets, [snippet])
+
+        var envelope = try JSONDecoder.capsule.decode(
+            MetadataBackupEnvelope.self,
+            from: backup
+        )
+        var snippetObject = try XCTUnwrap(
+            JSONSerialization.jsonObject(
+                with: JSONEncoder.capsule.encode(snippet)
+            ) as? [String: Any]
+        )
+        snippetObject["commandTemplate"] = "echo {{missing}}"
+        let invalidSnippet = try JSONDecoder.capsule.decode(
+            CommandSnippet.self,
+            from: JSONSerialization.data(withJSONObject: snippetObject)
+        )
+        envelope.document.commandSnippets[0] = invalidSnippet
+        let invalid = try JSONEncoder.capsule.encode(envelope)
+        let original = restored
+
+        await assertCapsule(.invalidBackup) {
+            try await service.restoreMetadata(invalid)
+        }
+        restored = await destinationStore.currentDocument()
+        XCTAssertEqual(restored, original)
+    }
+
     private func makeDocument(
         store: MetadataStore,
         vaultEntryID: UUID,

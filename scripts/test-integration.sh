@@ -11,6 +11,7 @@ blackhole_container=capsule-product-ssh-blackhole-$run_id
 image=capsule-ssh-test:$run_id
 port=22223
 blackhole_port=22225
+unavailable_port=22226
 benchmark_port_start=22300
 benchmark_host_count=20
 started_service=0
@@ -99,11 +100,13 @@ run_test() {
   CAPSULE_SSH_PORT=$port \
   CAPSULE_SSH_BENCHMARK_PORT_START=$benchmark_port_start \
   CAPSULE_SSH_BLACKHOLE_PORT=$blackhole_port \
+  CAPSULE_SSH_UNAVAILABLE_PORT=$unavailable_port \
   CAPSULE_SSH_PASSWORD_PATH="$fixture/password" \
   CAPSULE_SSH_KEY_PATH="$fixture/id_ed25519" \
   CAPSULE_SSH_PROTECTED_KEY_PATH="$fixture/id_ed25519_protected" \
   CAPSULE_SSH_PASSPHRASE_PATH="$fixture/passphrase" \
   CAPSULE_INTEGRATION_STATE_DIR="$fixture/state" \
+  CAPSULE_APT_CONFIRMATION=controlled-fixture-only \
     swift test --filter "$filter"
 }
 
@@ -130,6 +133,10 @@ if [ "$mode" = "--benchmark" ]; then
 elif [ -z "$mode" ]; then
   run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
   run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
+  run_test RemoteCommandIntegrationTests/testStructuredOutputNonZeroAuthenticationTrustAndLimit
+  run_test RemoteCommandIntegrationTests/testUnsavedProtectedKeyPassphraseExecutesAndCleansUp
+  run_test RemoteCommandIntegrationTests/testTimeoutAndActiveCancellationCleanup
+  run_test RemoteCommandIntegrationTests/testConfirmedControlledAptUpdateSuccessNonZeroAndCancellation
   start_host
   run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
 else

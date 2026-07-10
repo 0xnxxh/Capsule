@@ -133,13 +133,15 @@ extension AppModel {
                 pendingTrust = PendingTrust(
                     hostID: hostID,
                     previous: nil,
-                    presented: presentation
+                    presented: presentation,
+                    remoteCommandRequest: nil
                 )
             case .hostKeyChanged(let previous, let presented):
                 pendingTrust = PendingTrust(
                     hostID: hostID,
                     previous: previous,
-                    presented: presented
+                    presented: presented,
+                    remoteCommandRequest: nil
                 )
                 do {
                     try await store.appendAudit(

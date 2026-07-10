@@ -27,6 +27,7 @@ struct HostDetailView: View {
                     }
                     overview
                     connection
+                    RemoteCommandView(model: model, host: host)
                 }
                 .padding(20)
                 .frame(maxWidth: .infinity, alignment: .leading)

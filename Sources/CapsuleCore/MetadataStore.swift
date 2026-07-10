@@ -243,6 +243,67 @@ public actor MetadataStore {
         document.snapshots.first { $0.hostID == hostID }
     }
 
+    public func createCommandSnippet(_ snippet: CommandSnippet) throws {
+        try CommandSnippet.validate(snippet)
+        guard !containsSnippetName(snippet.name) else {
+            throw CapsuleError.duplicateCommandSnippet
+        }
+        try Task.checkCancellation()
+        try update { candidate in
+            candidate.commandSnippets.append(snippet)
+            candidate.auditRecords.append(
+                snippetAudit(
+                    kind: .commandSnippetCreated,
+                    snippet: snippet,
+                    summary: "Command Snippet created"
+                )
+            )
+        }
+    }
+
+    public func updateCommandSnippet(_ snippet: CommandSnippet) throws {
+        try CommandSnippet.validate(snippet)
+        guard document.commandSnippets.contains(where: { $0.id == snippet.id }) else {
+            throw CapsuleError.commandSnippetMissing
+        }
+        guard !containsSnippetName(snippet.name, excluding: snippet.id) else {
+            throw CapsuleError.duplicateCommandSnippet
+        }
+        try Task.checkCancellation()
+        try update { candidate in
+            guard let index = candidate.commandSnippets.firstIndex(
+                where: { $0.id == snippet.id }
+            ) else { return }
+            candidate.commandSnippets[index] = snippet
+            candidate.auditRecords.append(
+                snippetAudit(
+                    kind: .commandSnippetUpdated,
+                    snippet: snippet,
+                    summary: "Command Snippet updated"
+                )
+            )
+        }
+    }
+
+    public func deleteCommandSnippet(id: UUID) throws {
+        guard let snippet = document.commandSnippets.first(
+            where: { $0.id == id }
+        ) else {
+            throw CapsuleError.commandSnippetMissing
+        }
+        try Task.checkCancellation()
+        try update { candidate in
+            candidate.commandSnippets.removeAll { $0.id == id }
+            candidate.auditRecords.append(
+                snippetAudit(
+                    kind: .commandSnippetDeleted,
+                    snippet: snippet,
+                    summary: "Command Snippet deleted"
+                )
+            )
+        }
+    }
+
     public func appendAudit(_ record: AuditRecord) throws {
         try update { $0.auditRecords.append(record) }
     }
@@ -267,7 +328,12 @@ public actor MetadataStore {
               Set(candidate.hosts.map(\.id)).count == candidate.hosts.count,
               Set(candidate.credentialReferences.map(\.id)).count == candidate.credentialReferences.count,
               Set(candidate.knownHosts.map(\.hostID)).count == candidate.knownHosts.count,
-              Set(candidate.snapshots.map(\.hostID)).count == candidate.snapshots.count else {
+              Set(candidate.snapshots.map(\.hostID)).count == candidate.snapshots.count,
+              Set(candidate.commandSnippets.map(\.id)).count
+                == candidate.commandSnippets.count,
+              Set(candidate.commandSnippets.map {
+                  CommandSnippet.normalizedName($0.name)
+              }).count == candidate.commandSnippets.count else {
             throw CapsuleError.invalidBackup
         }
         let hostIDs = Set(candidate.hosts.map(\.id))
@@ -292,6 +358,11 @@ public actor MetadataStore {
             throw CapsuleError.invalidBackup
         }
         guard (1...60).contains(candidate.settings.probeTimeoutSeconds) else {
+            throw CapsuleError.invalidBackup
+        }
+        do {
+            try candidate.commandSnippets.forEach(CommandSnippet.validate)
+        } catch {
             throw CapsuleError.invalidBackup
         }
     }
@@ -348,6 +419,33 @@ public actor MetadataStore {
         } else {
             values.append(value)
         }
+    }
+
+    private func containsSnippetName(
+        _ name: String,
+        excluding excludedID: UUID? = nil
+    ) -> Bool {
+        let normalized = CommandSnippet.normalizedName(name)
+        return document.commandSnippets.contains {
+            $0.id != excludedID
+                && CommandSnippet.normalizedName($0.name) == normalized
+        }
+    }
+
+    private func snippetAudit(
+        kind: AuditKind,
+        snippet: CommandSnippet,
+        summary: String
+    ) -> AuditRecord {
+        AuditRecord(
+            kind: kind,
+            outcome: .success,
+            summary: summary,
+            details: [
+                "snippetID": snippet.id.uuidString,
+                "risk": snippet.riskLevel.rawValue
+            ]
+        )
     }
 
     private func applyProbeFailure(

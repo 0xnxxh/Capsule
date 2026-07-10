@@ -1,8 +1,30 @@
-FROM alpine:3.22
+FROM debian:bookworm-slim
 
-RUN apk add --no-cache openssh-server shadow socat \
-    && adduser -D -s /bin/sh capsule \
+RUN apt-get update \
+    && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        openssh-server socat ca-certificates \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --shell /bin/sh capsule \
     && mkdir -p /home/capsule/.ssh /run/sshd \
+        /opt/capsule-apt/dists/stable/main/binary-amd64 \
+        /opt/capsule-apt/dists/stable/main/binary-arm64 \
+    && touch /opt/capsule-apt/dists/stable/main/binary-amd64/Packages \
+        /opt/capsule-apt/dists/stable/main/binary-arm64/Packages \
+    && printf '%s\n' \
+        'Origin: Capsule' \
+        'Label: Capsule Controlled Fixture' \
+        'Suite: stable' \
+        'Codename: stable' \
+        'Architectures: amd64 arm64' \
+        'Components: main' \
+        'Description: Controlled local APT fixture' \
+        > /opt/capsule-apt/dists/stable/Release \
+    && rm -f /etc/apt/sources.list /etc/apt/sources.list.d/* \
+    && printf '%s\n' 'deb [trusted=yes] file:/opt/capsule-apt stable main' \
+        > /etc/apt/sources.list.d/capsule.list \
+    && printf '%s\n' 'deb [trusted=yes] file:/opt/capsule-apt-missing stable main' \
+        > /opt/capsule-apt/failure.list \
+    && rm -f /etc/ssh/ssh_host_* \
     && chown -R capsule:capsule /home/capsule/.ssh \
     && chmod 700 /home/capsule/.ssh
 

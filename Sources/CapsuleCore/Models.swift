@@ -89,6 +89,7 @@ public enum RemoteFailureStage: String, Codable, CaseIterable, Sendable {
     case probe
     case parse
     case permission
+    case transport
     case vault
 }
 
@@ -213,6 +214,12 @@ public enum AuditKind: String, Codable, CaseIterable, Sendable {
     case probeSucceeded
     case probeFailed
     case lastKnownViewed
+    case commandSnippetCreated
+    case commandSnippetUpdated
+    case commandSnippetDeleted
+    case remoteCommandStarted
+    case remoteCommandSucceeded
+    case remoteCommandFailed
 }
 
 public enum AuditOutcome: String, Codable, CaseIterable, Sendable {
@@ -290,6 +297,7 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
     public var knownHosts: [KnownHostRecord]
     public var snapshots: [HostSnapshot]
     public var auditRecords: [AuditRecord]
+    public var commandSnippets: [CommandSnippet]
     public var settings: AppSettings
 
     public init(
@@ -299,6 +307,7 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
         knownHosts: [KnownHostRecord] = [],
         snapshots: [HostSnapshot] = [],
         auditRecords: [AuditRecord] = [],
+        commandSnippets: [CommandSnippet] = [],
         settings: AppSettings = AppSettings()
     ) {
         self.formatVersion = formatVersion
@@ -307,6 +316,45 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
         self.knownHosts = knownHosts
         self.snapshots = snapshots
         self.auditRecords = auditRecords
+        self.commandSnippets = commandSnippets
         self.settings = settings
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case formatVersion
+        case hosts
+        case credentialReferences
+        case knownHosts
+        case snapshots
+        case auditRecords
+        case commandSnippets
+        case settings
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        formatVersion = try container.decode(Int.self, forKey: .formatVersion)
+        hosts = try container.decode([Host].self, forKey: .hosts)
+        credentialReferences = try container.decode(
+            [CredentialReference].self,
+            forKey: .credentialReferences
+        )
+        knownHosts = try container.decode(
+            [KnownHostRecord].self,
+            forKey: .knownHosts
+        )
+        snapshots = try container.decode(
+            [HostSnapshot].self,
+            forKey: .snapshots
+        )
+        auditRecords = try container.decode(
+            [AuditRecord].self,
+            forKey: .auditRecords
+        )
+        commandSnippets = try container.decodeIfPresent(
+            [CommandSnippet].self,
+            forKey: .commandSnippets
+        ) ?? []
+        settings = try container.decode(AppSettings.self, forKey: .settings)
     }
 }

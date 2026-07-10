@@ -14,8 +14,14 @@ if rg -n "SecItem|kSecClass|Security\.framework|ssh-agent|SSH_AUTH_SOCK" Sources
   exit 1
 fi
 
-if rg -n "Docker|SFTP|Command Snippet|Embedded Terminal" Sources; then
+if rg -n "Docker|SFTP|Embedded Terminal" Sources; then
   echo "future-gate UI or implementation found in MVP-0 source" >&2
+  exit 1
+fi
+
+if rg -n "EXECUTION-SECRET-CANARY|ONE-TIME-PASSPHRASE-CANARY|SECRET-CANARY" \
+  Sources Resources; then
+  echo "Gate 1 execution secret canary found in product source or resources" >&2
   exit 1
 fi
 

@@ -1,6 +1,14 @@
 import Foundation
 import CapsuleCore
 
+enum OneTimeSecretInput {
+    static func take(_ input: inout String) -> String {
+        let value = input
+        input = ""
+        return value
+    }
+}
+
 struct HostHealth {
     enum State: Equatable {
         case healthy
@@ -74,6 +82,105 @@ struct HostHealth {
 
     var isUnhealthy: Bool { state != .healthy }
     var showsCurrentMetrics: Bool { freshness == .fresh }
+}
+
+struct RemoteCommandPresentation: Equatable {
+    enum State: Equatable {
+        case running
+        case succeeded(RemoteCommandResult)
+        case failed(CapsuleError)
+    }
+
+    let requestID: UUID
+    let hostID: UUID
+    let displayCommand: String
+    let timeoutSeconds: Int
+    let outputPolicy: RemoteCommandOutputPolicy
+    let riskLevel: CommandRiskLevel
+    var state: State
+    var auditPersistenceFailed: Bool
+}
+
+struct CommandSnippetDraft: Identifiable {
+    var id: UUID
+    var name = ""
+    var summary = ""
+    var commandTemplate = ""
+    var variables: [CommandSnippetVariableDraft] = []
+    var riskLevel: CommandRiskLevel = .low
+    var allowedEnvironments: Set<HostEnvironment> = [.development]
+    var createdAt = Date()
+    var isNew = true
+
+    init() {
+        id = UUID()
+    }
+
+    init(snippet: CommandSnippet) {
+        id = snippet.id
+        name = snippet.name
+        summary = snippet.summary
+        commandTemplate = snippet.commandTemplate
+        variables = snippet.variables.map(CommandSnippetVariableDraft.init)
+        riskLevel = snippet.riskLevel
+        allowedEnvironments = Set(snippet.allowedEnvironments)
+        createdAt = snippet.createdAt
+        isNew = false
+    }
+
+    func makeSnippet() throws -> CommandSnippet {
+        try CommandSnippet(
+            id: id,
+            name: name,
+            summary: summary,
+            commandTemplate: commandTemplate,
+            variables: variables.map { $0.makeVariable() },
+            riskLevel: riskLevel,
+            allowedEnvironments: HostEnvironment.allCases.filter(
+                allowedEnvironments.contains
+            ),
+            createdAt: createdAt,
+            updatedAt: Date()
+        )
+    }
+}
+
+struct CommandSnippetVariableDraft: Identifiable {
+    var id = UUID()
+    var key = ""
+    var label = ""
+    var kind: CommandSnippetVariableKind = .text
+    var required = true
+    var defaultValue = ""
+    var options = ""
+
+    init() {}
+
+    init(variable: CommandSnippetVariable) {
+        key = variable.key
+        label = variable.label
+        kind = variable.kind
+        required = variable.required
+        defaultValue = variable.defaultValue ?? ""
+        options = variable.options.joined(separator: ", ")
+    }
+
+    func makeVariable() -> CommandSnippetVariable {
+        CommandSnippetVariable(
+            key: key.trimmingCharacters(in: .whitespacesAndNewlines),
+            label: label.trimmingCharacters(in: .whitespacesAndNewlines),
+            kind: kind,
+            required: required,
+            defaultValue: kind == .secret || defaultValue.isEmpty
+                ? nil
+                : defaultValue,
+            options: kind == .choice
+                ? options.split(separator: ",").map {
+                    $0.trimmingCharacters(in: .whitespacesAndNewlines)
+                }.filter { !$0.isEmpty }
+                : []
+        )
+    }
 }
 
 struct HostDraft: Identifiable {

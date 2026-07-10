@@ -34,6 +34,22 @@ public enum CapsuleError: Error, Equatable, LocalizedError, Sendable {
     case probeRemoteExit(Int)
     case probeMissingExitStatus
     case probeParseFailed
+    case invalidRemoteCommand
+    case invalidRemoteCommandTimeout
+    case invalidRemoteCommandOutputPolicy
+    case remoteCommandEnvironmentBlocked
+    case remoteCommandOutputLimitExceeded(RemoteCommandOutputStream)
+    case remoteCommandInvalidEncoding(RemoteCommandOutputStream)
+    case remoteCommandMissingExitStatus
+    case remoteCommandRemoteExit(RemoteCommandResult)
+    case invalidCommandSnippet
+    case invalidCommandSnippetTemplate
+    case commandSnippetVariableMissing(String)
+    case invalidCommandSnippetVariable(String)
+    case duplicateCommandSnippet
+    case commandSnippetMissing
+    case remoteCommandConfirmationRequired
+    case remoteCommandRequestStale
 
     public var errorDescription: String? {
         switch self {
@@ -70,6 +86,56 @@ public enum CapsuleError: Error, Equatable, LocalizedError, Sendable {
         case .probeRemoteExit(let status): "The remote probe exited with status \(status)."
         case .probeMissingExitStatus: "The remote probe closed without an exit status."
         case .probeParseFailed: "The remote probe output could not be parsed safely."
+        case .invalidRemoteCommand: "The remote command is empty, too large, or contains unsupported control characters."
+        case .invalidRemoteCommandTimeout: "Remote command timeout must be between 1 and 900 seconds."
+        case .invalidRemoteCommandOutputPolicy: "Remote command output limits are invalid."
+        case .remoteCommandEnvironmentBlocked: "This command is not allowed for the selected Host environment."
+        case .remoteCommandOutputLimitExceeded(let stream): "Remote command \(stream.label) exceeded its output limit."
+        case .remoteCommandInvalidEncoding(let stream): "Remote command \(stream.label) was not valid UTF-8."
+        case .remoteCommandMissingExitStatus: "The remote command closed without an exit status."
+        case .remoteCommandRemoteExit(let result): "The remote command exited with status \(result.exitStatus)."
+        case .invalidCommandSnippet: "The Command Snippet definition is invalid."
+        case .invalidCommandSnippetTemplate: "The Command Snippet template is malformed or ambiguous."
+        case .commandSnippetVariableMissing(let key): "A required Command Snippet variable is missing: \(key)."
+        case .invalidCommandSnippetVariable(let key): "A Command Snippet variable value is invalid: \(key)."
+        case .duplicateCommandSnippet: "A Command Snippet with the same name already exists."
+        case .commandSnippetMissing: "The Command Snippet no longer exists."
+        case .remoteCommandConfirmationRequired: "Confirm the exact Remote Command request before execution."
+        case .remoteCommandRequestStale: "The selected Host changed after Command Preview. Review the command again."
+        }
+    }
+}
+
+public extension CapsuleError {
+    var remoteCommandFailureCategory: RemoteCommandFailureCategory {
+        switch self {
+        case .remoteCommandRemoteExit:
+            .nonZeroExit
+        case .operationTimedOut:
+            .timeout
+        case .operationCancelled:
+            .cancellation
+        case .authenticationFailed:
+            .authentication
+        case .trustRequired, .hostKeyChanged, .knownHostMismatch:
+            .trust
+        case .remoteCommandOutputLimitExceeded:
+            .outputLimit
+        case .remoteCommandInvalidEncoding:
+            .encoding
+        case .remoteCommandMissingExitStatus:
+            .missingExitStatus
+        case .vaultMissing, .vaultLocked, .vaultAuthenticationFailed,
+             .vaultDamaged, .vaultCredentialMismatch, .credentialMissing,
+             .credentialPassphraseRequired, .unsupportedPrivateKey,
+             .missingCredentialReference:
+            .credential
+        case .storageReadFailed, .storageWriteFailed:
+            .persistence
+        case .connectionFailed:
+            .transport
+        default:
+            .validation
         }
     }
 }

@@ -1,8 +1,5 @@
-import Citadel
-import Crypto
 import Foundation
 import NIOCore
-import NIOPosix
 @preconcurrency import NIOSSH
 
 public actor SSHProbeService: SSHProbing {
@@ -18,17 +15,19 @@ public actor SSHProbeService: SSHProbing {
         knownHost: KnownHostRecord?,
         timeoutSeconds: Int
     ) async throws -> HostSnapshot {
-        try validateInput(
+        guard (1...60).contains(timeoutSeconds) else {
+            throw CapsuleError.invalidProbeTimeout
+        }
+        let authentication = try SSHConnectionRuntime.makeAuthentication(
             host: host,
             credential: credential,
             unsavedPassphrase: unsavedPassphrase,
-            knownHost: knownHost,
-            timeoutSeconds: timeoutSeconds
+            knownHost: knownHost
         )
         guard !Task.isCancelled else { throw CapsuleError.operationCancelled }
         let operationID = UUID()
         let connection = SSHConnectionBox()
-        let race = ProbeRace()
+        let race = SSHOperationRace<HostSnapshot>()
         activeConnections[operationID] = connection
         peakOperations = max(peakOperations, activeConnections.count)
         do {
@@ -44,6 +43,7 @@ public actor SSHProbeService: SSHProbing {
                                 unsavedPassphrase: unsavedPassphrase,
                                 knownHost: knownHost,
                                 timeoutSeconds: timeoutSeconds,
+                                authentication: authentication,
                                 connection: connection
                             )
                             race.resolve(.success(snapshot))
@@ -108,36 +108,6 @@ public actor SSHProbeService: SSHProbing {
         }
     }
 
-    private func validateInput(
-        host: Host,
-        credential: CredentialSecret,
-        unsavedPassphrase: Data?,
-        knownHost: KnownHostRecord?,
-        timeoutSeconds: Int
-    ) throws {
-        try HostValidator.validateConnection(host)
-        guard (1...60).contains(timeoutSeconds) else {
-            throw CapsuleError.invalidProbeTimeout
-        }
-        guard knownHost == nil || knownHost?.hostID == host.id else {
-            throw CapsuleError.knownHostMismatch
-        }
-        let validationSecret: CredentialSecret
-        switch credential {
-        case .password:
-            guard unsavedPassphrase == nil else {
-                throw CapsuleError.authenticationFailed
-            }
-            validationSecret = credential
-        case .privateKey(let key, let savedPassphrase):
-            validationSecret = .privateKey(
-                key,
-                savedPassphrase: savedPassphrase ?? unsavedPassphrase
-            )
-        }
-        try CredentialValidation.validate(validationSecret)
-    }
-
     public func activity() async -> SSHProbeActivity {
         SSHProbeActivity(
             activeOperations: activeConnections.count,
@@ -154,6 +124,7 @@ public actor SSHProbeService: SSHProbing {
         unsavedPassphrase: Data?,
         knownHost: KnownHostRecord?,
         timeoutSeconds: Int,
+        authentication: SSHAuthenticationBox,
         connection: SSHConnectionBox
     ) async throws -> HostSnapshot {
         defer {
@@ -161,52 +132,16 @@ public actor SSHProbeService: SSHProbing {
                 activeConnections.removeValue(forKey: operationID)
             }
         }
-        try throwIfCancelled(connection)
-        let authentication = SSHAuthenticationBox(try authenticationMethod(
-            username: host.username,
-            credential: credential,
-            unsavedPassphrase: unsavedPassphrase
-        ))
+        try SSHConnectionRuntime.throwIfCancelled(connection)
         let startedAt = ContinuousClock.now
 
-        let channel: Channel
-        do {
-            channel = try await ClientBootstrap(group: MultiThreadedEventLoopGroup.singleton)
-                .connectTimeout(.seconds(Int64(timeoutSeconds)))
-                .channelInitializer { channel in
-                    let configuration = SSHClientConfiguration(
-                        userAuthDelegate: authentication.method,
-                        serverAuthDelegate: HostKeyValidator(expected: knownHost)
-                    )
-                    let sshHandler = NIOSSHHandler(
-                        role: .client(configuration),
-                        allocator: channel.allocator,
-                        inboundChildChannelInitializer: nil
-                    )
-                    do {
-                        try channel.pipeline.syncOperations.addHandlers(
-                            sshHandler,
-                            SSHHandshakeHandler(eventLoop: channel.eventLoop)
-                        )
-                        return channel.eventLoop.makeSucceededVoidFuture()
-                    } catch {
-                        return channel.eventLoop.makeFailedFuture(error)
-                    }
-                }
-                .connect(host: host.hostname, port: host.port)
-                .get()
-            connection.setChannel(channel)
-            try throwIfCancelled(connection)
-            let handshake = try await channel.pipeline.handler(type: SSHHandshakeHandler.self).get()
-            try await handshake.authenticated.get()
-            try throwIfCancelled(connection)
-        } catch {
-            await connection.closeAndWait()
-            if let reason = connection.cancellationReason {
-                throw cancellationError(for: reason)
-            }
-            throw map(error, fallbackStage: .tcp)
-        }
+        let channel = try await SSHConnectionRuntime.connect(
+            host: host,
+            authentication: authentication,
+            knownHost: knownHost,
+            timeoutSeconds: timeoutSeconds,
+            connection: connection
+        )
         let latency = startedAt.duration(to: .now).capsuleMilliseconds
 
         do {
@@ -220,9 +155,9 @@ public actor SSHProbeService: SSHProbing {
         } catch {
             await connection.closeAndWait()
             if let reason = connection.cancellationReason {
-                throw cancellationError(for: reason)
+                throw SSHConnectionRuntime.cancellationError(for: reason)
             }
-            throw map(error, fallbackStage: .probe)
+            throw SSHConnectionRuntime.map(error, fallbackStage: .probe)
         }
     }
 
@@ -260,71 +195,4 @@ public actor SSHProbeService: SSHProbing {
         return try await outputHandler.result.get()
     }
 
-    private func throwIfCancelled(_ connection: SSHConnectionBox) throws {
-        guard let reason = connection.cancellationReason else { return }
-        throw cancellationError(for: reason)
-    }
-
-    private func cancellationError(for reason: CancellationReason) -> CapsuleError {
-        switch reason {
-        case .timeout: .operationTimedOut
-        case .user: .operationCancelled
-        }
-    }
-
-    private func authenticationMethod(
-        username: String,
-        credential: CredentialSecret,
-        unsavedPassphrase: Data?
-    ) throws -> SSHAuthenticationMethod {
-        switch credential {
-        case .password(let password):
-            guard let value = String(data: password, encoding: .utf8) else {
-                throw CapsuleError.authenticationFailed
-            }
-            return .passwordBased(username: username, password: value)
-        case .privateKey(let data, let savedPassphrase):
-            let passphrase = savedPassphrase ?? unsavedPassphrase
-            do {
-                let key = try Curve25519.Signing.PrivateKey(
-                    sshEd25519: data,
-                    decryptionKey: passphrase
-                )
-                return .ed25519(username: username, privateKey: key)
-            } catch {
-                throw CapsuleError.unsupportedPrivateKey
-            }
-        }
-    }
-
-    private func map(
-        _ error: Error,
-        fallbackStage: RemoteFailureStage
-    ) -> CapsuleError {
-        if let trust = error as? TrustValidationError {
-            switch trust {
-            case .required(let presentation): .trustRequired(presentation)
-            case .changed(let previous, let presented): .hostKeyChanged(
-                previous: previous,
-                presented: presented
-            )
-            }
-        } else if error is CancellationError {
-            .operationCancelled
-        } else if let capsule = error as? CapsuleError {
-            capsule
-        } else if let client = error as? SSHClientError {
-            switch client {
-            case .allAuthenticationOptionsFailed, .unsupportedPasswordAuthentication,
-                 .unsupportedPrivateKeyAuthentication, .unsupportedHostBasedAuthentication:
-                .authenticationFailed
-            case .channelCreationFailed:
-                .connectionFailed(.handshake)
-            }
-        } else if error is InvalidHostKey {
-            .connectionFailed(.knownHost)
-        } else {
-            .connectionFailed(fallbackStage)
-        }
-    }
 }

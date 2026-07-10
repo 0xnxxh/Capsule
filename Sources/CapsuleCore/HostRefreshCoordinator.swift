@@ -327,6 +327,15 @@ public actor HostRefreshCoordinator {
         case .operationCancelled: .cancelled
         case .probeOutputTooLarge, .probeParseFailed: .parse
         case .probeStandardError, .probeRemoteExit, .probeMissingExitStatus: .probe
+        case .invalidRemoteCommand, .invalidRemoteCommandTimeout,
+             .invalidRemoteCommandOutputPolicy, .remoteCommandEnvironmentBlocked,
+             .remoteCommandOutputLimitExceeded, .remoteCommandInvalidEncoding,
+             .remoteCommandMissingExitStatus, .remoteCommandRemoteExit,
+             .invalidCommandSnippet, .invalidCommandSnippetTemplate,
+             .commandSnippetVariableMissing, .invalidCommandSnippetVariable,
+             .duplicateCommandSnippet, .commandSnippetMissing,
+             .remoteCommandConfirmationRequired,
+             .remoteCommandRequestStale: .transport
         case .vaultLocked, .vaultMissing, .vaultAuthenticationFailed,
              .credentialPassphraseRequired,
              .vaultDamaged, .credentialMissing: .vault
@@ -370,6 +379,22 @@ public actor HostRefreshCoordinator {
         case .probeRemoteExit(let status): "probe_remote_exit_\(status)"
         case .probeMissingExitStatus: "probe_missing_exit_status"
         case .probeParseFailed: "probe_parse_failed"
+        case .invalidRemoteCommand: "invalid_remote_command"
+        case .invalidRemoteCommandTimeout: "invalid_remote_command_timeout"
+        case .invalidRemoteCommandOutputPolicy: "invalid_remote_command_output_policy"
+        case .remoteCommandEnvironmentBlocked: "remote_command_environment_blocked"
+        case .remoteCommandOutputLimitExceeded: "remote_command_output_limit_exceeded"
+        case .remoteCommandInvalidEncoding: "remote_command_invalid_encoding"
+        case .remoteCommandMissingExitStatus: "remote_command_missing_exit_status"
+        case .remoteCommandRemoteExit: "remote_command_remote_exit"
+        case .invalidCommandSnippet: "invalid_command_snippet"
+        case .invalidCommandSnippetTemplate: "invalid_command_snippet_template"
+        case .commandSnippetVariableMissing: "command_snippet_variable_missing"
+        case .invalidCommandSnippetVariable: "invalid_command_snippet_variable"
+        case .duplicateCommandSnippet: "duplicate_command_snippet"
+        case .commandSnippetMissing: "command_snippet_missing"
+        case .remoteCommandConfirmationRequired: "remote_command_confirmation_required"
+        case .remoteCommandRequestStale: "remote_command_request_stale"
         }
     }
 }

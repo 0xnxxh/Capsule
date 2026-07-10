@@ -37,6 +37,10 @@ let package = Package(
         .testTarget(
             name: "CapsuleCoreTests",
             dependencies: ["CapsuleCore"]
+        ),
+        .testTarget(
+            name: "CapsuleAppTests",
+            dependencies: ["CapsuleApp"]
         )
     ]
 )

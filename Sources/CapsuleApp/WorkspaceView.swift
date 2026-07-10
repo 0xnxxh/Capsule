@@ -33,8 +33,16 @@ struct WorkspaceView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { model.pendingPassphraseHostID != nil },
-                set: { if !$0 { model.pendingPassphraseHostID = nil } }
+                get: {
+                    model.pendingPassphraseHostID != nil
+                        || model.pendingRemoteCommandPassphraseRequest != nil
+                },
+                set: {
+                    if !$0 {
+                        model.pendingPassphraseHostID = nil
+                        model.pendingRemoteCommandPassphraseRequest = nil
+                    }
+                }
             )
         ) {
             PassphraseSheet(model: model)
@@ -84,6 +92,8 @@ struct WorkspaceView: View {
     @ViewBuilder
     private var detail: some View {
         switch model.destination {
+        case .snippets:
+            CommandSnippetLibraryView(model: model)
         case .audit:
             AuditLogView(model: model)
         case .settings:
@@ -131,6 +141,7 @@ private struct SidebarView: View {
             Divider()
             sidebarButton("All Hosts", icon: "rectangle.stack", destination: .allHosts)
             sidebarButton("Unhealthy", icon: "waveform.path.ecg", destination: .unhealthy)
+            sidebarButton("Command Snippets", icon: "chevron.left.forwardslash.chevron.right", destination: .snippets)
             Spacer()
             HStack {
                 Circle()

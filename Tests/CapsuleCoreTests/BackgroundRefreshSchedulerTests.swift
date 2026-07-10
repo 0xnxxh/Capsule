@@ -96,6 +96,9 @@ final class BackgroundRefreshSchedulerTests: XCTestCase {
 
         await scheduler.start { await recorder.run() }
         let finalStop = Task { await scheduler.stop() }
+        while await scheduler.stopRequestCount() < 2 {
+            await Task.yield()
+        }
         await cleanup.release()
         await firstStop.value
         await finalStop.value

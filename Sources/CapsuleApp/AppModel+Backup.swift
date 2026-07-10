@@ -13,6 +13,7 @@ extension AppModel {
     func restoreMetadataBackup(_ data: Data) async -> Bool {
         guard beginLocalDataRestore() else { return false }
         await stopBackgroundRefresh()
+        await cancelAllRemoteCommands()
         do {
             try await backupService.restoreMetadata(data)
             await reload()
@@ -43,6 +44,7 @@ extension AppModel {
     ) async -> Bool {
         guard beginLocalDataRestore() else { return false }
         await stopBackgroundRefresh()
+        await cancelAllRemoteCommands()
         do {
             try await backupService.restoreEncryptedVault(
                 data,

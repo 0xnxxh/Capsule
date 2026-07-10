@@ -61,7 +61,7 @@ final class HostKeyValidator: NIOSSHClientServerAuthenticationDelegate, @uncheck
     }
 }
 
-final class SSHHandshakeHandler: ChannelInboundHandler, @unchecked Sendable {
+final class SSHHandshakeHandler: ChannelInboundHandler, RemovableChannelHandler, @unchecked Sendable {
     typealias InboundIn = Any
 
     let authenticated: EventLoopFuture<Void>
@@ -87,6 +87,10 @@ final class SSHHandshakeHandler: ChannelInboundHandler, @unchecked Sendable {
     func channelInactive(context: ChannelHandlerContext) {
         complete(.failure(ChannelError.eof))
         context.fireChannelInactive()
+    }
+
+    func handlerRemoved(context: ChannelHandlerContext) {
+        complete(.failure(ChannelError.eof))
     }
 
     private func complete(_ result: Result<Void, Error>) {
@@ -202,8 +206,10 @@ final class SSHConnectionBox: @unchecked Sendable {
 
     func cancelAndWait(_ reason: CancellationReason) async {
         let channels = channelsForCancellation(reason)
-        if let session = channels.0 { try? await session.close().get() }
-        if let transport = channels.1 { try? await transport.close().get() }
+        let sessionClose = channels.0.map(Self.closeFuture)
+        let transportClose = channels.1.map(Self.closeFuture)
+        if let sessionClose { try? await sessionClose.get() }
+        if let transportClose { try? await transportClose.get() }
     }
 
     func closeAndWait() async {
@@ -220,6 +226,12 @@ final class SSHConnectionBox: @unchecked Sendable {
         if shouldClose { channel.close(promise: nil) }
     }
 
+    private static func closeFuture(_ channel: Channel) -> EventLoopFuture<Void> {
+        let promise = channel.eventLoop.makePromise(of: Void.self)
+        channel.close(promise: promise)
+        return promise.futureResult
+    }
+
     private func channelsForCancellation(
         _ reason: CancellationReason
     ) -> (Channel?, Channel?) {
@@ -230,17 +242,18 @@ final class SSHConnectionBox: @unchecked Sendable {
     }
 }
 
-final class ProbeRace: @unchecked Sendable {
+final class SSHOperationRace<Value: Sendable>: @unchecked Sendable {
     private struct State {
-        var continuation: CheckedContinuation<HostSnapshot, Error>?
+        var continuation: CheckedContinuation<Value, Error>?
         var tasks: [Task<Void, Never>] = []
-        var result: Result<HostSnapshot, Error>?
+        var result: Result<Value, Error>?
+        var resolved = false
     }
 
     private let state = NIOLockedValueBox(State())
 
-    func install(_ continuation: CheckedContinuation<HostSnapshot, Error>) {
-        let result = state.withLockedValue { state -> Result<HostSnapshot, Error>? in
+    func install(_ continuation: CheckedContinuation<Value, Error>) {
+        let result = state.withLockedValue { state -> Result<Value, Error>? in
             if let result = state.result { return result }
             state.continuation = continuation
             return nil
@@ -250,21 +263,25 @@ final class ProbeRace: @unchecked Sendable {
 
     func track(_ tasks: [Task<Void, Never>]) {
         let shouldCancel = state.withLockedValue { state in
-            guard state.result == nil else { return true }
+            guard !state.resolved else { return true }
             state.tasks = tasks
             return false
         }
         if shouldCancel { tasks.forEach { $0.cancel() } }
     }
 
-    func resolve(_ result: Result<HostSnapshot, Error>) {
+    func resolve(_ result: sending Result<Value, Error>) {
         let completion = state.withLockedValue { state -> (
-            CheckedContinuation<HostSnapshot, Error>?,
+            CheckedContinuation<Value, Error>?,
             [Task<Void, Never>]
         )? in
-            guard state.result == nil else { return nil }
-            state.result = result
-            let completion = (state.continuation, state.tasks)
+            guard !state.resolved else { return nil }
+            state.resolved = true
+            guard let continuation = state.continuation else {
+                state.result = result
+                return nil
+            }
+            let completion = (continuation, state.tasks)
             state.continuation = nil
             state.tasks = []
             return completion

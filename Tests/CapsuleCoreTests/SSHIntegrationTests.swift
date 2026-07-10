@@ -100,6 +100,7 @@ final class SSHIntegrationTests: XCTestCase {
                 timeoutSeconds: 8
             )
             XCTFail("Expected changed host key to block")
+            return
         } catch let CapsuleError.hostKeyChanged(old, new) {
             XCTAssertEqual(old.fingerprint, presentation.fingerprint)
             XCTAssertNotEqual(new.fingerprint, old.fingerprint)
