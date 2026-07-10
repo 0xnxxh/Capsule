@@ -1,118 +1,154 @@
-# 工程架构
+# Capsule 工程架构
 
-状态：MVP-0 Implemented
+状态：SSH visibility foundation Implemented；Remote Operations、Remote Docker/Compose、Local Apple Container Planned
 最后更新：2026-07-10
 
-## 当前事实
+## 当前仓库事实
 
-仓库已包含 SwiftPM macOS app、core library、tests、packaging/launch/integration scripts 和发布证据。
+- Swift 6 / SwiftPM，macOS 15+。
+- `CapsuleApp`：纯 SwiftUI executable target。
+- `CapsuleCore`：domain、metadata、Vault、SSH、probe。
+- `CapsuleCoreTests`：unit 与受控 SSH integration tests。
+- `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
+- 当前不包含 arbitrary Remote Command、Command Snippets、SSH PTY Terminal、Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
 
-MVP-0 已实现选择：
-
-- macOS app UI 使用纯 SwiftUI，不使用 AppKit、`NSViewRepresentable` 或自定义窗口桥接。
-- SSH 使用 Citadel 0.12.1 的 OpenSSH Ed25519 解析/认证 delegate 与 NIOSSH 0.3.6；Hostlight 管理 channel、trust、probe、timeout 和 cancellation。
-- Terminal 不自研完整 VT emulator，优先使用成熟组件或外部终端 handoff。
-- Docker 通过 SSH trust channel 执行远端 Docker CLI 或等价安全路径，不默认开放 Docker TCP API。
-- Status 采集优先 Linux `/proc` 和标准只读命令。
-- 官网直发版本优先；App Store 版本后置并单独维护能力矩阵。
-
-## 模块边界
+## 当前模块与数据流
 
 ```mermaid
 flowchart LR
-  UI["SwiftUI UI"] --> VM["View Models"]
-  VM --> HostStore["Host Store"]
-  VM --> RemoteOps["Remote Operation Pipeline"]
-  VM --> Audit["Audit Service"]
-  RemoteOps --> SSH["SSH Client"]
-  RemoteOps --> Probe["Remote Probe Runner"]
-  RemoteOps --> Docker["Docker Command Runner"]
-  RemoteOps --> SFTP["SFTP Transfer Runner"]
-  SSH --> CredentialVault["Encrypted Credential Vault"]
-  HostStore --> LocalDB["Local Encrypted Store"]
-  Audit --> LocalDB
-  Probe --> Snapshot["Host Snapshot Store"]
-  Snapshot --> LocalDB
+  UI["CapsuleApp / SwiftUI"] --> Model["AppModel"]
+  Model --> Store["MetadataStore actor"]
+  Model --> Vault["EncryptedCredentialVault actor"]
+  Model --> SSH["SSHProbeService"]
+  SSH --> Trust["Known Host Verification"]
+  SSH --> Probe["Fixed Linux Probe"]
+  Probe --> Snapshot["HostSnapshot"]
+  Store --> Metadata["metadata.json"]
+  Vault --> VaultFile["credentials.vault"]
+  Snapshot --> Store
+  Model --> Audit["AuditRecord"]
+  Audit --> Store
 ```
 
-## MVP-0 工程范围
+### `CapsuleApp`
 
-- App shell：三栏桌面布局、Host List、Host Detail Overview、Settings 和 Audit 入口。
-- MetadataStore actor：原子保存非秘密 Host metadata、Credential References、Known Hosts、Snapshots、Audit 和 Settings。
-- Credential References：业务层只持有 Vault entry 引用，不复制 secret。
-- Encrypted Credential Vault：保存 SSH password、private key 和可选保存的 passphrase；用户 master password 不持久化，不使用 Apple Keychain。
-- SSHProbeService：实现三种 auth、known host verification、timeout、cancellation 与 read-only probe；keepalive 不属于单次 MVP-0 probe 必需路径。
-- Remote Probe Runner：只运行 allowlisted read-only commands。
-- Host Snapshot Store：保存最后一次 snapshot 和采集错误。
-- Audit Service：写入 MVP-0 Audit Record。
-- Error Taxonomy：把底层错误映射到用户可理解状态。
+- `CapsuleApp.swift` owns scene and commands。
+- `WorkspaceView` owns three-column shell and presentation routing。
+- `AppModel` coordinates UI state and cross-store rollback；view 不直接持有 secret。
+- UI 只消费 typed domain model，不解析 SSH raw output。
 
-## Remote Operation Pipeline
+### `CapsuleCore`
 
-所有远程操作都必须经过统一 pipeline：
+- `Models.swift`：Host、CredentialReference、KnownHostRecord、HostSnapshot、AuditRecord、Settings。
+- `MetadataStore`：versioned JSON document，copy-on-write + atomic rename。
+- `EncryptedCredentialVault`：Argon2id + XChaCha20-Poly1305、独立文件、actor 隔离。
+- `SSHProbeService`：NIOSSH channel lifecycle、authentication、trust、timeout/cancellation、固定 session command。
 
-1. Validate：检查 Host、Credential Reference、Vault 解锁状态、Environment、feature gate。
-2. Preview：对用户触发的 Remote Action 展示命令或操作摘要。
-3. Confirm：危险动作、覆盖、破坏性操作必须确认。
-4. Execute：执行有 timeout、cancellation、concurrency limit。
-5. Parse：结构化输出，失败不得伪装成功。
-6. Redact：日志和审计写入前清理敏感内容。
-7. Audit：写入 Audit Record。
-8. Surface：UI 显示成功、失败、unknown 或 Last-Known View。
+## 当前 SSH runtime 边界
 
-Remote Probe 是特殊读操作：不要求用户每次确认，但必须 allowlisted、bounded、parsed、redacted、audited。
+- Citadel 0.12.1 负责 OpenSSH Ed25519 parsing 和 authentication delegate。
+- NIOSSH 0.3.6 提供 SSH pipeline。
+- Capsule 管理 TCP channel、SSH handler、session channel、Known Host、probe、timeout 和 cancellation。
+- Probe output 上限 16 KiB，command 固定编译，禁止用户插值。
+- 当前 `SSHProbeService` 不能直接扩展为任意命令或终端接口；新增执行面必须重新定义 protocol、lifecycle 和 output contract。
 
-## 必做 spike
+## 当前写入与持久化边界
 
-### SSH/SFTP library spike
+- 默认目录：`~/Library/Application Support/Capsule`；override：`CAPSULE_DATA_DIR`。
+- metadata：`metadata.json`；Vault：`credentials.vault`；Vault domain：`capsule-vault`。
+- metadata 与 Vault 的组合变更使用 candidate state + rollback，不能出现 Host 引用未保存 credential。
+- 不探测身份切换前的目录、环境变量或 Vault domain，不提供 silent fallback。
 
-必须证明：
+## 计划中的执行架构
 
-- Password authentication。
-- 未加密 private key authentication。
-- passphrase-protected private key authentication。
-- Private key 与 passphrase 从 Encrypted Credential Vault 安全读取，且不会进入 Host metadata、日志或 Audit Record。
-- Known Host first-use。
-- Known Host changed。
-- Timeout。
-- Cancellation。
-- Keepalive。
-- SFTP browse/upload/download/cancel/retry。
+三类执行模式必须分离：
 
-三种 SSH authentication 路径全部是 MVP-0 release gate。`ssh-agent` 可作为后续能力调研，但不能替代任一必需路径。如果某项必需能力无法稳定证明，MVP-0 不得标记完成。
+```mermaid
+flowchart TB
+  UI["Capsule UI"] --> RemoteCommand["RemoteCommandService"]
+  UI --> Terminal["SSHTerminalSession"]
+  UI --> RemoteDocker["RemoteDockerAdapter"]
+  UI --> LocalRuntime["AppleContainerAdapter"]
 
-### Encrypted Credential Vault spike
+  RemoteCommand --> SSHTransport["SSH Connection / Exec Channel"]
+  Terminal --> SSHPTY["SSH PTY Channel"]
+  RemoteDocker --> DockerCommand["Typed Docker / Compose Command"]
+  DockerCommand --> SSHTransport
+  LocalRuntime --> LocalCommand["Typed Apple container Command"]
+  LocalCommand --> ProcessRunner["Local ProcessRunner"]
 
-必须在实现前确定并记录：
+  SSHTransport --> RemoteHost["Selected Host"]
+  SSHPTY --> RemoteHost
+  ProcessRunner --> AppleCLI["Local Apple container CLI"]
+```
 
-- 成熟、受维护的密码学库；禁止自研加密原语。
-- memory-hard password KDF、随机 salt、authenticated encryption 和版本化参数格式。
-- Vault 文件权限、原子写入、损坏检测和备份恢复行为。
-- Unlock、lock、change master password、credential add/update/delete 生命周期。
-- Master password 不持久化；app 重启后必须重新解锁。
-- 错误 master password、Vault 损坏、Credential Reference 缺失的显式错误分类。
+### `RemoteCommandService`
 
-具体库、算法与迁移格式必须通过 ADR 固化后才能进入实现。
+- 只服务用户明确发起的一次性 Remote Command 或 Command Snippet。
+- 输入包含 Host ID、渲染后 command、timeout、output policy、risk metadata 和 Audit context。
+- 返回 stdout、stderr、exit status、duration、timeout/cancellation 分类。
+- Command Preview 和发送内容必须来自同一个 immutable execution request。
 
-### Terminal component spike
+### `SSHTerminalSession`
 
-必须证明：
+- 使用独立 SSH PTY channel，不复用 exec command 的有限输出模型。
+- 拥有 terminal size、stdin/stdout stream、backpressure、keepalive、disconnect 和 cleanup lifecycle。
+- Credential、Known Host 和 transport 可以复用当前 SSH 基础设施；PTY state 不持久化为 command history。
 
-- 外部终端 handoff。
-- 嵌入式终端渲染。
-- 输入、复制、粘贴。
-- Paste safety。
-- Tabs 和 split view。
-- Reconnect 或 keepalive。
+### `RemoteDockerAdapter`
 
-MVP-0 不依赖嵌入式终端。
+- 绑定一个 Host，通过 `RemoteCommandService` 的受约束 transport 执行 adapter 生成的 typed Docker/Compose command。
+- adapter 是 Docker/Compose version detection、argv rendering、parser 和 capability mapping 的唯一 owner。
+- 不接受 UI 拼接的任意 Docker shell string，不默认使用 Docker TCP API。
+- Docker resources 和 Compose projects 使用远端专属 domain model，必须携带 Host ID、sampledAt 和 capability version。
 
-## 决策记录
+### `AppleContainerAdapter`
 
-Vault 持久化与密码学边界已固化在 `docs/adr/0001-encrypted-credential-vault.md`；SSH runtime 选择记录在 `docs/engineering/01-decision-log.md`。后续决策满足以下任一条件时升级 ADR：
+- 只管理本机 Apple `container` CLI，不经过 SSH。
+- 本地 `ProcessRunner` 只接受 executable + argv + bounded environment，不接受 `/bin/sh -c` 拼接用户输入。
+- adapter 是 Apple `container` version differences、capability 和 parsing 的唯一 owner。
+- mutation 成功后重新查询 CLI truth；failure 不乐观写入假状态。
 
-- 影响持久化格式或迁移。
-- 影响凭据、安全边界或隐私承诺。
-- 影响跨模块接口。
-- 影响分发渠道。
-- 替换成本高。
+### `AppleContainerVersionManager`
+
+- 读取 installed version、官方 update metadata 和官方安装/更新机制。
+- 生成 `RuntimeUpdatePlan`：current/target version、source、权限、service interruption、running resource impact、execution 和 post-update checks。
+- 下载、校验、安装或更新的实际实现必须在进入 Gate 时依据当时 Apple 官方分发方式设计，当前文档不假定具体包管理器或命令。
+- 禁止 silent auto-update；只有用户确认后才能执行。更新完成后必须重新跑 version、service 和 CLI smoke checks。
+
+## Runtime truth 与缓存
+
+- Host Snapshot、Remote Runtime Snapshot 和 Local Runtime Snapshot 是不同 domain type。
+- Docker/Compose 与 Apple `container` resource 不持久化为权威数据库；只允许保存 UI preference、redacted history 和明确标记的 cached snapshot。
+- 每个 cached snapshot 必须包含 target、sampledAt、capability/version 和 stale/error state。
+- post-action refresh 失败时保留旧 snapshot，但明确标记 mutation result 与当前 truth 未重新确认。
+
+## 信任边界
+
+| 边界 | 状态 | 主要风险 | Owner |
+| --- | --- | --- | --- |
+| Local metadata | Implemented | partial write、format mismatch | `MetadataStore` |
+| Local Vault | Implemented | secret persistence、corruption | `EncryptedCredentialVault` |
+| Remote SSH probe | Implemented | host impersonation、auth、unbounded I/O | `SSHProbeService` |
+| Remote Command | Planned | shell semantics、secret/output leak、wrong Host | `RemoteCommandService` |
+| Interactive SSH PTY | Planned | paste injection、session leak、unbounded stream | `SSHTerminalSession` |
+| Remote Docker/Compose | Planned | wrong Host/resource、version drift、destructive dependency | `RemoteDockerAdapter` |
+| Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |
+| Apple runtime update | Planned | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
+| Registry credentials | Planned | secret in argv/history/logs | future credential policy |
+
+## 测试分层
+
+- Unit：Vault、metadata transaction、probe parsing、command rendering、redaction、version/capability parsing。
+- Controlled SSH integration：三种 auth、trust、changed-key、timeout、cancellation、snapshot preservation。
+- Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
+- SSH PTY integration：interactive input/output、resize、disconnect、cleanup。
+- Remote Docker/Compose integration：多版本 Linux fixtures、read parity、mutation impact、post-action refresh。
+- Local Apple `container` integration：discovery、resource/action parity、version/update fixtures；不得在无隔离和明确用户确认的测试中修改开发机 runtime。
+- App release：package、codesign、plist、launch with isolated data directory。
+
+## 依赖与变更规则
+
+- 不为计划能力提前引入依赖或单一“万能 command runner”抽象。
+- 新持久化格式、credential policy、remote arbitrary execution、PTY、local process execution 或 runtime update contract 必须写 decision log；不可逆且跨模块时升级 ADR。
+- Remote Docker/Compose 开发前验证目标版本矩阵；Apple `container` 开发前重新验证官方 command、installation 和 update reference。

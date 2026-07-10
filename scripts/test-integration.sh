@@ -3,19 +3,39 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
-fixture=$(mktemp -d "${TMPDIR:-/tmp}/hostlight-integration.XXXXXX")
-container=hostlight-product-ssh-test
-blackhole_container=hostlight-product-ssh-blackhole
-image=hostlight-ssh-test:local
+fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-integration.XXXXXX")
+run_id=$$
+ssh_container=capsule-product-ssh-test-$run_id
+blackhole_container=capsule-product-ssh-blackhole-$run_id
+image=capsule-ssh-test:$run_id
 port=22223
 blackhole_port=22225
+started_service=0
+
+cleanup_container() {
+  container delete --force "$1" >/dev/null 2>&1 || true
+}
 
 cleanup() {
-  docker rm -f "$container" >/dev/null 2>&1 || true
-  docker rm -f "$blackhole_container" >/dev/null 2>&1 || true
+  cleanup_container "$ssh_container"
+  cleanup_container "$blackhole_container"
+  container image delete --force "$image" >/dev/null 2>&1 || true
+  if [ "$started_service" -eq 1 ]; then
+    container system stop >/dev/null 2>&1 || true
+  fi
   rm -rf "$fixture"
 }
 trap cleanup EXIT INT TERM
+
+if ! command -v container >/dev/null 2>&1; then
+  echo "Apple container CLI is required for integration tests" >&2
+  exit 1
+fi
+
+if ! container system status >/dev/null 2>&1; then
+  started_service=1
+  container system start --enable-kernel-install --timeout 120 >/dev/null
+fi
 
 password=$(openssl rand -hex 24)
 passphrase=$(openssl rand -hex 24)
@@ -27,41 +47,54 @@ ssh-keygen -q -t ed25519 -N "$passphrase" -f "$fixture/id_ed25519_protected" >/d
 cat "$fixture/id_ed25519.pub" "$fixture/id_ed25519_protected.pub" > "$fixture/authorized_keys"
 chmod 600 "$fixture/authorized_keys"
 mkdir -p "$fixture/state"
+mkdir -p "$fixture/container-input"
+cp "$fixture/password" "$fixture/authorized_keys" "$fixture/container-input/"
+chmod 700 "$fixture/container-input"
+chmod 600 "$fixture/container-input/password" "$fixture/container-input/authorized_keys"
 
-docker build -q -t "$image" "$root/Tests/Integration/ssh-test-host" >/dev/null
+container build \
+  --file "$root/Tests/Integration/ssh-test-host/Containerfile" \
+  --tag "$image" \
+  --progress plain \
+  "$root/Tests/Integration/ssh-test-host" >/dev/null
 
 start_host() {
-  docker rm -f "$container" >/dev/null 2>&1 || true
-  docker run -d --rm \
-    --name "$container" \
-    -p "127.0.0.1:${port}:22" \
-    -v "$fixture/password:/run/hostlight/password:ro" \
-    -v "$fixture/authorized_keys:/run/hostlight/authorized_keys:ro" \
+  cleanup_container "$ssh_container"
+  container run --detach \
+    --name "$ssh_container" \
+    --publish "127.0.0.1:${port}:22" \
+    --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
     "$image" >/dev/null
-  docker rm -f "$blackhole_container" >/dev/null 2>&1 || true
-  docker run -d --rm \
+
+  cleanup_container "$blackhole_container"
+  container run --detach \
     --name "$blackhole_container" \
-    -p "127.0.0.1:${blackhole_port}:22" \
+    --publish "127.0.0.1:${blackhole_port}:22" \
     --entrypoint sh \
     "$image" -c "socat TCP-LISTEN:22,fork,reuseaddr EXEC:'sleep 30'" >/dev/null
+
   attempt=0
   until nc -z 127.0.0.1 "$port" >/dev/null 2>&1; do
     attempt=$((attempt + 1))
-    test "$attempt" -lt 50
+    if [ "$attempt" -ge 100 ]; then
+      container logs "$ssh_container" >&2 || true
+      echo "Apple container SSH fixture did not become ready" >&2
+      exit 1
+    fi
     sleep 0.1
   done
 }
 
 run_test() {
   filter=$1
-  HOSTLIGHT_SSH_HOST=127.0.0.1 \
-  HOSTLIGHT_SSH_PORT=$port \
-  HOSTLIGHT_SSH_BLACKHOLE_PORT=$blackhole_port \
-  HOSTLIGHT_SSH_PASSWORD_PATH="$fixture/password" \
-  HOSTLIGHT_SSH_KEY_PATH="$fixture/id_ed25519" \
-  HOSTLIGHT_SSH_PROTECTED_KEY_PATH="$fixture/id_ed25519_protected" \
-  HOSTLIGHT_SSH_PASSPHRASE_PATH="$fixture/passphrase" \
-  HOSTLIGHT_INTEGRATION_STATE_DIR="$fixture/state" \
+  CAPSULE_SSH_HOST=127.0.0.1 \
+  CAPSULE_SSH_PORT=$port \
+  CAPSULE_SSH_BLACKHOLE_PORT=$blackhole_port \
+  CAPSULE_SSH_PASSWORD_PATH="$fixture/password" \
+  CAPSULE_SSH_KEY_PATH="$fixture/id_ed25519" \
+  CAPSULE_SSH_PROTECTED_KEY_PATH="$fixture/id_ed25519_protected" \
+  CAPSULE_SSH_PASSPHRASE_PATH="$fixture/passphrase" \
+  CAPSULE_INTEGRATION_STATE_DIR="$fixture/state" \
     swift test --filter "$filter"
 }
 

@@ -21,27 +21,27 @@ enum AtomicFileWriter {
             )
             try synchronizeFile(at: temporary)
             guard rename(temporary.path, destination.path) == 0 else {
-                throw HostlightError.storageWriteFailed
+                throw CapsuleError.storageWriteFailed
             }
             try synchronizeDirectory(at: directory)
-        } catch let error as HostlightError {
+        } catch let error as CapsuleError {
             throw error
         } catch {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
     }
 
     private static func synchronizeFile(at url: URL) throws {
         let descriptor = open(url.path, O_RDONLY)
-        guard descriptor >= 0 else { throw HostlightError.storageWriteFailed }
+        guard descriptor >= 0 else { throw CapsuleError.storageWriteFailed }
         defer { close(descriptor) }
-        guard fsync(descriptor) == 0 else { throw HostlightError.storageWriteFailed }
+        guard fsync(descriptor) == 0 else { throw CapsuleError.storageWriteFailed }
     }
 
     private static func synchronizeDirectory(at url: URL) throws {
         let descriptor = open(url.path, O_RDONLY)
-        guard descriptor >= 0 else { throw HostlightError.storageWriteFailed }
+        guard descriptor >= 0 else { throw CapsuleError.storageWriteFailed }
         defer { close(descriptor) }
-        guard fsync(descriptor) == 0 else { throw HostlightError.storageWriteFailed }
+        guard fsync(descriptor) == 0 else { throw CapsuleError.storageWriteFailed }
     }
 }

@@ -14,7 +14,7 @@
 ### 3. Contracts
 
 - The caller must receive `operationTimedOut` or `operationCancelled` promptly.
-- Hostlight owns the TCP `Channel` and closes it on timeout/cancellation.
+- Capsule owns the TCP `Channel` and closes it on timeout/cancellation.
 - A lock-protected race coordinator resumes the caller exactly once; it must not wait for an uncooperative third-party handshake future to unwind.
 - Late worker completion is ignored and cannot replace the winning error.
 

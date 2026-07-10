@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import HostlightCore
+@testable import CapsuleCore
 
 final class LinuxProbeTests: XCTestCase {
     func testParsesCompleteProbeOutput() throws {
@@ -49,7 +49,7 @@ final class LinuxProbeTests: XCTestCase {
                 latencyMilliseconds: 1
             )
         ) { error in
-            XCTAssertEqual(error as? HostlightError, .probeParseFailed)
+            XCTAssertEqual(error as? CapsuleError, .probeParseFailed)
         }
     }
 

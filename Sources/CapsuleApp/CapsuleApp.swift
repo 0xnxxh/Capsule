@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct HostlightApp: App {
+struct CapsuleApp: App {
     @StateObject private var model = AppModel()
 
     var body: some Scene {

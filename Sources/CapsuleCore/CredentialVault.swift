@@ -88,13 +88,13 @@ public actor EncryptedCredentialVault {
 
     public func create(masterPassword: Data, parameters: VaultKDFParameters? = nil) throws {
         guard !FileManager.default.fileExists(atPath: fileURL.path) else {
-            throw HostlightError.vaultAlreadyExists
+            throw CapsuleError.vaultAlreadyExists
         }
-        guard !masterPassword.isEmpty else { throw HostlightError.vaultAuthenticationFailed }
+        guard !masterPassword.isEmpty else { throw CapsuleError.vaultAuthenticationFailed }
         let kdf = parameters ?? Self.moderateParameters(sodium: sodium)
         let newPayload = VaultPayload(formatVersion: Self.formatVersion, entries: [])
         let result = try encrypt(payload: newPayload, masterPassword: masterPassword, parameters: kdf)
-        try AtomicFileWriter.write(try JSONEncoder.hostlight.encode(result.envelope), to: fileURL)
+        try AtomicFileWriter.write(try JSONEncoder.capsule.encode(result.envelope), to: fileURL)
         encryptionKey = result.key
         payload = newPayload
         envelope = result.envelope
@@ -102,7 +102,7 @@ public actor EncryptedCredentialVault {
 
     public func unlock(masterPassword: Data) throws {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
-            throw HostlightError.vaultMissing
+            throw CapsuleError.vaultMissing
         }
         let loaded = try loadEnvelope()
         let key = try deriveKey(
@@ -117,18 +117,18 @@ public actor EncryptedCredentialVault {
             additionalData: additionalData
         ) else {
             zeroize(key)
-            throw HostlightError.vaultAuthenticationFailed
+            throw CapsuleError.vaultAuthenticationFailed
         }
         let decoded: VaultPayload
         do {
-            decoded = try JSONDecoder.hostlight.decode(VaultPayload.self, from: Data(plaintext))
+            decoded = try JSONDecoder.capsule.decode(VaultPayload.self, from: Data(plaintext))
         } catch {
             zeroize(key)
-            throw HostlightError.vaultDamaged
+            throw CapsuleError.vaultDamaged
         }
         guard decoded.formatVersion == Self.formatVersion else {
             zeroize(key)
-            throw HostlightError.vaultDamaged
+            throw CapsuleError.vaultDamaged
         }
         encryptionKey = key
         payload = decoded
@@ -144,7 +144,7 @@ public actor EncryptedCredentialVault {
     }
 
     public func listEntries() throws -> [VaultCredentialEntry] {
-        guard let payload else { throw HostlightError.vaultLocked }
+        guard let payload else { throw CapsuleError.vaultLocked }
         return payload.entries.map { entry in
             VaultCredentialEntry(
                 id: entry.id,
@@ -161,16 +161,16 @@ public actor EncryptedCredentialVault {
     }
 
     public func credentialEntry(id: UUID) throws -> VaultCredentialEntry {
-        guard let payload else { throw HostlightError.vaultLocked }
+        guard let payload else { throw CapsuleError.vaultLocked }
         guard let entry = payload.entries.first(where: { $0.id == id }) else {
-            throw HostlightError.credentialMissing
+            throw CapsuleError.credentialMissing
         }
         return entry
     }
 
     @discardableResult
     public func addCredential(displayName: String, secret: CredentialSecret) throws -> VaultCredentialEntry {
-        guard var payload else { throw HostlightError.vaultLocked }
+        guard var payload else { throw CapsuleError.vaultLocked }
         let entry = VaultCredentialEntry(displayName: displayName, secret: secret)
         payload.entries.append(entry)
         try save(payload)
@@ -178,9 +178,9 @@ public actor EncryptedCredentialVault {
     }
 
     public func updateCredential(id: UUID, displayName: String, secret: CredentialSecret) throws {
-        guard var payload else { throw HostlightError.vaultLocked }
+        guard var payload else { throw CapsuleError.vaultLocked }
         guard let index = payload.entries.firstIndex(where: { $0.id == id }) else {
-            throw HostlightError.credentialMissing
+            throw CapsuleError.credentialMissing
         }
         payload.entries[index].displayName = displayName
         payload.entries[index].secret = secret
@@ -189,9 +189,9 @@ public actor EncryptedCredentialVault {
     }
 
     public func deleteCredential(id: UUID) throws {
-        guard var payload else { throw HostlightError.vaultLocked }
+        guard var payload else { throw CapsuleError.vaultLocked }
         guard let index = payload.entries.firstIndex(where: { $0.id == id }) else {
-            throw HostlightError.credentialMissing
+            throw CapsuleError.credentialMissing
         }
         var removed = payload.entries.remove(at: index)
         zeroize(&removed)
@@ -199,7 +199,7 @@ public actor EncryptedCredentialVault {
     }
 
     public func restoreCredential(_ entry: VaultCredentialEntry) throws {
-        guard var payload else { throw HostlightError.vaultLocked }
+        guard var payload else { throw CapsuleError.vaultLocked }
         if let index = payload.entries.firstIndex(where: { $0.id == entry.id }) {
             payload.entries[index] = entry
         } else {
@@ -209,14 +209,14 @@ public actor EncryptedCredentialVault {
     }
 
     public func changeMasterPassword(to newPassword: Data) throws {
-        guard let payload, let currentEnvelope = envelope else { throw HostlightError.vaultLocked }
-        guard !newPassword.isEmpty else { throw HostlightError.vaultAuthenticationFailed }
+        guard let payload, let currentEnvelope = envelope else { throw CapsuleError.vaultLocked }
+        guard !newPassword.isEmpty else { throw CapsuleError.vaultAuthenticationFailed }
         let result = try encrypt(
             payload: payload,
             masterPassword: newPassword,
             parameters: currentEnvelope.kdf
         )
-        try AtomicFileWriter.write(try JSONEncoder.hostlight.encode(result.envelope), to: fileURL)
+        try AtomicFileWriter.write(try JSONEncoder.capsule.encode(result.envelope), to: fileURL)
         if var oldKey = encryptionKey { zeroize(&oldKey) }
         encryptionKey = result.key
         envelope = result.envelope
@@ -224,7 +224,7 @@ public actor EncryptedCredentialVault {
 
     private func save(_ newPayload: VaultPayload) throws {
         guard let key = encryptionKey, let oldEnvelope = envelope else {
-            throw HostlightError.vaultLocked
+            throw CapsuleError.vaultLocked
         }
         let replacement = VaultEnvelope(
             formatVersion: Self.formatVersion,
@@ -234,19 +234,19 @@ public actor EncryptedCredentialVault {
             ciphertext: Data(),
             checksum: Data()
         )
-        let plaintext = try JSONEncoder.hostlight.encode(newPayload)
+        let plaintext = try JSONEncoder.capsule.encode(newPayload)
         let additionalData = authenticatedMetadata(for: replacement)
         guard let ciphertext: [UInt8] = sodium.aead.xchacha20poly1305ietf.encrypt(
             message: [UInt8](plaintext),
             secretKey: key,
             additionalData: additionalData
         ) else {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
         var completed = replacement
         completed.ciphertext = Data(ciphertext)
         completed.checksum = checksum(for: completed)
-        try AtomicFileWriter.write(try JSONEncoder.hostlight.encode(completed), to: fileURL)
+        try AtomicFileWriter.write(try JSONEncoder.capsule.encode(completed), to: fileURL)
         payload = newPayload
         envelope = completed
     }
@@ -270,14 +270,14 @@ public actor EncryptedCredentialVault {
             ciphertext: Data(),
             checksum: Data()
         )
-        let plaintext = try JSONEncoder.hostlight.encode(payload)
+        let plaintext = try JSONEncoder.capsule.encode(payload)
         guard let ciphertext: [UInt8] = sodium.aead.xchacha20poly1305ietf.encrypt(
             message: [UInt8](plaintext),
             secretKey: key,
             additionalData: authenticatedMetadata(for: newEnvelope)
         ) else {
             zeroize(key)
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
         newEnvelope.ciphertext = Data(ciphertext)
         newEnvelope.checksum = checksum(for: newEnvelope)
@@ -287,16 +287,16 @@ public actor EncryptedCredentialVault {
     private func loadEnvelope() throws -> VaultEnvelope {
         let loaded: VaultEnvelope
         do {
-            loaded = try JSONDecoder.hostlight.decode(VaultEnvelope.self, from: Data(contentsOf: fileURL))
+            loaded = try JSONDecoder.capsule.decode(VaultEnvelope.self, from: Data(contentsOf: fileURL))
         } catch {
-            throw HostlightError.vaultDamaged
+            throw CapsuleError.vaultDamaged
         }
         guard loaded.formatVersion == Self.formatVersion,
               loaded.algorithm == Self.algorithm,
               loaded.salt.count == sodium.pwHash.SaltBytes,
               loaded.checksum == checksum(for: loaded)
         else {
-            throw HostlightError.vaultDamaged
+            throw CapsuleError.vaultDamaged
         }
         return loaded
     }
@@ -314,13 +314,13 @@ public actor EncryptedCredentialVault {
             memLimit: parameters.memoryLimit,
             alg: .Argon2ID13
         ) else {
-            throw HostlightError.vaultAuthenticationFailed
+            throw CapsuleError.vaultAuthenticationFailed
         }
         return key
     }
 
     private func authenticatedMetadata(for envelope: VaultEnvelope) -> [UInt8] {
-        var data = Data("hostlight-vault".utf8)
+        var data = Data("capsule-vault".utf8)
         data.appendInteger(envelope.formatVersion)
         data.append(Data(envelope.algorithm.utf8))
         data.appendInteger(envelope.kdf.operationsLimit)
@@ -337,7 +337,7 @@ public actor EncryptedCredentialVault {
 
     private func randomBytes(count: Int) throws -> [UInt8] {
         guard let bytes = sodium.randomBytes.buf(length: count) else {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
         return bytes
     }

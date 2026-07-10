@@ -1,169 +1,146 @@
-# 安全与隐私策略
+# Capsule 安全与隐私策略
 
-状态：MVP-0 Implemented
+状态：SSH visibility foundation Implemented；Remote Operations、Remote Docker/Compose、Local Runtime policy Planned
 最后更新：2026-07-10
 
 ## 核心原则
 
-- SSH 是默认信任边界。
-- 不安装远端 agent。
-- 不默认开启 Docker TCP API。
-- 凭据只存在 Hostlight 本地 Encrypted Credential Vault；禁止使用 Apple Keychain 保存 Hostlight secret。
-- 不上传服务器地址、用户名、命令输出、远端路径，除非用户显式开启相关同步或分享。
-- 远程动作必须可预期、可取消、可审计。
-- 失败必须显式暴露，禁止 silent fallback 和 mock success。
+- 默认本地处理，不上传 Host、IP、username、路径、命令输出、probe output 或 credential material。
+- 失败显式暴露，禁止 silent fallback、mock success 和无证据 optimistic state。
+- Secret 的 owner 必须统一 redaction，不能依赖每个 view 自行清理。
+- Remote Command、Interactive SSH Terminal、Remote Docker/Compose 与 Local Runtime 是不同 execution/trust boundary，不能混用权限或错误模型。
+- Destructive action 必须在执行前展示对象、命令或影响范围。
+- Apple `container` 安装/更新必须验证来源、显示版本与影响并由用户确认，禁止静默自动更新。
+
+## Capsule 身份与旧数据
+
+- Capsule 只读取 `CAPSULE_*`、`Application Support/Capsule` 和 `capsule-vault`。
+- 不探测身份切换前的路径、变量或 Vault，不提供兼容 fallback。
+- Capsule 不删除旧数据；旧数据导入若未来需要，必须是用户显式触发、可预览、可回滚的独立流程。
 
 ## Encrypted Credential Vault
 
-Password、private key 和用户明确选择保存的 private-key passphrase 只能保存在 Hostlight Encrypted Credential Vault。Host metadata 只能保存 Credential Reference，不保存 secret 本体。
+当前 SSH password、private key 和可选保存的 passphrase 只能进入 Capsule Encrypted Credential Vault。
 
 强制要求：
 
-- 用户创建独立 master password 解锁 Vault。
-- Master password、等价解锁 token 和可直接复用的派生密钥不得持久化。
-- App 重启后 Vault 必须处于 locked 状态；不得依赖系统自动解锁。
-- 使用成熟、受维护的密码学库，禁止自研密码学原语。
-- 使用 memory-hard password KDF、每个 Vault 独立随机 salt、authenticated encryption、随机 nonce 和版本化参数。
-- Vault 文件必须使用最小文件权限、原子写入并能检测认证失败或数据损坏。
-- 错误 master password、Vault locked、Vault damaged 和 missing credential 必须分别暴露，禁止 silent fallback。
-- Passphrase 仅在用户明确选择保存时写入 Vault；否则只保留在当前解锁会话内。
-- 解密后的 secret 只在执行认证所需的最短生命周期内存在；Lock Now、退出登录态或 app 终止时必须释放相关内存引用，禁止跨无关操作缓存。
-- UI、debug logs、Audit Record、crash report 和测试 fixture 不得记录 secret。
-- 默认不同步、不上传、不明文导出 Vault；备份和导出必须保持加密并另行定义恢复流程。
-- Change Master Password 必须安全重加密 Vault；失败不能破坏原 Vault。
-- 删除 Host、删除 Credential Reference 和删除共享 Vault entry 的语义必须在实现前明确并测试。
-- Master password 无恢复后门，创建时必须向用户明确丢失密码会导致凭据不可恢复。
+- 独立 master password；不得持久化 master password、等价 token 或可复用 derived key。
+- App 重启后 locked；不使用 Apple Keychain 自动解锁。
+- Argon2id、每 Vault random salt、authenticated encryption、random nonce 和 versioned parameters。
+- Owner-only file permission、atomic write、authentication/corruption detection。
+- wrong password、locked、damaged、missing credential 分别失败。
+- secret 只在 authentication 所需最短生命周期存在；Lock Now 后旧引用不可继续认证。
+- UI、debug log、Audit、crash report、fixture 和默认 export 不含 secret。
+- Change Master Password 失败必须保持原 Vault 可解锁。
 
-## SSH Authentication
+## SSH Authentication 与 Known Host
 
-MVP-0 必须支持并真实验证：
-
-- Password authentication。
-- 未加密 private key authentication。
-- Passphrase-protected private key authentication。
-
-规则：
-
-- 三种路径都必须经过相同的 Known Host Verification、timeout、cancellation、redaction 和 Audit 规则。
-- Private key 与 passphrase 只能在需要认证时从解锁的 Vault 读取，不复制到 Host metadata 或临时明文文件。
-- `ssh-agent` 不是 MVP-0 必需能力，不能作为缺失认证路径的 fallback。
-
-## Known Host Verification
-
-必须支持：
-
-- 首次连接显示 host key fingerprint。
-- 用户接受后记录 Audit Record。
-- 用户拒绝后中止连接并记录 Audit Record。
-- Host key changed 时显示强警告，中止默认连接。
-- 不能静默接受未知或变化的 host key。
+- 必须真实支持 password、OpenSSH Ed25519 key、protected OpenSSH Ed25519 key。
+- 三条路径共享 trust、timeout、cancellation、redaction 和 Audit 合同。
+- Private key/passphrase 不写临时明文文件。
+- 首次 key 显示 fingerprint；reject 中止；changed key 默认阻断。
+- `ssh-agent` 不能作为必需路径缺失时的 fallback。
 
 ## Remote Probe
 
-Remote Probe 是只读采集命令，但仍然会在远端执行，必须受控。
+- 只运行编译时 allowlisted read-only command。
+- 每次执行有 timeout、output bound、parser、captured fields 和 retention rule。
+- 不采集 home、environment、process arguments 等未声明敏感内容。
+- parse failure 显示 unknown；raw output 不持久化或上传。
+- start/success/failure 写 Audit。
 
-要求：
+## 未来 Remote Command 与 Command Snippet
 
-- 只允许 allowlisted commands。
-- 每个命令有 timeout、parser、captured fields、redaction、raw-output retention rule。
-- 不采集未声明字段。
-- 不上传 probe 原始输出。
-- 解析失败显示 unknown 和原因。
-- Probe start、success、failure 都写入 Audit Record。
+状态：`Planned`
 
-禁止：
+一次性 Remote Command 与 Command Snippet 在实现前必须定义：
 
-- 使用会改变远端状态的 probe。
-- 为了兼容性静默执行未知命令。
-- 采集用户主目录、环境变量、进程参数等高敏内容，除非对应规格明确允许并解释风险。
+- Host、渲染后 command、operation summary、risk 和 environment restriction。
+- preview 与实际发送内容同源。
+- timeout、cancellation、concurrency。
+- stdout/stderr/exit status、output bound 和 retention。
+- redaction 与 Audit fields。
+- high-risk confirmation 和 environment restriction。
 
-## Remote Action
+禁止把自由文本命令当成 typed Docker action 绕过资源影响预览；禁止默认批量 Host mutation。
 
-Remote Action 指 Hostlight 通过 SSH/SFTP 发起的、会改变远端状态或获取用户选择远端数据的操作。
+## 未来 Interactive SSH Terminal
 
-所有 Remote Action 必须具备：
+状态：`Planned`
 
-- 操作摘要。
-- 目标 Host。
-- 目标路径、容器或命令。
-- Timeout。
-- Cancellation 行为。
-- 成功和失败状态。
-- Audit Record 字段。
-- Redaction 规则。
+- PTY session 必须绑定可见 Host identity，关闭窗口必须终止或明确保留 session。
+- paste 多行或包含控制字符时提供安全提示；不得自动执行剪贴板内容。
+- terminal stream 设置 backpressure/内存边界，不默认写入 Audit 或 Command History 原文。
+- trust、credential、disconnect、remote exit 和 local cancel 分别报告。
+- 不在 terminal transcript 中做不可靠的 secret 猜测后宣称已安全记录；默认不持久化 transcript。
 
-高风险动作必须具备：
+## 未来 Remote Docker 与 Compose
 
-- 命令预览或操作预览。
-- 二次确认。
-- Environment 限制。
-- 禁止默认批量执行。
+状态：`Planned`
 
-## Docker 权限
+- 通过已验证的 Host SSH transport 执行，不默认暴露或连接 Docker TCP API。
+- capability detection 分开报告 binary missing、daemon unavailable、permission denied、Engine/Compose version unsupported。
+- UI 只能触发 adapter 生成的 typed Docker/Compose action，不能自行拼接 shell string。
+- 每次 action 必须携带 Host ID 和 resource identity，避免跨 Host 误操作。
+- Container exec 若进入交互模式，按独立 PTY/session 合同处理，不能伪装成有限 Remote Command。
+- Compose `down`、remove volumes、recreate、prune 和 force remove 必须展示 project、services、containers、networks、volumes 与数据丢失风险。
+- 禁止自动安装 Docker/Compose、修改 socket permission、加入 `docker` group 或使用 `sudo` fallback。
 
-Docker socket 权限通常等价高权限，Hostlight 必须显式说明风险。
+## 未来 Local Runtime CommandRunner
 
-规则：
+状态：`Planned`
 
-- 不自动修改远端用户权限。
-- 不自动把用户加入 docker group。
-- Destructive Docker Action 不进入 MVP。
-- 非破坏性动作也必须写 Audit Record。
-- 执行动作前显示容器名和命令预览。
+- 使用固定 executable + argv，不通过 `/bin/sh -c` 拼接用户输入。
+- 明确可传递的 environment allowlist；默认不继承无关 secret-bearing variables。
+- stdout/stderr 有大小上限或 streaming backpressure。
+- timeout/cancellation 必须终止子进程并报告真实 termination status。
+- preview 与 execution 来自同一个 typed command model。
+- command history 默认保存 redacted argv，不保存 registry password、token 或 secret-looking env value。
+- unavailable capability 在执行前阻止，不以 command-not-found 作为正常 capability detection。
 
-## SFTP 安全
+## Apple container 安装与版本更新
 
-规则：
+状态：`Planned`
 
-- 文件覆盖必须确认。
-- 冲突策略必须由用户选择：skip、overwrite、rename、overwrite if newer。
-- 本地文件访问遵守 macOS 授权。
-- 远端 symlink、权限和磁盘空间错误必须明确显示。
-- Transfer Job cancellation 不得留下假成功状态。
+- 更新信息、下载和安装机制只能来自实现时重新核对的 Apple 官方来源；第三方镜像或非官方脚本不能作为 silent fallback。
+- 更新前展示 current/target version、来源、权限、service interruption、running containers 和可能不可逆的格式/兼容影响。
+- 禁止后台静默安装、更新或降级；用户必须对具体版本计划明确确认。
+- 下载产物的真实性/完整性校验按官方分发机制执行；无法验证时必须阻止执行并说明原因。
+- 若需要 privilege escalation，必须单独设计最小权限流程，不持久化管理员密码，不把密码传入 argv/history/logs。
+- installer/command exit success 不是最终成功条件；必须重新验证 binary version、service status 和关键 CLI smoke path。
+- partial update、service restart failure 和 resource unavailable 必须保留真实错误及恢复建议；无官方可靠机制时不承诺自动 rollback。
 
-## Audit Record
+## Destructive Impact
 
-MVP-0 必须记录：
+delete、prune、kill、Compose down、system stop 和 runtime update 等操作至少展示：
 
-- Connection attempt。
-- Authentication failure。
-- Known Host Verification accept/reject/change。
-- Remote Probe start/success/failure。
-- Last-Known View access。
-- Credential Reference lifecycle。
-- Credential Vault create/unlock/lock/change-master-password 和 credential entry lifecycle；Audit Record 只能记录结果与非秘密标识。
+- object type、name、id、current state。
+- affected count 和 dependencies。
+- in-use/running 状态。
+- reclaimable space（CLI 可可靠提供时）。
+- force flag、不可逆性和恢复方式。
+- 对 update 额外展示 current/target version、service interruption 和 running resource 影响。
 
-后续功能继续记录：
+确认后实际对象集合变化时必须重新提示或失败，不能使用过期 impact 静默执行。
 
-- Docker Action。
-- Transfer Job。
-- Command Run。
-- Terminal handoff。
-- Import SSH Config。
+## Registry 与文件边界
 
-Audit Record 必须可被用户查看，并定义 retention、redaction、export 和 deletion 行为。
+状态：`Planned`
 
-## 隐私测量
+- Registry secret 不进入 argv preview、history、logs、diagnostics 或 analytics。
+- 是否使用 Keychain 保存未来 registry credential 必须独立决策，不改变 SSH Vault 的现有“不使用 Keychain”合同。
+- Host mount 与 copy file 必须验证本地路径、授权、symlink 和目标覆盖。
+- SFTP overwrite 必须让用户选择 skip、overwrite、rename 或明确的 newer policy。
 
-产品指标不能默认突破本地优先承诺。
+## Audit 与 Command History
 
-任何遥测或同步都必须先定义：
+- Audit 面向安全和用户操作追溯；Command History 面向本地 CLI 调试，两者不能默认记录同一敏感 payload。
+- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe 和 Last-Known。
+- 未来记录 Remote Command、Remote Docker/Compose、local runtime mutation、runtime update、diagnostics export、registry action 和 file action，但只保存非秘密标识、结果和 redacted summary。
+- retention、export 和 deletion 在对外发布前必须可配置或明确文档化。
 
-- 是否 opt-in。
-- event name。
-- 禁止字段。
-- retention。
-- export/delete 行为。
-- user identity strategy。
-- 关闭后是否停止采集和上传。
+## 隐私与遥测
 
-默认禁止上传：
+任何遥测必须先定义 opt-in、event schema、forbidden fields、retention、identity、export/delete 和关闭行为。
 
-- Hostname。
-- IP address。
-- Username。
-- Command output。
-- Remote path。
-- Local path。
-- Credential material。
-- Raw probe output。
+默认禁止上传：hostname、IP、username、local/remote path、command/output、inspect JSON、environment、registry credential、SSH credential、raw probe 或 diagnostics bundle。

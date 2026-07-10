@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import HostlightCore
+@testable import CapsuleCore
 
 final class MetadataStoreTests: XCTestCase {
     func testHostRoundTripAndDeleteCascade() async throws {
@@ -16,7 +16,7 @@ final class MetadataStoreTests: XCTestCase {
             name: "Local test",
             hostname: "127.0.0.1",
             port: 2222,
-            username: "hostlight",
+            username: "capsule",
             credentialReferenceID: reference.id
         )
         try await store.addHost(host)
@@ -73,7 +73,7 @@ final class MetadataStoreTests: XCTestCase {
             try await store.addHost(duplicate)
             XCTFail("Expected duplicate validation failure")
         } catch {
-            XCTAssertEqual(error as? HostlightError, .duplicateHost)
+            XCTAssertEqual(error as? CapsuleError, .duplicateHost)
         }
     }
 
@@ -95,7 +95,7 @@ final class MetadataStoreTests: XCTestCase {
             try await store.updateSettings(AppSettings(probeTimeoutSeconds: 45))
             XCTFail("Expected storage write failure")
         } catch {
-            XCTAssertEqual(error as? HostlightError, .storageWriteFailed)
+            XCTAssertEqual(error as? CapsuleError, .storageWriteFailed)
         }
 
         let document = await store.currentDocument()

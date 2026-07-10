@@ -1,4 +1,4 @@
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 struct WorkspaceView: View {
@@ -40,7 +40,7 @@ struct WorkspaceView: View {
             PassphraseSheet(model: model)
         }
         .alert(
-            "Hostlight",
+            "Capsule",
             isPresented: Binding(
                 get: { model.alertMessage != nil },
                 set: { if !$0 { model.alertMessage = nil } }
@@ -123,7 +123,7 @@ private struct SidebarView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label("Hostlight", systemImage: "server.rack")
+            Label("Capsule", systemImage: "server.rack")
                 .font(.headline)
             Text("SAFE HOST VISIBILITY")
                 .font(.caption2.weight(.semibold))
@@ -201,7 +201,7 @@ private struct HostListView: View {
     @Binding var editorDraft: HostDraft?
     @State private var search = ""
 
-    private var filteredHosts: [HostlightCore.Host] {
+    private var filteredHosts: [CapsuleCore.Host] {
         guard !search.isEmpty else { return model.visibleHosts }
         return model.visibleHosts.filter { host in
             [host.name, host.hostname, host.username, host.group, host.tags.joined(separator: " ")]
@@ -264,7 +264,7 @@ private struct HostListView: View {
 }
 
 private struct HostRow: View {
-    let host: HostlightCore.Host
+    let host: CapsuleCore.Host
     let snapshot: HostSnapshot?
     let health: HostHealth
     let isSelected: Bool

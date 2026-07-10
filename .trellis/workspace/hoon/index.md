@@ -29,8 +29,8 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
-| 2 | 2026-07-10 | Hostlight MVP-0 release gate correction | `2210b56` | `main` |
-| 1 | 2026-07-10 | Hostlight MVP-0 Safe Host Visibility | `061797b` | `main` |
+| 2 | 2026-07-10 | Capsule MVP-0 release gate correction | `2210b56` | `main` |
+| 1 | 2026-07-10 | Capsule MVP-0 Safe Host Visibility | `061797b` | `main` |
 <!-- @@@/auto:session-history -->
 
 ---

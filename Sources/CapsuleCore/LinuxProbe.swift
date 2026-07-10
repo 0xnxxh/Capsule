@@ -16,10 +16,10 @@ public enum LinuxProbeParser {
         latencyMilliseconds: Double
     ) throws -> HostSnapshot {
         guard data.count <= LinuxProbeDefinition.maximumOutputBytes else {
-            throw HostlightError.probeOutputTooLarge
+            throw CapsuleError.probeOutputTooLarge
         }
         guard let output = String(data: data, encoding: .utf8) else {
-            throw HostlightError.probeParseFailed
+            throw CapsuleError.probeParseFailed
         }
 
         var values: [String: String] = [:]
@@ -36,7 +36,7 @@ public enum LinuxProbeParser {
         let uptime = nonnegativeNumber(for: "uptime_seconds", values: values, errors: &errors)
 
         guard cpu != nil || memory != nil || disk != nil || uptime != nil else {
-            throw HostlightError.probeParseFailed
+            throw CapsuleError.probeParseFailed
         }
 
         return HostSnapshot(

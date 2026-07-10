@@ -14,15 +14,15 @@ public actor MetadataStore {
         if FileManager.default.fileExists(atPath: fileURL.path) {
             do {
                 let data = try Data(contentsOf: fileURL)
-                let decoded = try JSONDecoder.hostlight.decode(MetadataDocument.self, from: data)
+                let decoded = try JSONDecoder.capsule.decode(MetadataDocument.self, from: data)
                 guard decoded.formatVersion == 1 else {
-                    throw HostlightError.unsupportedMetadataVersion(decoded.formatVersion)
+                    throw CapsuleError.unsupportedMetadataVersion(decoded.formatVersion)
                 }
                 document = decoded
-            } catch let error as HostlightError {
+            } catch let error as CapsuleError {
                 throw error
             } catch {
-                throw HostlightError.storageReadFailed
+                throw CapsuleError.storageReadFailed
             }
         } else {
             document = MetadataDocument()
@@ -41,7 +41,7 @@ public actor MetadataStore {
 
     public func deleteCredentialReference(id: UUID) throws {
         guard !document.hosts.contains(where: { $0.credentialReferenceID == id }) else {
-            throw HostlightError.missingCredentialReference
+            throw CapsuleError.missingCredentialReference
         }
         try update { candidate in
             candidate.credentialReferences.removeAll { $0.id == id }
@@ -101,7 +101,7 @@ public actor MetadataStore {
             credentialReferences: references
         )
         guard document.hosts.contains(where: { $0.id == host.id }) else {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
         try update { candidate in
             guard let index = candidate.hosts.firstIndex(where: { $0.id == host.id }) else { return }
@@ -133,7 +133,7 @@ public actor MetadataStore {
            document.hosts.contains(where: {
                $0.id != id && $0.credentialReferenceID == credentialReferenceID
            }) {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
         try update { candidate in
             candidate.hosts.removeAll { $0.id == id }
@@ -200,7 +200,7 @@ public actor MetadataStore {
     private func update(_ mutation: (inout MetadataDocument) -> Void) throws {
         var candidate = document
         mutation(&candidate)
-        let data = try JSONEncoder.hostlight.encode(candidate)
+        let data = try JSONEncoder.capsule.encode(candidate)
         try AtomicFileWriter.write(data, to: fileURL)
         document = candidate
     }
@@ -215,7 +215,7 @@ public actor MetadataStore {
 }
 
 extension JSONEncoder {
-    static var hostlight: JSONEncoder {
+    static var capsule: JSONEncoder {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return encoder
@@ -223,7 +223,7 @@ extension JSONEncoder {
 }
 
 extension JSONDecoder {
-    static var hostlight: JSONDecoder {
+    static var capsule: JSONDecoder {
         JSONDecoder()
     }
 }

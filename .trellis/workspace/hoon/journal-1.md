@@ -7,15 +7,15 @@
 
 
 
-## Session 1: Hostlight MVP-0 Safe Host Visibility
+## Session 1: Capsule MVP-0 Safe Host Visibility
 
 **Date**: 2026-07-10
-**Task**: Hostlight MVP-0 Safe Host Visibility
+**Task**: Capsule MVP-0 Safe Host Visibility
 **Branch**: `main`
 
 ### Summary
 
-Delivered and verified the pure-SwiftUI Hostlight MVP-0 with encrypted local Vault, three real SSH authentication paths, Known Host verification, read-only probe, Last-Known View, Audit, Settings, repeatable build/test/package/launch, UI QA, and security evidence.
+Delivered and verified the pure-SwiftUI Capsule MVP-0 with encrypted local Vault, three real SSH authentication paths, Known Host verification, read-only probe, Last-Known View, Audit, Settings, repeatable build/test/package/launch, UI QA, and security evidence.
 
 ### Main Changes
 
@@ -40,10 +40,10 @@ Delivered and verified the pure-SwiftUI Hostlight MVP-0 with encrypted local Vau
 - None - task complete
 
 
-## Session 2: Hostlight MVP-0 release gate correction
+## Session 2: Capsule MVP-0 release gate correction
 
 **Date**: 2026-07-10
-**Task**: Hostlight MVP-0 release gate correction
+**Task**: Capsule MVP-0 release gate correction
 **Branch**: `main`
 
 ### Summary

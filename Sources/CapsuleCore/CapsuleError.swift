@@ -1,6 +1,6 @@
 import Foundation
 
-public enum HostlightError: Error, Equatable, LocalizedError, Sendable {
+public enum CapsuleError: Error, Equatable, LocalizedError, Sendable {
     case invalidHostName
     case invalidHostname
     case invalidPort
@@ -34,9 +34,9 @@ public enum HostlightError: Error, Equatable, LocalizedError, Sendable {
         case .invalidUsername: "SSH username is required."
         case .duplicateHost: "A Host with the same address, port, and username already exists."
         case .missingCredentialReference: "The selected credential no longer exists."
-        case .unsupportedMetadataVersion: "The local data format is newer than this Hostlight build."
-        case .storageReadFailed: "Hostlight could not read its local data."
-        case .storageWriteFailed: "Hostlight could not safely save its local data."
+        case .unsupportedMetadataVersion: "The local data format is newer than this Capsule build."
+        case .storageReadFailed: "Capsule could not read its local data."
+        case .storageWriteFailed: "Capsule could not safely save its local data."
         case .vaultMissing: "The encrypted credential Vault has not been created."
         case .vaultAlreadyExists: "The encrypted credential Vault already exists."
         case .vaultLocked: "Unlock the encrypted credential Vault before connecting."

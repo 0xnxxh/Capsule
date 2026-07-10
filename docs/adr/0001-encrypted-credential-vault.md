@@ -5,11 +5,11 @@
 
 ## 背景
 
-Hostlight MVP-0 必须支持 password、private key 和 passphrase-protected private key SSH authentication。产品明确禁止使用 Apple Keychain，同时要求 secret 不进入 Host metadata、日志、Audit Record 或默认同步路径。
+Capsule MVP-0 必须支持 password、private key 和 passphrase-protected private key SSH authentication。产品明确禁止使用 Apple Keychain，同时要求 secret 不进入 Host metadata、日志、Audit Record 或默认同步路径。
 
 ## 决策
 
-- Hostlight 使用应用自有的本地 Encrypted Credential Vault。
+- Capsule 使用应用自有的本地 Encrypted Credential Vault。
 - 用户通过独立 master password 解锁 Vault。
 - Master password、等价解锁 token 和可直接复用的派生密钥不持久化；app 重启后必须重新解锁。
 - Credential Reference 只保存 Vault entry id、类型和非秘密展示信息。
@@ -26,7 +26,7 @@ Hostlight MVP-0 必须支持 password、private key 和 passphrase-protected pri
 ## 影响
 
 - 首次使用需要创建 master password，之后每次 app 启动需要解锁。
-- Hostlight 不提供 master password 恢复后门，UI 必须明确凭据不可恢复风险。
+- Capsule 不提供 master password 恢复后门，UI 必须明确凭据不可恢复风险。
 - Vault 文件权限、原子写入、损坏检测、备份、恢复和重加密都属于发布门禁。
 - `ssh-agent` 可后续评估，但不属于 MVP-0 必需认证路径。
 - Swift `Data` 和第三方密码学对象可能产生运行时复制；实现对自有可变缓冲区做 best-effort zeroization，但不宣称可证明的全进程内存擦除。
@@ -43,4 +43,4 @@ Hostlight MVP-0 必须支持 password、private key 和 passphrase-protected pri
 - 错误 master password 不能解密 Vault，且不会修改原文件。
 - Vault 重启后保持 locked，正确 master password 可恢复全部 Credential Reference。
 - Password、private key、private key + passphrase 三种 SSH authentication 均有真实集成测试证据。
-- 自动化证据见 `Tests/HostlightCoreTests/CredentialVaultTests.swift`、`scripts/test-integration.sh` 和 `docs/qa/release-evidence-mvp0.md`。
+- 自动化证据见 `Tests/CapsuleCoreTests/CredentialVaultTests.swift`、`scripts/test-integration.sh` 和 `docs/qa/release-evidence-mvp0.md`。

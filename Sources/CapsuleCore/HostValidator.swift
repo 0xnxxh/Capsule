@@ -7,19 +7,19 @@ public enum HostValidator {
         credentialReferences: [CredentialReference]
     ) throws {
         guard !host.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw HostlightError.invalidHostName
+            throw CapsuleError.invalidHostName
         }
         guard isValidHostname(host.hostname) else {
-            throw HostlightError.invalidHostname
+            throw CapsuleError.invalidHostname
         }
         guard (1...65_535).contains(host.port) else {
-            throw HostlightError.invalidPort
+            throw CapsuleError.invalidPort
         }
         guard !host.username.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw HostlightError.invalidUsername
+            throw CapsuleError.invalidUsername
         }
         guard credentialReferences.contains(where: { $0.id == host.credentialReferenceID }) else {
-            throw HostlightError.missingCredentialReference
+            throw CapsuleError.missingCredentialReference
         }
         guard !existingHosts.contains(where: { candidate in
             candidate.id != host.id
@@ -27,7 +27,7 @@ public enum HostValidator {
                 && candidate.port == host.port
                 && candidate.username == host.username
         }) else {
-            throw HostlightError.duplicateHost
+            throw CapsuleError.duplicateHost
         }
     }
 

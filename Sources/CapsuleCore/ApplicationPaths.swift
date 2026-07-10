@@ -15,15 +15,15 @@ public struct ApplicationPaths: Equatable, Sendable {
         environment: [String: String] = ProcessInfo.processInfo.environment,
         fileManager: FileManager = .default
     ) throws -> ApplicationPaths {
-        if let override = environment["HOSTLIGHT_DATA_DIR"], !override.isEmpty {
+        if let override = environment["CAPSULE_DATA_DIR"], !override.isEmpty {
             return ApplicationPaths(dataDirectory: URL(fileURLWithPath: override, isDirectory: true))
         }
         guard let applicationSupport = fileManager.urls(
             for: .applicationSupportDirectory,
             in: .userDomainMask
         ).first else {
-            throw HostlightError.storageWriteFailed
+            throw CapsuleError.storageWriteFailed
         }
-        return ApplicationPaths(dataDirectory: applicationSupport.appendingPathComponent("Hostlight"))
+        return ApplicationPaths(dataDirectory: applicationSupport.appendingPathComponent("Capsule"))
     }
 }

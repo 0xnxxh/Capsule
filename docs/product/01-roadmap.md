@@ -1,79 +1,109 @@
-# 路线图
+# Capsule 路线图
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Active
+最后更新：2026-07-10
 
-## 原则
+## 交付原则
 
-PRD 中的 P0 是产品意图，不是一个工程批次。
+- 先建立只读 truth 和能力检测，再开放 mutation。
+- 每个 Gate 可独立演示、验证和回滚。
+- 每个 mutation 必须有 command/action preview；destructive action 必须有 impact confirmation。
+- 用户 Command、Remote Docker/Compose 和 Local Apple Container 使用不同 adapter，不共享未经约束的执行接口。
+- 当前能力、已验证能力和计划能力严格分开。
 
-开发按门禁推进：每个功能进入实现前，必须先具备需求规格、设计状态、安全规则、工程决策和 QA 验收位置。没有这些证据时，不进入实现。
+## 已完成：MVP-0 Safe Host Visibility
 
-## MVP-0：Safe Host Visibility
+状态：`Verified`
 
-目标：先完成一个直接分发的 macOS 本地应用闭环，让用户能安全添加 Host、验证 SSH 信任、采集只读状态、离线查看最后快照，并审计关键事件。
+范围：SwiftUI app、Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、只读 Linux probe、Host Snapshot、Last-Known View、Audit、Settings、package/launch。
 
-包含范围：
+证据：`docs/qa/release-evidence-mvp0.md`。
 
-- 直接下载分发，不把 Mac App Store 沙盒作为发布阻塞。
-- Host CRUD：名称、地址、端口、用户名、Group、Tag、Environment、默认远端路径。
-- Encrypted Credential Vault：凭据材料由 Hostlight 自有的本地加密 Vault 保存，用户通过 master password 解锁；不使用 Apple Keychain，业务数据库只保存 Credential Reference。
-- SSH 连接：MVP-0 必须同时支持 password、无 passphrase 的 private key、带 passphrase 的 private key。SSH library spike 用于证明并落地全部三条路径，而不是从中择一。
-- Known Host Verification：首次信任确认、变更警告、拒绝路径。
-- Remote Probe：只读状态采集，Linux 优先，失败显示 unknown，不做 silent fallback。
-- Host Snapshot：保存最近一次可用状态。
-- Last-Known View：离线时可查看最近状态和采集失败原因。
-- Audit Record：记录连接、认证失败、host key 决策、probe 生命周期、Last-Known View 访问、Credential Reference 生命周期。
-- 三栏工作台基础：Sidebar、Host List、Host Detail Overview、Settings 入口、Audit Log 入口。
+Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不表示本地容器 GUI 或更新管理已经实现。
 
-排除范围：
+## Gate 0：SSH Foundation Hardening
 
-- Docker Actions。
-- SFTP Transfer Job 队列。
-- Command Snippets。
-- Embedded Terminal tabs/splits。
-- `~/.ssh/config` import，除非 file access 和解析规则已明确。
-- 同步、团队 Vault、Jump host、Port forwarding、批量命令。
+状态：`Planned`
+目标：为后续远端命令和容器操作加固连接与状态基座。
 
-MVP-0 出口标准：
+范围：20 Host 性能、background refresh、concurrency limit、stale policy、probe contract、备份恢复边界。
 
-- 用户可以添加 2 台 Host，完成 SSH 信任确认，采集只读状态。
-- 用户可以分别使用 password、private key 和 private key + passphrase 完成真实 SSH 认证。
-- 用户可以在 10 秒内从列表识别异常 Host。
-- 用户可以断网重开 app，看到 Last-Known View。
-- 所有 MVP-0 Audit Record 类型可在 Audit Log 中查看。
-- 凭据、服务器地址、用户名、命令输出、远端路径默认不上传。
+出口：并发刷新有可重复证据，Last-Known 不会被误标为实时，连接取消不会泄漏 session。
 
-## 后续门禁
+## Gate 1：Remote Command 与 Command Snippets
 
-| Gate | 功能 | 进入开发前必须具备 |
-|---|---|---|
-| Gate 1 | Host Overview hardening | Probe command contracts、刷新并发策略、错误分类、20 Host 验收。 |
-| Gate 2 | Docker Management | 命令预览、超时、权限错误、非破坏性动作集合、审计字段、redaction。 |
-| Gate 3 | Basic SFTP | 浏览、上传、下载、取消、重试、冲突处理、路径安全、审计字段。 |
-| Gate 4 | SFTP Resume | 由 library spike 证明 pause、reconnect、app restart 后可 byte-accurate resume。 |
-| Gate 5 | Command Snippets | 变量、风险等级、环境限制、确认、取消、输出保留、审计字段。 |
-| Gate 6 | Terminal Workflow | 先支持外部终端 handoff；嵌入式终端需证明渲染、paste safety、keepalive、tabs/splits。 |
-| Gate 7 | SSH Config Import | 支持 directives、unsupported warnings、sandbox 限制、duplicate merge rules。 |
-| Gate 8 | App Store Matrix | ssh-agent、known_hosts、`~/.ssh/config`、本地 shell、文件访问和用户授权矩阵。 |
+状态：`Planned`
+目标：从选定 Host 安全执行一次性命令和可复用操作片段。
 
-## P1
+范围：command executor、stdout/stderr/exit status、timeout/cancellation、output bound、snippet variables、risk、environment restriction、preview、Audit。
 
-- 批量快捷命令，多 Host 并发执行。
-- Jump host、ProxyJump、bastion。
-- Port forwarding 管理。
-- Docker compose project 识别与 compose logs/restart。
-- iCloud 同步 Host metadata；Encrypted Credential Vault 默认不同步，任何 Vault 同步能力必须另立安全与迁移 Gate。
-- 菜单栏 mini monitor。
-- 会话布局恢复。
-- SFTP 目录同步。
+出口：`apt update` 示例可在用户确认后发送到目标 Linux Host；preview 与发送内容一致；失败和取消可区分且不伪装成功。
 
-## P2
+## Gate 2：Interactive SSH Terminal
 
-- Team Vault 与共享 Host。
-- SSH certificate、FIDO2/security key 深度支持。
-- Container shell。
-- 容器文件浏览。
-- 可视化历史趋势。
-- 插件或脚本系统。
-- Kubernetes 独立产品线评估。
+状态：`Planned`
+目标：在 Capsule 内进入远端服务器进行交互式操控。
+
+范围：PTY allocation、terminal emulation、resize、paste safety、keepalive、disconnect、session cleanup、Open in Terminal handoff。
+
+出口：用户可建立、使用和明确关闭交互式 SSH session；断线、trust、credential 和 resize failure 有可复现证据。
+
+## Gate 3：Remote Docker Read Path
+
+状态：`Planned`
+目标：通过 SSH 查看目标服务器的 Docker 与 Compose truth。
+
+范围：Docker/Compose capability detection、image/container list、logs、stats、inspect、ports、Compose projects/services/containers、manual refresh、stale state。
+
+出口：UI 可与同一 Host 同时间 CLI 输出对账；Docker 不存在、权限不足、daemon stopped、Compose 不可用和 parser failure 均明确显示。
+
+## Gate 4：Remote Docker 与 Compose Mutations
+
+状态：`Planned`
+目标：在明确影响范围后操作远端容器资源和 Compose project。
+
+范围：container start/stop/restart/kill/remove/exec；image pull/tag/remove/prune；Compose pull/up/down/start/stop/restart/logs。
+
+出口：preview 与实际远端命令同源；每次操作绑定 Host；Compose `down`、prune、force remove 等动作展示 project、services、volumes 和不可逆影响；成功后重新查询远端 truth。
+
+## Gate 5：Apple container Discovery 与 Version Management
+
+状态：`Planned`
+目标：可信发现本机 Apple `container`，并让用户管理其安装和版本。
+
+范围：macOS/architecture、binary、installed version、service、capability、official update metadata、install/update preview、user confirmation、post-update verification、diagnostics。
+
+出口：missing/unsupported/outdated/current/service stopped 状态可区分；只使用经重新核对的官方来源；更新前展示版本变化、权限和运行中资源影响；更新后验证 version、service 和关键 CLI smoke path；禁止静默自动更新。
+
+## Gate 6：Local Apple Container Core
+
+状态：`Planned`
+目标：提供本地容器和镜像的日常 GUI 操作。
+
+范围：containers list/detail/logs/stats/inspect、run、start/stop/kill/delete、images list/pull/build/tag/push/delete/prune、typed command、redaction、history。
+
+出口：用户完成 discovery → pull/build → run → logs/inspect → stop → delete；UI 与 CLI truth 可对账。
+
+## Gate 7：Local Resources 与 Polish
+
+状态：`Planned`
+目标：补齐 Apple `container` 资源面和 macOS 体验。
+
+范围：volumes、networks、registries、dependency hints、Dashboard、Command History、Diagnostics export、keyboard、menu bar、Finder/Terminal integration、saved presets。
+
+出口：in-use resource 默认阻止或强警告；registry secret 不进入 preview/history/logs；完整 smoke path 可由外部用户复现。
+
+## 1.0 条件
+
+- Signed and notarized app。
+- Host、Command Snippet、SSH Terminal、Remote Docker/Compose 和 Local Apple Container 的发布范围均有明确状态。
+- 纳入 1.0 的 mutation 全部有 preview；destructive action 全部有 impact confirmation。
+- Remote Docker/Compose 与 Apple `container` 有版本/capability matrix 和 parity smoke test。
+- Apple `container` 更新来源、权限、失败恢复和更新后验证合同完成。
+- 没有已知 secret persistence、silent-success 或跨 Host 误操作 bug。
+
+## 暂不进入 1.0
+
+- Kubernetes、Docker Swarm、企业 RBAC、team accounts、cloud sync、policy engine。
+- Extension system、内置 registry、AI autonomous operations。
+- 无用户确认的批量远端 mutation 或静默自动更新。

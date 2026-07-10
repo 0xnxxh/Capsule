@@ -2,17 +2,17 @@
 set -euo pipefail
 
 MODE="${1:-run}"
-APP_NAME="Hostlight"
-BUNDLE_ID="io.hostlight.app"
+APP_NAME="Capsule"
+BUNDLE_ID="io.capsule.app"
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP_BUNDLE="$ROOT_DIR/build/Hostlight.app"
+APP_BUNDLE="$ROOT_DIR/build/Capsule.app"
 
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
 "$ROOT_DIR/scripts/package-app.sh" >/dev/null
 
 open_app() {
-  if [[ -n "${HOSTLIGHT_DATA_DIR:-}" ]]; then
-    /usr/bin/open -n --env "HOSTLIGHT_DATA_DIR=$HOSTLIGHT_DATA_DIR" "$APP_BUNDLE"
+  if [[ -n "${CAPSULE_DATA_DIR:-}" ]]; then
+    /usr/bin/open -n --env "CAPSULE_DATA_DIR=$CAPSULE_DATA_DIR" "$APP_BUNDLE"
   else
     /usr/bin/open -n "$APP_BUNDLE"
   fi
@@ -23,7 +23,7 @@ case "$MODE" in
     open_app
     ;;
   --debug|debug)
-    lldb -- "$APP_BUNDLE/Contents/MacOS/Hostlight"
+    lldb -- "$APP_BUNDLE/Contents/MacOS/Capsule"
     ;;
   --logs|logs)
     open_app

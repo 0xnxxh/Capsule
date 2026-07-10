@@ -3,8 +3,8 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
-configuration=${HOSTLIGHT_CONFIGURATION:-release}
-app="$root/build/Hostlight.app"
+configuration=${CAPSULE_CONFIGURATION:-release}
+app="$root/build/Capsule.app"
 contents="$app/Contents"
 macos="$contents/MacOS"
 frameworks="$contents/Frameworks"
@@ -15,13 +15,13 @@ bin_path=$(swift build -c "$configuration" --show-bin-path)
 
 rm -rf "$app"
 mkdir -p "$macos" "$frameworks"
-cp "$bin_path/Hostlight" "$macos/Hostlight"
+cp "$bin_path/Capsule" "$macos/Capsule"
 cp "$root/Resources/Info.plist" "$contents/Info.plist"
 
 stdlib_tool=$(xcrun --find swift-stdlib-tool)
 "$stdlib_tool" \
   --copy \
-  --scan-executable "$macos/Hostlight" \
+  --scan-executable "$macos/Capsule" \
   --destination "$frameworks" \
   --platform macosx
 

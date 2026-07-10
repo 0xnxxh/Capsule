@@ -1,4 +1,4 @@
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 struct AuditLogView: View {
@@ -76,17 +76,17 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section("Credential Storage") {
-                LabeledContent("Provider", value: "Hostlight Encrypted Credential Vault")
+                LabeledContent("Provider", value: "Capsule Encrypted Credential Vault")
                 LabeledContent("State", value: vaultState)
                 LabeledContent("Location", value: model.paths.vaultURL.path)
                 Button("Manage Vault") { showingVault = true }
-                Text("Hostlight does not use Apple Keychain. The master password is never persisted and cannot be recovered.")
+                Text("Capsule does not use Apple Keychain. The master password is never persisted and cannot be recovered.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
             Section("Remote Probe") {
                 Stepper("Timeout: \(timeout) seconds", value: $timeout, in: 5...60)
-                Text("Only Hostlight's built-in read-only Linux probe is allowed. Raw output is not retained.")
+                Text("Only Capsule's built-in read-only Linux probe is allowed. Raw output is not retained.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

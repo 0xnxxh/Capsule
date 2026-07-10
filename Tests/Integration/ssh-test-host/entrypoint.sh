@@ -1,11 +1,11 @@
 #!/bin/sh
 set -eu
 
-test -r /run/hostlight/password
-test -r /run/hostlight/authorized_keys
+test -r /run/capsule/password
+test -r /run/capsule/authorized_keys
 
-printf 'hostlight:%s\n' "$(cat /run/hostlight/password)" | chpasswd
-install -m 600 -o hostlight -g hostlight /run/hostlight/authorized_keys /home/hostlight/.ssh/authorized_keys
+printf 'capsule:%s\n' "$(cat /run/capsule/password)" | chpasswd
+install -m 600 -o capsule -g capsule /run/capsule/authorized_keys /home/capsule/.ssh/authorized_keys
 ssh-keygen -A >/dev/null
 
 exec /usr/sbin/sshd -D -e \

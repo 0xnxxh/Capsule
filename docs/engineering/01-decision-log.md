@@ -33,7 +33,7 @@
 
 背景：
 
-- Hostlight 的 MVP-0 需要 SSH、known_hosts、应用自有 Encrypted Credential Vault 和本地文件访问等能力；不使用 Apple Keychain。
+- Capsule 的 MVP-0 需要 SSH、known_hosts、应用自有 Encrypted Credential Vault 和本地文件访问等能力；不使用 Apple Keychain。
 - Mac App Store 沙盒会影响这些能力，需要单独验证。
 
 选择：
@@ -58,13 +58,13 @@
 
 背景：
 
-- Hostlight 必须支持 password、private key 和 passphrase-protected private key authentication。
+- Capsule 必须支持 password、private key 和 passphrase-protected private key authentication。
 - 产品明确禁止使用 Apple Keychain。
 - Secret 不能进入 Host metadata、日志、Audit Record 或默认同步路径。
 
 选择：
 
-- Hostlight 使用应用自有的本地 Encrypted Credential Vault。
+- Capsule 使用应用自有的本地 Encrypted Credential Vault。
 - Vault 由用户 master password 解锁；master password 不持久化，app 重启后必须重新解锁。
 - Credential Reference 只保存 Vault entry id 和非秘密展示信息。
 - Password、private key 和用户明确选择保存的 passphrase 可以进入 Vault。
@@ -74,7 +74,7 @@
 影响：
 
 - 首次使用需要创建 Vault master password，之后每次 app 启动需要解锁。
-- Hostlight 无法通过系统凭据恢复 master password，UI 必须提前说明不可恢复风险。
+- Capsule 无法通过系统凭据恢复 master password，UI 必须提前说明不可恢复风险。
 - Vault 格式、加密库、迁移、备份和损坏恢复成为发布前安全门禁。
 
 升级 ADR 条件：
@@ -93,8 +93,8 @@
 选择：
 
 - 保留 Citadel 的 OpenSSH Ed25519 私钥解析和认证 delegate。
-- 连接、NIOSSH pipeline、session channel、静态 probe 和输出上限由 Hostlight 直接管理。
-- timeout/cancellation 使用 Hostlight 自有的 exactly-once race coordinator；先返回确定错误并关闭 channel，不等待第三方 future 退栈。
+- 连接、NIOSSH pipeline、session channel、静态 probe 和输出上限由 Capsule 直接管理。
+- timeout/cancellation 使用 Capsule 自有的 exactly-once race coordinator；先返回确定错误并关闭 channel，不等待第三方 future 退栈。
 - Probe command 固定编译在二进制内，响应上限 16 KiB；不接受用户 command 输入。
 
 影响：
@@ -128,3 +128,109 @@
 升级 ADR 条件：
 
 - 代码里出现 feature flag、模块拆分或发布通道绑定。
+
+## D-20260710-capsule-identity-cutover
+
+状态：Accepted
+
+背景：
+
+- 仓库目录和产品名称已经切换为 Capsule，但代码、target、bundle、环境变量、持久化路径和文档仍使用旧身份。
+- 旧数据兼容会要求保留旧路径、旧环境变量和旧 Vault authenticated metadata domain。
+
+选择：
+
+- package、module、target、type、bundle、executable、environment 和测试 identity 全部切换为 Capsule。
+- 默认数据目录使用 `Application Support/Capsule`，override 使用 `CAPSULE_DATA_DIR`，Vault domain 使用 `capsule-vault`。
+- 不读取、不复制、不解密身份切换前的数据，不提供 legacy fallback。
+
+影响：
+
+- 旧 metadata 和 Vault 留在原位置，但 Capsule 不可见。
+- 这是显式 breaking change；未来若需要导入，只能作为用户触发、可审计的独立工具设计，不能恢复 silent fallback。
+
+升级 ADR 条件：
+
+- 决定提供任何旧数据 import/export 或跨版本 Vault migration。
+
+## D-20260710-three-workspace-product-boundary
+
+状态：Accepted
+
+背景：
+
+- 当前代码已经实现远端 SSH Host visibility。
+- 用户目标还包括 Remote Command、Interactive SSH Terminal、远端 Docker/Compose 和本机 Apple `container` control center。
+- `docs/capsule-docs/` 的早期“remote management/Compose 非目标”与当前目标冲突。
+- Remote Host、Remote Docker/Compose 与 Local Apple Container 拥有不同 trust boundary、状态来源和 mutation 风险。
+
+选择：
+
+- Capsule 定义为服务器与容器工作台，包含 Remote Server、Remote Docker/Compose 和 Local Apple Container 三个显式模块边界。
+- Remote Command、Command Snippets 和 Interactive SSH Terminal 是 Remote Server 的核心操作面，不再作为 Apple `container` 之后的附属 backlog。
+- Remote Docker/Compose 通过选定 Host 的 SSH transport 工作，不默认使用 Docker TCP API。
+- 本机 Apple `container` 使用 local process runner；两类容器运行时不共享 adapter 或 resource domain model。
+
+影响：
+
+- 当前 SSH 基座继续作为已实现能力，不被来源资料中的“remote management 非目标”删除。
+- Compose Project 管理进入正式产品路线，不再列为非目标。
+- 三个工作台复用三栏信息架构与安全交互原则，但 execution、truth、credential 和 resource model 独立设计。
+
+升级 ADR 条件：
+
+- Remote Command、PTY、Remote Docker adapter、Apple `container` adapter 或跨 workspace navigation 进入实现。
+
+## D-20260710-apple-container-version-management
+
+状态：Accepted
+
+背景：
+
+- 用户要求 Capsule 不仅管理 Apple `container` 资源，还要支持管理和更新 Apple `container` 版本。
+- 早期资料只计划显示 CLI version，并明确把 Apple `container` 自身 update 排除在 MVP 外。
+- 安装与更新涉及外部来源、权限、service interruption、running resources 和 partial failure，不能等同于普通 CLI mutation。
+
+选择：
+
+- Apple `container` version management 进入正式 Local Runtime 产品范围。
+- Discovery 必须区分 missing、unsupported、outdated、current 和 unknown。
+- 安装/更新只使用进入开发时重新核对的 Apple 官方来源与官方机制，不在当前文档假定固定 package manager 或 command。
+- 执行前生成 `RuntimeUpdatePlan`，展示 current/target version、来源、权限、service/container 影响和 post-update validation。
+- 禁止 silent auto-update；必须由用户明确确认。只有官方机制可可靠支持时才提供 downgrade/rollback。
+
+影响：
+
+- Version manager 与普通 `AppleContainerAdapter` mutation 分离，拥有更高安全和 QA 门禁。
+- 更新后不能仅凭 installer exit status 宣告成功，必须重新验证 version、service status 和关键 CLI smoke path。
+- 自动检查策略、下载校验、权限提升方式和失败恢复在实现前需要进一步 decision/ADR。
+
+升级 ADR 条件：
+
+- 确定实际安装渠道、签名/校验机制、privileged helper、自动检查周期或 rollback 策略。
+
+## D-20260710-apple-container-integration-fixture
+
+状态：Accepted
+
+背景：
+
+- SSH integration 需要可重复的 Linux OpenSSH host 与 TCP blackhole。
+- Capsule 后续产品方向是 Apple `container`，不应让验证流水线依赖 OrbStack 或 Docker daemon。
+
+选择：
+
+- `scripts/test-integration.sh` 使用本机已验证的 Apple `container` CLI 1.1.0 command surface：`system status/start/stop`、`build`、`run`、`logs`、`delete`、`image delete`。
+- 首次启动显式使用 `--enable-kernel-install --timeout 120`，避免自动化流程等待交互式 kernel 选择。
+- 测试镜像定义使用 `Containerfile`，bind mount 使用显式 `--mount type=bind,...,readonly`。
+- 脚本只清理带 Capsule 前缀且包含当前 process id 的唯一测试资源；仅当脚本自己启动 service 时才停止它。
+
+影响：
+
+- 真实 SSH 集成与后续 Local Runtime 产品方向一致，并提供第一条 Apple `container` process-level 证据。
+- 测试环境要求 Apple silicon、受支持 macOS 和已安装 Apple `container`；缺失时显式失败。
+- 当前脚本仍是专用 fixture orchestration，不提前抽象为 UI runtime adapter。
+
+升级 ADR 条件：
+
+- 该脚本的 command runner 或 capability detection 被产品代码复用。

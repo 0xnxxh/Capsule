@@ -1,4 +1,4 @@
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 struct VaultSheet: View {
@@ -14,7 +14,7 @@ struct VaultSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("Encrypted Credential Vault").font(.title3.weight(.semibold))
-                    Text("Hostlight does not use Apple Keychain. The master password cannot be recovered.")
+                    Text("Capsule does not use Apple Keychain. The master password cannot be recovered.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -124,7 +124,7 @@ struct KnownHostSheet: View {
             .foregroundStyle(trust.previous == nil ? Theme.primaryText : Theme.danger)
             Text(
                 trust.previous == nil
-                    ? "Hostlight has not connected to this Host before. Compare the fingerprint with a trusted source."
+                    ? "Capsule has not connected to this Host before. Compare the fingerprint with a trusted source."
                     : "The presented key does not match the previously accepted key. The connection is blocked by default."
             )
             .foregroundStyle(.secondary)

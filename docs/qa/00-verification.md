@@ -1,104 +1,120 @@
-# 验证与发布证据
+# Capsule 验证与发布证据
 
-状态：MVP-0 Verified
+状态：SSH MVP-0 Verified；后续 Gates Planned
 最后更新：2026-07-10
 
 ## 原则
 
-- 能自动测就自动测。
-- 远程操作必须有失败路径验证。
-- 安全相关功能必须验证拒绝路径，不只验证成功路径。
-- 发布证据必须能回指需求、实现、测试和已知风险。
+- 能自动测就自动测；安全能力覆盖拒绝、失败、timeout 和 cancellation。
+- 发布声明回指 requirement、implementation、test 和 known risk。
+- `Implemented` 不自动等于 `Verified`。
+- Remote Command、Terminal、Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`。
+- 版本更新测试不得在无隔离、无恢复方案和无用户确认时修改开发机运行时。
 
-## MVP-0 验收矩阵
+## 当前验证命令
 
-| 范围 | 验收 | 证据位置 |
-|---|---|---|
-| Host CRUD | 可新增、编辑、删除 Host；字段校验明确；重复 Host 行为明确。 | `MetadataStoreTests`；最终 UI Add Host 表单；组合 metadata transaction 测试。 |
-| Encrypted Credential Vault | 不使用 Apple Keychain；master password 不持久化；app 重启后 locked；错误密码不修改原 Vault；Change Master Password 可安全重加密；secret 不进入业务数据库或日志。 | `CredentialVaultTests` 6/6；最终 UI Vault create/restart-lock；`scripts/secret-scan.sh`。 |
-| Credential Reference | 仅保存 Vault entry id 与非秘密 metadata；删除和共享引用行为符合策略。 | `MetadataStoreTests.testHostAndCredentialReferenceMutationsAreAtomic`；runtime canary scan。 |
-| SSH connection | Password、未加密 private key、passphrase-protected private key 三条路径均可真实连接；失败阶段可区分。 | `scripts/test-integration.sh`，三条 `PASS product-*-authentication`。 |
-| Known Host Verification | first-use、accept、reject、changed-key 都可验证。 | Product integration first-use/changed-key tests；最终 `.app` 首次指纹确认 UI。 |
-| Remote Probe | 只执行 allowlisted read-only commands；timeout 和 parse failure 显示 unknown。 | `LinuxProbeTests` 4/4；黑洞 timeout/cancellation；最终 `.app` 真实 probe。 |
-| Host Snapshot | 成功保存最后一次状态；离线可展示 Last-Known View。 | Product integration snapshot preservation；最终 `.app` 断开 Docker host 后保留 CPU/memory/disk/uptime。 |
-| Audit Record | MVP-0 record types 全部可写入和查看。 | Metadata audit assertions；最终 UI 显示 Vault/Host/Credential/connection/trust/probe/failure/Last-Known 事件。 |
-| Privacy | 默认不上传 hostname、IP、username、command output、remote path。 | 无网络同步实现；static probe raw output parsing 后释放；source/runtime/diff scan 通过。 |
-| Performance | 20 Host 下列表可扫描；打开 app 到识别异常小于 10 秒。 | MVP-0 未做 20 Host 基准，保留为 Gate 1 限制；单 Host 冷启动验证 3 秒存活。 |
+```sh
+scripts/build.sh --clean
+scripts/test.sh
+scripts/test-integration.sh
+scripts/secret-scan.sh
+scripts/package-app.sh
+scripts/launch.sh --verify
+plutil -lint build/Capsule.app/Contents/Info.plist
+codesign --verify --deep --strict build/Capsule.app
+```
 
-完整命令、版本、结果与限制见 `docs/qa/release-evidence-mvp0.md`。
+## 当前 SSH MVP-0 matrix
 
-## 后续功能验收占位
+| 范围 | 验收 | 证据 |
+| --- | --- | --- |
+| Host CRUD | add/edit/delete、duplicate validation、atomic combined mutation。 | `MetadataStoreTests` |
+| Vault | create/lock/unlock/change password/damage/restore；secret isolation。 | `CredentialVaultTests`、secret scan |
+| SSH auth | password/key/protected key 全部真实连接。 | `scripts/test-integration.sh` |
+| Known Host | first-use、accept、reject、changed-key。 | controlled integration、UI |
+| Probe | fixed read-only、bounded parse、timeout/cancellation。 | `LinuxProbeTests`、blackhole tests |
+| Snapshot | success 保存，failure 保留 Last-Known。 | integration snapshot test |
+| Audit | Vault/Host/Credential/connection/trust/probe/failure 可查看。 | metadata assertions、UI QA |
+| Performance | 20 Host 与 background refresh。 | 未验证，Gate 0 |
 
-Docker Management：
+真实 SSH integration 由本机 Apple `container` CLI 创建受控 Linux SSH fixture；这只证明测试 orchestration，不证明 Apple `container` 产品功能。
 
-- Docker permission denied。
-- List containers。
-- Logs。
-- Inspect。
-- Start/stop/restart。
-- Post-action refresh。
-- Audit Record。
+完整历史证据：`docs/qa/release-evidence-mvp0.md`。
 
-SFTP：
+## Remote Command 与 Command Snippet matrix
 
-- Browse local/remote。
-- Upload/download。
-- Cancel/retry。
-- Conflict modal。
-- Permission denied。
-- Disk full。
-- Resume after pause。
-- Resume after reconnect。
+状态：`Planned`
 
-Command Snippets：
+- preview Host/command 与实际发送请求完全一致。
+- stdout、stderr、exit status、duration 分离。
+- timeout、active cancellation、remote non-zero exit 和 transport failure 分类。
+- output bound/backpressure、invalid encoding、large output。
+- variable validation、environment restriction、risk confirmation。
+- `apt update` 在受控 Linux fixture 中验证 success/non-zero/cancel，不对开发者真实服务器执行。
+- secret canary 不进入 metadata、Audit、log 或 Command History。
 
-- Variable validation。
-- Risk levels。
-- Environment restrictions。
-- Confirmation。
-- Timeout。
-- Cancellation。
-- stdout/stderr retention。
-- Rerun。
-- Audit Record。
+## Interactive SSH Terminal matrix
 
-Terminal：
+状态：`Planned`
 
-- External handoff。
-- Embedded rendering。
-- Copy/paste。
-- Paste safety。
-- Tabs/splits。
-- Keepalive/reconnect。
+- PTY allocate、shell ready、stdin/stdout round trip。
+- resize propagation、large stream backpressure、keepalive。
+- multi-line/control-character paste confirmation。
+- local close、remote exit、network disconnect、app termination cleanup。
+- credential/trust failure 不创建假 session；transcript 默认不持久化。
 
-## Credential Vault 验收明细
+## Remote Docker 与 Compose matrix
 
-- Create Vault。
-- Correct master password unlock。
-- Wrong master password rejection without mutation。
-- App restart returns to locked state。
-- Lock Now 清除当前解锁会话中的 secret material。
-- 解密后的 secret 不跨无关认证操作缓存，Lock Now 后旧引用不可继续发起认证。
-- Change Master Password 成功重加密。
-- Change Master Password 中断或失败时原 Vault 仍可解锁。
-- Vault authentication failure / corruption detection。
-- Missing Credential Reference。
-- Password credential add/update/delete。
-- Private key credential add/update/delete。
-- Passphrase 默认不保存；用户显式选择后才保存。
-- Host metadata、Audit Record、debug log、crash log 和 fixture secret scan。
+状态：`Planned`
 
-## SSH Authentication 验收明细
+### Discovery / Read
 
-- Password authentication against a controlled SSH test host。
-- Unencrypted private key authentication against a controlled SSH test host。
-- Passphrase-protected private key authentication against a controlled SSH test host。
-- 三种路径分别验证 timeout、cancellation、authentication failure 和 Known Host Verification。
-- `ssh-agent` 不得作为三种必需路径缺失时的 fallback。
+- Docker missing、daemon stopped、permission denied、unsupported output。
+- Engine 与 Compose version/capability fixtures。
+- image/container/logs/stats/inspect/ports 与同时间 CLI parity。
+- Compose projects/services/containers/config summary parity。
+- malformed/partial output rejection、sampledAt/stale state。
 
-## 发布证据模板
+### Mutation
 
-每个 release candidate 需要记录：
+- typed action preview 等于实际远端命令，且绑定正确 Host/resource。
+- container start/stop/restart/kill/remove/exec 后重新查询 truth。
+- image pull/tag/remove/prune 的 in-use/space impact。
+- Compose pull/up/down/start/stop/restart/logs；`down` 的 services/networks/volumes impact。
+- failure 保留旧 snapshot 并标记未完成 post-action confirmation。
+- 不使用 Docker TCP API，不自动 sudo/chmod/group mutation。
+
+## Apple container version management matrix
+
+状态：`Planned`
+
+- missing、unsupported、outdated、current、unknown 状态 fixtures。
+- installed/current/target version parsing 与官方 update metadata 验证。
+- source authenticity/integrity failure 必须阻止安装或更新。
+- update plan 展示权限、service interruption、running container impact。
+- 无确认不执行；cancel 不改变 installed state。
+- success 后重新验证 binary version、service status 和关键 CLI smoke path。
+- installer failure、partial update、service restart failure 与不支持 rollback 明确报告。
+- 所有测试优先使用隔离 fixture；任何真实本机 mutation 需单独人工门禁和恢复记录。
+
+## Local Apple Container resource matrix
+
+状态：`Planned`
+
+- Discovery：binary/macOS/architecture/version/service/capabilities。
+- Read：container/image/volume/network fixtures 与同时间 CLI parity。
+- Mutation：preview=executed argv、impact target、timeout/cancellation、post-refresh。
+- Run/build：nginx smoke path、sample build success/failure、streaming output。
+- Resources：in-use protection、registry secret absence from history/logs/diagnostics。
+
+## 文档一致性检查
+
+- 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
+- `Verified` 只用于当前 Host/Vault/trust/probe/Audit 范围。
+- 正式文档不得继续把 Remote Host、Compose 或 Apple `container` version update 写为产品非目标。
+- Remote Docker/Compose 与 Local Apple Container 不得写成共享 adapter/resource model。
+
+## Release evidence template
 
 ```md
 # Release Evidence
@@ -107,25 +123,21 @@ Terminal：
 日期：
 范围：
 
-## 需求范围
+## Requirements
 - ...
 
-## 自动测试
+## Automated checks
+- command / result / duration
+
+## Manual checks
 - ...
 
-## 手动验收
+## Security and privacy
 - ...
 
-## 安全检查
+## Known risks
 - ...
 
-## 性能检查
-- ...
-
-## 已知问题
-- ...
-
-## 发布结论
-- Go / No-go：
-- 负责人：
+## Decision
+- Go / No-go
 ```

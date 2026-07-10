@@ -1,6 +1,6 @@
-# Hostlight MVP-0 Release Evidence
+# Capsule MVP-0 and Identity Migration Release Evidence
 
-版本：MVP-0 Safe Host Visibility
+版本：MVP-0 Safe Host Visibility + Capsule identity migration
 日期：2026-07-10
 结论：Go
 
@@ -9,7 +9,7 @@
 - macOS 27.0 build 26A5378j，Apple Silicon。
 - Xcode 27.0 beta build 27A5209h，Swift 6.4。
 - 所有 Swift/Xcode 命令通过 `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`；未修改全局 `xcode-select`。
-- Docker client/server 29.4.0。
+- Apple `container` CLI 1.1.0；integration script 按原始状态启动/停止 system service。
 - 关键锁定版本：Citadel 0.12.1、swift-nio-ssh 0.3.6、Swift-Sodium 0.11.0。
 
 ## 完成范围
@@ -18,26 +18,30 @@
 - Host CRUD、Credential Reference、Known Host Verification、只读 Linux Probe、Host Snapshot、Last-Known View、Audit Log、Settings。
 - Encrypted Credential Vault：Argon2id 1.3 + XChaCha20-Poly1305-IETF、master password 不持久化、重启 locked、Change Master Password、`0600` 原子写。
 - Password、OpenSSH Ed25519 private key、passphrase-protected OpenSSH Ed25519 private key 三条独立真实认证路径。
-- Docker、SFTP、Command Snippets、Embedded Terminal 未实现且无 UI 入口。
+- Package、targets、modules、files、bundle、executable、environment variables、Application Support 和 Vault domain 已迁移为 Capsule。
+- Apple `container` UI/版本管理、远端 Docker/Compose、SFTP、Command Snippets、Interactive SSH Terminal 未实现且无 UI 入口。
+- 旧产品数据、环境变量和 Vault 不自动读取或迁移。
 
 ## 自动验证
 
 | 命令 | 结果 |
 |---|---|
-| `scripts/build.sh --clean` | PASS；最终工作树 clean debug build 107.46 秒。 |
+| `scripts/build.sh --clean` | PASS；Capsule targets final clean debug build 117.17 秒。 |
 | `scripts/test.sh` | PASS；18 tests，3 个受控集成测试在无 fixture 时显式 skip，0 failures。 |
-| `scripts/test-integration.sh` | PASS；3 个受控 Docker/OpenSSH product tests 全部执行，0 failures。 |
+| `scripts/test-integration.sh` | PASS；Apple `container` CLI 驱动 3 个受控 OpenSSH product tests，0 failures；service 前后均为 stopped。 |
 | `scripts/secret-scan.sh` | PASS；AppKit/private API、Keychain、ssh-agent、future-gate source、private-key marker、git diff token pattern 均未命中。 |
-| `scripts/package-app.sh` | PASS；最终工作树 release build 146.28 秒，生成并 ad-hoc sign `build/Hostlight.app`。 |
+| `scripts/package-app.sh` | PASS；final release build 142.23 秒，生成并 ad-hoc sign `build/Capsule.app`。 |
 | `scripts/launch.sh --verify` | PASS；隔离数据目录启动后进程存活。 |
-| `codesign --verify --deep --strict build/Hostlight.app` | PASS。 |
-| `plutil -lint build/Hostlight.app/Contents/Info.plist` | PASS。 |
+| `codesign --verify --deep --strict build/Capsule.app` | PASS。 |
+| `plutil -lint build/Capsule.app/Contents/Info.plist` | PASS。 |
+| `swift package describe` | PASS；package=`Capsule`，targets=`CapsuleCore`、`CapsuleApp`、`CapsuleCoreTests`。 |
+| identity residue scan | PASS；排除 `.git` 和生成 `.build` cache 后，源码、配置、正式文档和文件名无旧产品标识。 |
 
 测试覆盖包括：Host validation/duplicate/CRUD cascade、metadata atomicity/permissions/write failure、Vault lifecycle/wrong password/change password/failure preservation/damage/restore/permissions、probe complete/partial/invalid/allowlist、SSH auth/trust/changed-key/auth failure/timeout/cancellation/Last-Known preservation。
 
 ## 真实 SSH 集成
 
-`scripts/test-integration.sh` 每次在 `mktemp` 生成随机 password、passphrase 和两把 Ed25519 key，启动本地 Alpine/OpenSSH container，仅绑定 `127.0.0.1`，测试结束 trap 删除容器与 fixture。
+`scripts/test-integration.sh` 每次在 `mktemp` 生成随机 password、passphrase 和两把 Ed25519 key，通过 Apple `container build` 和 `container run` 启动本地 Alpine/OpenSSH container，仅绑定 `127.0.0.1`。Container/image 名称包含当前 process id，测试输入目录只读挂载，测试结束 trap 只删除本次 container、image、fixture，并仅在脚本自行启动 service 时停止 service。
 
 - PASS password authentication。
 - PASS unencrypted Ed25519 private-key authentication。
@@ -46,14 +50,15 @@
 - PASS changed host key block。
 - PASS read-only snapshot probe。
 - PASS authentication failure classification。
-- PASS one-second blackhole handshake timeout；用例总耗时 1.252 秒，门槛 <3 秒。
+- PASS one-second blackhole handshake timeout；最终用例总耗时 1.265 秒，门槛 <3 秒。
 - PASS active cancellation；与 timeout 同一用例验证，门槛 <3 秒。
 - PASS prior snapshot preservation after host-key rotation。
 - PASS generated password/passphrase/private-key marker absent from metadata/audit runtime state。
+- PASS Apple `container` service lifecycle restored to the pre-test stopped state。
 
 ## UI QA
 
-通过最终 release `.app` 与隔离 `HOSTLIGHT_DATA_DIR` 验证：
+通过最终 release `.app` 与隔离 `CAPSULE_DATA_DIR` 验证：
 
 - 首启三栏空状态；Sidebar 仅 All Hosts、Unhealthy、Vault、Audit Log、Settings。
 - Vault create 文案明确“不使用 Apple Keychain”和 master password 不可恢复。
@@ -82,6 +87,7 @@
 - 依赖构建会显示 Swift-Sodium 的通用 Homebrew 提示和 BigInt 的 watchOS deployment warning；产品 target 无编译告警，实际使用锁定依赖及 Swift-Sodium 随包 XCFramework。
 - 未执行 20 Host 性能基准；这是 Gate 1 的明确后续项，不影响单 Host MVP-0 功能正确性。
 - Release bundle 为本地 ad-hoc signed，未做 Developer ID notarization 或分发。
+- 项目身份切换不兼容旧本地 metadata/Vault；旧数据保留原地但 Capsule 不读取。
 
 ## Go / No-Go
 

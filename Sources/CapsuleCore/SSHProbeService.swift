@@ -121,13 +121,13 @@ private final class ProbeOutputHandler: ChannelInboundHandler, @unchecked Sendab
         switch channelData.type {
         case .channel:
             guard output.readableBytes + bytes.readableBytes <= maximumBytes else {
-                complete(.failure(HostlightError.probeOutputTooLarge))
+                complete(.failure(CapsuleError.probeOutputTooLarge))
                 context.close(promise: nil)
                 return
             }
             output.writeBuffer(&bytes)
         case .stdErr:
-            complete(.failure(HostlightError.connectionFailed(.probe)))
+            complete(.failure(CapsuleError.connectionFailed(.probe)))
             context.close(promise: nil)
         default:
             break
@@ -137,9 +137,9 @@ private final class ProbeOutputHandler: ChannelInboundHandler, @unchecked Sendab
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
         switch event {
         case let status as SSHChannelRequestEvent.ExitStatus where status.exitStatus != 0:
-            complete(.failure(HostlightError.connectionFailed(.probe)))
+            complete(.failure(CapsuleError.connectionFailed(.probe)))
         case is ChannelFailureEvent:
-            complete(.failure(HostlightError.connectionFailed(.probe)))
+            complete(.failure(CapsuleError.connectionFailed(.probe)))
         default:
             context.fireUserInboundEventTriggered(event)
         }
@@ -297,19 +297,19 @@ public actor SSHProbeService {
                             return
                         }
                         connection.cancel(.timeout)
-                        race.resolve(.failure(HostlightError.operationTimedOut))
+                        race.resolve(.failure(CapsuleError.operationTimedOut))
                     }
                     race.track([worker, timeout])
                 }
             } onCancel: {
                 connection.cancel(.user)
-                race.resolve(.failure(HostlightError.operationCancelled))
+                race.resolve(.failure(CapsuleError.operationCancelled))
             }
         } catch is CancellationError {
-            throw HostlightError.operationCancelled
+            throw CapsuleError.operationCancelled
         } catch {
             if Task.isCancelled {
-                throw HostlightError.operationCancelled
+                throw CapsuleError.operationCancelled
             }
             throw error
         }
@@ -378,7 +378,7 @@ public actor SSHProbeService {
             }
             throw map(error)
         }
-        let latency = startedAt.duration(to: .now).hostlightMilliseconds
+        let latency = startedAt.duration(to: .now).capsuleMilliseconds
 
         do {
             let output = try await executeProbe(on: channel)
@@ -434,7 +434,7 @@ public actor SSHProbeService {
         throw cancellationError(for: reason)
     }
 
-    private func cancellationError(for reason: CancellationReason) -> HostlightError {
+    private func cancellationError(for reason: CancellationReason) -> CapsuleError {
         switch reason {
         case .timeout: .operationTimedOut
         case .user: .operationCancelled
@@ -449,7 +449,7 @@ public actor SSHProbeService {
         switch credential {
         case .password(let password):
             guard let value = String(data: password, encoding: .utf8) else {
-                throw HostlightError.authenticationFailed
+                throw CapsuleError.authenticationFailed
             }
             return .passwordBased(username: username, password: value)
         case .privateKey(let data, let savedPassphrase):
@@ -461,12 +461,12 @@ public actor SSHProbeService {
                 )
                 return .ed25519(username: username, privateKey: key)
             } catch {
-                throw HostlightError.unsupportedPrivateKey
+                throw CapsuleError.unsupportedPrivateKey
             }
         }
     }
 
-    private func map(_ error: Error) -> HostlightError {
+    private func map(_ error: Error) -> CapsuleError {
         if let trust = error as? TrustValidationError {
             switch trust {
             case .required(let presentation): .trustRequired(presentation)
@@ -477,8 +477,8 @@ public actor SSHProbeService {
             }
         } else if error is CancellationError {
             .operationCancelled
-        } else if let hostlight = error as? HostlightError {
-            hostlight
+        } else if let capsule = error as? CapsuleError {
+            capsule
         } else if let client = error as? SSHClientError {
             switch client {
             case .allAuthenticationOptionsFailed, .unsupportedPasswordAuthentication,

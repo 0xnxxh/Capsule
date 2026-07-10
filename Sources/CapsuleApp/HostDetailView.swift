@@ -1,9 +1,9 @@
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 struct HostDetailView: View {
     @ObservedObject var model: AppModel
-    let host: HostlightCore.Host
+    let host: CapsuleCore.Host
     let editAction: () -> Void
     let deleteAction: () -> Void
 

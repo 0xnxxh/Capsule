@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import HostlightCore
+@testable import CapsuleCore
 
 final class SSHIntegrationTests: XCTestCase {
     func testAuthenticationMatrixAndCaptureKnownHost() async throws {
@@ -60,10 +60,10 @@ final class SSHIntegrationTests: XCTestCase {
             )
             XCTFail("Expected authentication failure")
         } catch {
-            XCTAssertEqual(error as? HostlightError, .authenticationFailed)
+            XCTAssertEqual(error as? CapsuleError, .authenticationFailed)
         }
 
-        try JSONEncoder.hostlight.encode(presentation).write(to: environment.presentationURL)
+        try JSONEncoder.capsule.encode(presentation).write(to: environment.presentationURL)
         print("PASS product-password-authentication")
         print("PASS product-private-key-authentication")
         print("PASS product-passphrase-private-key-authentication")
@@ -75,7 +75,7 @@ final class SSHIntegrationTests: XCTestCase {
     func testChangedHostIsBlockedAndLastKnownSnapshotSurvives() async throws {
         let environment = try IntegrationEnvironment.load()
         let state = try await IntegrationState(environment: environment)
-        let presentation = try JSONDecoder.hostlight.decode(
+        let presentation = try JSONDecoder.capsule.decode(
             HostKeyPresentation.self,
             from: Data(contentsOf: environment.presentationURL)
         )
@@ -96,7 +96,7 @@ final class SSHIntegrationTests: XCTestCase {
                 timeoutSeconds: 8
             )
             XCTFail("Expected changed host key to block")
-        } catch let HostlightError.hostKeyChanged(old, new) {
+        } catch let CapsuleError.hostKeyChanged(old, new) {
             XCTAssertEqual(old.fingerprint, presentation.fingerprint)
             XCTAssertNotEqual(new.fingerprint, old.fingerprint)
         } catch {
@@ -115,11 +115,11 @@ final class SSHIntegrationTests: XCTestCase {
         guard let blackholePort = environment.blackholePort else {
             throw XCTSkip("SSH blackhole is not active")
         }
-        let host = HostlightCore.Host(
+        let host = CapsuleCore.Host(
             name: "Blackhole",
             hostname: environment.host,
             port: blackholePort,
-            username: "hostlight",
+            username: "capsule",
             credentialReferenceID: UUID()
         )
         let service = SSHProbeService()
@@ -133,13 +133,13 @@ final class SSHIntegrationTests: XCTestCase {
                 timeoutSeconds: 1
             )
             XCTFail("Expected timeout")
-        } catch let error as HostlightError {
+        } catch let error as CapsuleError {
             guard error == .operationTimedOut else {
                 XCTFail("Expected timeout, got \(error)")
                 return
             }
         } catch {
-            XCTFail("Expected Hostlight timeout, got \(error)")
+            XCTFail("Expected Capsule timeout, got \(error)")
             return
         }
         XCTAssertLessThan(
@@ -162,13 +162,13 @@ final class SSHIntegrationTests: XCTestCase {
         do {
             _ = try await task.value
             XCTFail("Expected cancellation")
-        } catch let error as HostlightError {
+        } catch let error as CapsuleError {
             guard error == .operationCancelled else {
                 XCTFail("Expected cancellation, got \(error)")
                 return
             }
         } catch {
-            XCTFail("Expected Hostlight cancellation, got \(error)")
+            XCTFail("Expected Capsule cancellation, got \(error)")
             return
         }
         XCTAssertLessThan(
@@ -182,7 +182,7 @@ final class SSHIntegrationTests: XCTestCase {
 
     private func captureTrustPresentation(
         service: SSHProbeService,
-        host: HostlightCore.Host,
+        host: CapsuleCore.Host,
         credential: CredentialSecret
     ) async throws -> HostKeyPresentation {
         do {
@@ -193,13 +193,13 @@ final class SSHIntegrationTests: XCTestCase {
                 timeoutSeconds: 8
             )
             throw XCTSkip("Expected trust-required error")
-        } catch let HostlightError.trustRequired(presentation) {
+        } catch let CapsuleError.trustRequired(presentation) {
             return presentation
         }
     }
 
     private func knownHostFor(
-        host: HostlightCore.Host,
+        host: CapsuleCore.Host,
         presentation: HostKeyPresentation
     ) -> KnownHostRecord {
         KnownHostRecord(
@@ -224,14 +224,14 @@ private struct IntegrationEnvironment {
 
     static func load() throws -> Self {
         let environment = ProcessInfo.processInfo.environment
-        guard let host = environment["HOSTLIGHT_SSH_HOST"],
-              let portValue = environment["HOSTLIGHT_SSH_PORT"],
+        guard let host = environment["CAPSULE_SSH_HOST"],
+              let portValue = environment["CAPSULE_SSH_PORT"],
               let port = Int(portValue),
-              let passwordPath = environment["HOSTLIGHT_SSH_PASSWORD_PATH"],
-              let keyPath = environment["HOSTLIGHT_SSH_KEY_PATH"],
-              let protectedKeyPath = environment["HOSTLIGHT_SSH_PROTECTED_KEY_PATH"],
-              let passphrasePath = environment["HOSTLIGHT_SSH_PASSPHRASE_PATH"],
-              let statePath = environment["HOSTLIGHT_INTEGRATION_STATE_DIR"]
+              let passwordPath = environment["CAPSULE_SSH_PASSWORD_PATH"],
+              let keyPath = environment["CAPSULE_SSH_KEY_PATH"],
+              let protectedKeyPath = environment["CAPSULE_SSH_PROTECTED_KEY_PATH"],
+              let passphrasePath = environment["CAPSULE_SSH_PASSPHRASE_PATH"],
+              let statePath = environment["CAPSULE_INTEGRATION_STATE_DIR"]
         else {
             throw XCTSkip("Controlled SSH integration environment is not active")
         }
@@ -245,7 +245,7 @@ private struct IntegrationEnvironment {
             passphrase: try Data(contentsOf: URL(fileURLWithPath: passphrasePath)),
             stateDirectory: stateDirectory,
             presentationURL: stateDirectory.appendingPathComponent("known-host-presentation.json"),
-            blackholePort: environment["HOSTLIGHT_SSH_BLACKHOLE_PORT"].flatMap(Int.init)
+            blackholePort: environment["CAPSULE_SSH_BLACKHOLE_PORT"].flatMap(Int.init)
         )
     }
 }
@@ -253,9 +253,9 @@ private struct IntegrationEnvironment {
 private struct IntegrationState {
     let store: MetadataStore
     let vault: EncryptedCredentialVault
-    let passwordHost: HostlightCore.Host
-    let keyHost: HostlightCore.Host
-    let protectedKeyHost: HostlightCore.Host
+    let passwordHost: CapsuleCore.Host
+    let keyHost: CapsuleCore.Host
+    let protectedKeyHost: CapsuleCore.Host
     let passwordEntryID: UUID
     let keyEntryID: UUID
     let protectedKeyEntryID: UUID
@@ -324,13 +324,13 @@ private struct IntegrationState {
         name: String,
         environment: IntegrationEnvironment,
         credentialID: UUID
-    ) -> HostlightCore.Host {
-        HostlightCore.Host(
+    ) -> CapsuleCore.Host {
+        CapsuleCore.Host(
             id: deterministicUUID(name),
             name: name,
             hostname: environment.host,
             port: environment.port,
-            username: "hostlight",
+            username: "capsule",
             credentialReferenceID: credentialID,
             environment: .development
         )
@@ -341,7 +341,7 @@ private struct IntegrationState {
         in entries: [VaultCredentialEntry]
     ) throws -> UUID {
         guard let entry = entries.first(where: { $0.displayName == name }) else {
-            throw HostlightError.credentialMissing
+            throw CapsuleError.credentialMissing
         }
         return entry.id
     }

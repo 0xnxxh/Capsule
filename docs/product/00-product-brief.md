@@ -1,58 +1,82 @@
 # 产品简报
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Active
+最后更新：2026-07-10
 
 ## 一句话定位
 
-Hostlight 是面向开发者、独立运维和 homelab 用户的 macOS 原生 SSH 服务器工作台。
+Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 连接远端服务器、查看状态、执行常用操作和进入终端，并在同一应用中管理远端 Docker/Compose 与本地 Apple `container`。
 
-它不把 SSH 当作最终体验，而是把连接后最常做的事情显性化：查看 Host 健康、检查 Docker、传文件、执行安全命令、打开终端和复查审计记录。
+## 用户问题
 
-## 背景
+日常服务器操作被拆散在 Host 清单、终端、命令笔记、Docker CLI、Compose CLI 和本地容器工具之间。用户需要的是一条连续工作流：先知道哪台服务器有问题，再安全连接和执行操作，随后直接检查或管理其容器；本机 Apple `container` 也应使用相同的透明交互，而不是成为另一套割裂工具。
 
-目标用户每天需要在多台服务器间切换：登录 SSH、查看负载和磁盘、检查 Docker、传文件、执行固定命令、记录操作结果。
+## 产品能力
 
-现有工具通常分裂在几类产品中：
+### 远端服务器工作台
 
-- 终端型工具终端能力强，但 Host 状态、Docker 和文件工作流弱。
-- SSH 管理型工具连接资产管理强，但 macOS 桌面状态工作台不够直观。
-- 服务器监控型工具状态可视化强，但 SFTP、多窗口、键盘效率和桌面级工作流不足。
+- 添加、编辑和删除 SSH Server。
+- 快速查看 reachability、latency、CPU、memory、disk、uptime 和 Last-Known 状态。
+- 向选定服务器发送 Command Snippet，例如 `apt update`，并查看 stdout、stderr 和 exit status。
+- 在 Capsule 内进入交互式 SSH Terminal 操控远端服务器。
 
-Hostlight 的机会是用 SSH 作为唯一信任通道，把“连接后常做的事”变成一个可扫描、可行动、可审计的本地桌面工作台。
+### 远端 Docker 与 Compose 工作台
+
+- 通过已有 SSH 连接发现远端 Docker Engine 与 Compose capability。
+- 查看和管理 images、containers、logs、stats、inspect 和 ports。
+- 查看和管理 Compose projects、services 和 containers。
+- 默认不要求远端 Docker TCP API，也不自动安装 agent 或提升远端权限。
+
+### 本地 Apple Container 工作台
+
+- 查看和管理本机 Apple `container` 的 system、containers、images、volumes、networks 和 registries。
+- 所有 mutation 使用可回指真实 CLI 的 command preview、结果与 destructive impact。
+- 显示已安装版本和可用 capability；支持从官方来源检查、安装和更新 Apple `container`，并在更新前说明权限与运行中资源影响。
+
+## 当前实现状态
+
+当前 `Verified`：
+
+- Host CRUD 与三栏工作台。
+- Capsule Encrypted Credential Vault。
+- Password、OpenSSH Ed25519 private key、protected private key 三种 authentication。
+- Known Host first-use/reject/changed-key。
+- 固定只读 Linux Remote Probe、timeout、cancellation 和 Last-Known View。
+- Audit、Settings、打包与启动验证。
+
+当前 `Planned`：
+
+- Command Snippets、任意远程命令和交互式 SSH Terminal。
+- 远端 Docker/Compose 的查看与管理。
+- 本地 Apple `container` GUI、安装与版本更新管理。
 
 ## 目标用户
 
-- 独立开发者：管理 2-20 台 VPS、数据库和 side project 服务，重视少配置、快速发现异常和快速传文件。
-- Homelab 用户：管理 NAS、Docker、媒体服务和内网机器，重视 Docker 状态、磁盘、网络和批量可见性。
-- 小团队工程师：管理 dev/staging/prod 服务器，重视环境标签、凭据安全、命令模板和审计。
-- 轻量运维/SRE：临时排障和处理容器，重视多 Host 概览、低风险远程动作和输出记录。
+- 管理少量 VPS、开发机或 homelab 的 macOS 用户。
+- 需要快速识别服务器异常并立即执行维护操作的开发者或独立运维。
+- 使用 Docker/Compose 管理远端服务，但不想暴露 Docker TCP API 的用户。
+- 使用或评估 Apple `container`，需要 native GUI 和版本管理入口的开发者。
 
 ## 核心差异
 
-- 比终端更对象化：Host 是一等资产，而不是零散 session 字符串。
-- 比 SSH 管理器更状态化：列表直接暴露健康、Docker 和传输状态。
-- 比移动端状态工具更桌面化：支持三栏工作台、快捷键、SFTP 双栏、命令块和多窗口思路。
-- 比企业远程管理套件更轻：首版聚焦开发者和小规模服务器，不做多协议企业套件。
+- 从“状态 → 命令 → 终端 → 容器”形成同一 Host 上下文内的连续工作流。
+- Remote Host、Remote Docker/Compose 和 Local Apple Container 共享交互原则，但保持 trust boundary、adapter 和 resource model 分离。
+- UI 不维护第二套运行时真相，状态可回指 SSH probe、远端 CLI 或本地 Apple `container` CLI。
+- 每个高风险动作先展示目标、渲染命令和影响，再执行并保留结构化失败。
+- 默认本地存储，不以上传 Host、命令、输出或运行时信息换取功能。
 
-## 成功指标
+## 成功定义
 
-MVP 上线 8 周内的目标：
-
-- 激活：60% 新用户首日添加至少 2 台 Host。
-- 留存：D7 留存大于 28%，W4 留存大于 18%。
-- 价值行为：每周至少一次使用 status、Docker、SFTP、quick command 中任意两类功能的用户占活跃用户大于 35%。
-- 效率：从打开 app 到发现异常 Host 小于 10 秒。
-- 安全：远程命令执行、Docker destructive action、文件覆盖均有明确确认和 Audit Record。
-
-这些指标不能突破本地优先隐私边界。任何遥测设计必须先满足 `docs/security/00-security-policy.md` 的隐私规则。
+- 用户可快速添加 Server 并判断其当前或 Last-Known 健康状态。
+- 用户可从 Host 页面执行受控命令或打开交互式 SSH Terminal。
+- 用户不开放 Docker TCP API，也能查看和管理远端 Docker/Compose。
+- 用户可在本机完成 Apple `container` 的资源管理、版本检查和明确确认的更新。
+- 100% mutation 暴露真实结果；destructive action 展示影响对象；secret 不进入日志、history 或默认同步路径。
 
 ## 非目标
 
-- 不做 Prometheus、Grafana、Datadog 替代。
-- 不安装远端 agent。
-- 不默认开启 Docker TCP API。
-- 不做完整 Portainer 替代。
-- 不做 RDP、VNC、Serial 多协议管理套件。
-- 不在 MVP 支持 Windows Server 管理。
-- 不把 App Store 能力差异作为 MVP-0 发布阻塞项。
+- 不做 Prometheus、Grafana、Datadog 或完整可观测性平台替代。
+- 不安装远端 agent，不默认开启 Docker TCP API，不自动修改远端权限或加入 `docker` group。
+- 不在近期做 Kubernetes dashboard、企业 RBAC、多租户或 cloud control plane。
+- 不做 Docker API compatibility layer、内置 registry 或跨团队编排平台。
+- 不为了兼容旧产品数据引入 silent fallback。

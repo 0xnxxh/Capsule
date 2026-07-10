@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import HostlightCore
+@testable import CapsuleCore
 
 final class CredentialVaultTests: XCTestCase {
     private let password = Data("vault-test-master".utf8)
@@ -27,7 +27,7 @@ final class CredentialVaultTests: XCTestCase {
         await vault.lock()
         let lockedState = await vault.state()
         XCTAssertEqual(lockedState, .locked)
-        await XCTAssertThrowsHostlight(.vaultLocked) { _ = try await vault.credential(id: entry.id) }
+        await XCTAssertThrowsCapsule(.vaultLocked) { _ = try await vault.credential(id: entry.id) }
         try await vault.unlock(masterPassword: password)
         let restoredSecret = try await vault.credential(id: entry.id)
         XCTAssertEqual(restoredSecret, .password(Data("runtime-secret".utf8)))
@@ -40,7 +40,7 @@ final class CredentialVaultTests: XCTestCase {
         let updatedSecret = try await vault.credential(id: entry.id)
         XCTAssertEqual(updatedSecret, .password(Data("updated-secret".utf8)))
         try await vault.deleteCredential(id: entry.id)
-        await XCTAssertThrowsHostlight(.credentialMissing) { _ = try await vault.credential(id: entry.id) }
+        await XCTAssertThrowsCapsule(.credentialMissing) { _ = try await vault.credential(id: entry.id) }
     }
 
     func testWrongPasswordDoesNotModifyVault() async throws {
@@ -51,7 +51,7 @@ final class CredentialVaultTests: XCTestCase {
         await vault.lock()
         let original = try Data(contentsOf: fixture.vaultURL)
 
-        await XCTAssertThrowsHostlight(.vaultAuthenticationFailed) {
+        await XCTAssertThrowsCapsule(.vaultAuthenticationFailed) {
             try await vault.unlock(masterPassword: Data("wrong".utf8))
         }
         XCTAssertEqual(try Data(contentsOf: fixture.vaultURL), original)
@@ -68,7 +68,7 @@ final class CredentialVaultTests: XCTestCase {
         try await vault.changeMasterPassword(to: newPassword)
         await vault.lock()
 
-        await XCTAssertThrowsHostlight(.vaultAuthenticationFailed) {
+        await XCTAssertThrowsCapsule(.vaultAuthenticationFailed) {
             try await vault.unlock(masterPassword: password)
         }
         try await vault.unlock(masterPassword: newPassword)
@@ -90,7 +90,7 @@ final class CredentialVaultTests: XCTestCase {
         var data = try Data(contentsOf: fixture.vaultURL)
         data[data.startIndex] ^= 1
         try data.write(to: fixture.vaultURL)
-        await XCTAssertThrowsHostlight(.vaultDamaged) {
+        await XCTAssertThrowsCapsule(.vaultDamaged) {
             try await vault.unlock(masterPassword: password)
         }
     }
@@ -105,7 +105,7 @@ final class CredentialVaultTests: XCTestCase {
         )
         let original = try Data(contentsOf: fixture.vaultURL)
 
-        await XCTAssertThrowsHostlight(.vaultAuthenticationFailed) {
+        await XCTAssertThrowsCapsule(.vaultAuthenticationFailed) {
             try await vault.changeMasterPassword(to: Data())
         }
         XCTAssertEqual(try Data(contentsOf: fixture.vaultURL), original)
@@ -146,8 +146,8 @@ private struct VaultFixture {
     }
 }
 
-private func XCTAssertThrowsHostlight(
-    _ expected: HostlightError,
+private func XCTAssertThrowsCapsule(
+    _ expected: CapsuleError,
     operation: () async throws -> Void,
     file: StaticString = #filePath,
     line: UInt = #line
@@ -156,6 +156,6 @@ private func XCTAssertThrowsHostlight(
         try await operation()
         XCTFail("Expected \(expected)", file: file, line: line)
     } catch {
-        XCTAssertEqual(error as? HostlightError, expected, file: file, line: line)
+        XCTAssertEqual(error as? CapsuleError, expected, file: file, line: line)
     }
 }

@@ -1,61 +1,58 @@
-# Hostlight 文档中心
+# Capsule 文档中心
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Active
+最后更新：2026-07-10
 
-## 目标
+## 产品定义
 
-`docs/` 是 Hostlight 后续开发的产品、设计、工程、安全、测试和进度追踪入口。
+Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理工作台。
 
-Hostlight 是 macOS 原生 SSH 服务器工作台。它以 SSH 作为信任边界，把 Host 管理、健康状态、Docker、SFTP、快捷命令、终端和审计记录组织成一个本地优先的桌面工具。
+产品目标覆盖：
 
-凭据边界：Hostlight 不使用 Apple Keychain。MVP-0 使用由用户 master password 解锁的本地 Encrypted Credential Vault，并必须支持 password、private key、private key + passphrase 三种 SSH authentication。
+1. 添加和管理 SSH Server。
+2. 快速查看 Server 状态与 Last-Known 信息。
+3. 向目标 Server 发送 Command Snippet 并查看结构化结果。
+4. 在应用内进入交互式 SSH Terminal。
+5. 通过 SSH 查看和管理远端 Docker images、containers 与 Compose projects。
+6. 作为本地 Apple `container` GUI，管理资源、system 和 Apple `container` 版本更新。
 
-当前仓库尚未包含应用代码，因此文档先承担三件事：
+当前 `Verified` 仅为 SSH Safe Host Visibility 基座：Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、只读 Remote Probe、Last-Known View、Audit 和 Settings。Remote Command、Terminal、Remote Docker/Compose 和 Local Apple Container 均为 `Planned`。
 
-1. 锁定产品范围和术语，避免开发时反复重开方向讨论。
-2. 拆出 MVP-0 和后续功能门禁，避免把完整 P0 当成单个开发批次。
-3. 提供可持续追踪的任务、验收和 ADR 结构。
+## 核心原则
+
+- Native calm：使用 macOS 原生 split view、sheet、popover、menu 和 keyboard interaction。
+- Local-first：默认不上传 Host、路径、命令输出、凭据或运行时状态。
+- Runtime truth：状态来自 SSH probe、目标 Host 的 Docker/Compose CLI 或本机 Apple `container` CLI。
+- Explicit failure：错误暴露阶段、原因和恢复建议，禁止 silent fallback 和 mock success。
+- Visible impact：远程动作和本地容器 mutation 显示目标、渲染命令和影响范围。
+- Boundary separation：用户自由命令、Remote Docker/Compose typed action、Local Apple Container typed action 使用不同执行边界。
+- User-controlled update：Apple `container` 安装和更新必须显示来源、版本与影响，并由用户确认。
+
+## 当前兼容边界
+
+Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `capsule-vault` 加密域。身份切换前的目录、变量和 Vault 不会被自动发现或迁移。
 
 ## 阅读顺序
 
-1. `docs/CONTEXT.md`：术语表和产品边界。
-2. `docs/product/00-product-brief.md`：产品定位、用户、非目标。
-3. `docs/product/01-roadmap.md`：MVP-0、后续门禁和里程碑。
-4. `docs/engineering/00-architecture.md`：工程边界和待定技术决策。
-5. `docs/security/00-security-policy.md`：凭据、远程动作、审计和隐私约束。
-6. `docs/qa/00-verification.md`：验收矩阵和发布证据。
-7. `docs/PLAN.md` 与 `docs/TASKS.md`：当前执行计划和进度追踪。
+1. `docs/CONTEXT.md`：统一术语、状态标签和产品边界。
+2. `docs/product/00-product-brief.md`：定位、目标用户和非目标。
+3. `docs/product/01-roadmap.md`：已交付基座和后续 Gates。
+4. `docs/product/02-requirements.md`：六项目标对应的需求与验收。
+5. `docs/design/00-design-system.md`：当前 UI source of truth 和未来工作流扩展规则。
+6. `docs/engineering/00-architecture.md`：当前架构与三类计划执行边界。
+7. `docs/security/00-security-policy.md`：SSH、Remote Docker/Compose、Local Apple Container 和版本更新安全合同。
+8. `docs/qa/00-verification.md`：验证矩阵与发布证据入口。
+9. `docs/PLAN.md`、`docs/TASKS.md`：总体计划和当前执行状态。
 
-## 目录结构
+## 来源材料
 
-```text
-docs/
-├── README.md
-├── CONTEXT.md
-├── PLAN.md
-├── TASKS.md
-├── product/
-│   ├── 00-product-brief.md
-│   ├── 01-roadmap.md
-│   └── 02-requirements.md
-├── design/
-│   └── 00-design-system.md
-├── engineering/
-│   ├── 00-architecture.md
-│   └── 01-decision-log.md
-├── security/
-│   └── 00-security-policy.md
-├── qa/
-│   └── 00-verification.md
-└── adr/
-    └── README.md
-```
+`docs/capsule-docs/` 是早期 Apple `container` 单一产品方向的来源材料。它曾把 Remote Host、Compose 和 Apple `container` 自身更新排除在 MVP 外，这些边界已被当前产品目标取代；正式规范以 `docs/` 其余文档为准。
+
+进入 Apple `container` 开发前，必须重新核对当时的 Apple 官方安装、版本、更新和 CLI command surface。
 
 ## 文档维护规则
 
-- 产品事实优先写入 `docs/product/`，不要塞进 `docs/PLAN.md`。
-- 实现选择先写 `docs/engineering/01-decision-log.md`，达到不可逆或跨模块影响时再升级为 ADR。
-- 新功能进入开发前，必须在 `docs/product/01-roadmap.md` 中有门禁状态，并在 `docs/qa/00-verification.md` 中有验收证据位置。
-- 远程命令、凭据、文件覆盖、Docker 权限、审计和隐私相关改动，必须同步检查 `docs/security/00-security-policy.md`。
-- 当前任务进度只写 `docs/TASKS.md`；长期方向只写 `docs/PLAN.md`。
+- 每项能力必须标记 `Implemented`、`Verified` 或 `Planned`。
+- 产品事实写入 `docs/product/`；工程选择写入 decision log，跨模块不可逆决策升级 ADR。
+- 新 Gate 开发前同时具备需求、设计状态、安全合同、工程边界和 QA 位置。
+- 当前进度写入 `docs/TASKS.md`；长期顺序写入 `docs/PLAN.md` 和 roadmap。

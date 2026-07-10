@@ -1,4 +1,4 @@
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 struct HostEditorSheet: View {
@@ -98,7 +98,7 @@ struct HostEditorSheet: View {
                     .overlay(RoundedRectangle(cornerRadius: 5).stroke(Theme.border))
                 SecureField("Private-key passphrase", text: $draft.credential.passphrase)
                 Toggle("Save passphrase in encrypted Vault", isOn: $draft.credential.savePassphrase)
-                Text("When disabled, Hostlight asks for the passphrase before each connection after lock or restart.")
+                Text("When disabled, Capsule asks for the passphrase before each connection after lock or restart.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -1,5 +1,5 @@
 import Foundation
-import HostlightCore
+import CapsuleCore
 
 struct HostHealth {
     enum State: Equatable {
@@ -63,7 +63,7 @@ struct HostDraft: Identifiable {
 
     init() {}
 
-    init(host: HostlightCore.Host, reference: CredentialReference?) {
+    init(host: CapsuleCore.Host, reference: CredentialReference?) {
         hostID = host.id
         name = host.name
         hostname = host.hostname
@@ -77,8 +77,8 @@ struct HostDraft: Identifiable {
         credential.kind = reference?.kind ?? .password
     }
 
-    func makeHost(credentialReferenceID: UUID) -> HostlightCore.Host {
-        HostlightCore.Host(
+    func makeHost(credentialReferenceID: UUID) -> CapsuleCore.Host {
+        CapsuleCore.Host(
             id: hostID ?? UUID(),
             name: name.trimmingCharacters(in: .whitespacesAndNewlines),
             hostname: hostname.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -111,7 +111,7 @@ struct CredentialDraft {
         case .privateKey:
             return .privateKey(Data(privateKey.utf8), savedPassphrase: nil)
         case .privateKeyWithPassphrase:
-            guard !passphrase.isEmpty else { throw HostlightError.unsupportedPrivateKey }
+            guard !passphrase.isEmpty else { throw CapsuleError.unsupportedPrivateKey }
             return .privateKey(
                 Data(privateKey.utf8),
                 savedPassphrase: savePassphrase ? Data(passphrase.utf8) : nil
@@ -126,7 +126,7 @@ struct CredentialDraft {
         case .privateKey:
             return .privateKey(Data(privateKey.utf8), savedPassphrase: nil)
         case .privateKeyWithPassphrase:
-            guard !passphrase.isEmpty else { throw HostlightError.unsupportedPrivateKey }
+            guard !passphrase.isEmpty else { throw CapsuleError.unsupportedPrivateKey }
             return .privateKey(Data(privateKey.utf8), savedPassphrase: Data(passphrase.utf8))
         }
     }

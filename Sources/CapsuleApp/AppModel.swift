@@ -1,5 +1,5 @@
 import Foundation
-import HostlightCore
+import CapsuleCore
 import SwiftUI
 
 @MainActor
@@ -49,12 +49,12 @@ final class AppModel: ObservableObject {
             let blockedPaths = (try? ApplicationPaths.current())
                 ?? ApplicationPaths(dataDirectory: FileManager.default.temporaryDirectory)
             let blockedStoreURL = FileManager.default.temporaryDirectory
-                .appendingPathComponent("Hostlight-Blocked-\(UUID().uuidString).json")
+                .appendingPathComponent("Capsule-Blocked-\(UUID().uuidString).json")
             setup = (
                 blockedPaths,
                 MetadataStore(emptyFileURL: blockedStoreURL),
                 EncryptedCredentialVault(fileURL: blockedPaths.vaultURL),
-                "Hostlight blocked writes because the existing metadata format could not be read. Data path: \(blockedPaths.metadataURL.path)"
+                "Capsule blocked writes because the existing metadata format could not be read. Data path: \(blockedPaths.metadataURL.path)"
             )
         }
         paths = setup.0
@@ -64,11 +64,11 @@ final class AppModel: ObservableObject {
         Task { await reload() }
     }
 
-    var selectedHost: HostlightCore.Host? {
+    var selectedHost: CapsuleCore.Host? {
         document.hosts.first { $0.id == selectedHostID }
     }
 
-    var visibleHosts: [HostlightCore.Host] {
+    var visibleHosts: [CapsuleCore.Host] {
         let hosts = destination == .unhealthy
             ? document.hosts.filter { health(for: $0).isUnhealthy }
             : document.hosts
@@ -83,11 +83,11 @@ final class AppModel: ObservableObject {
         document.snapshots.first { $0.hostID == hostID }
     }
 
-    func credentialReference(for host: HostlightCore.Host) -> CredentialReference? {
+    func credentialReference(for host: CapsuleCore.Host) -> CredentialReference? {
         document.credentialReferences.first { $0.id == host.credentialReferenceID }
     }
 
-    func health(for host: HostlightCore.Host) -> HostHealth {
+    func health(for host: CapsuleCore.Host) -> HostHealth {
         HostHealth(snapshot: snapshot(for: host.id))
     }
 
@@ -169,7 +169,7 @@ final class AppModel: ObservableObject {
         guard ensureWritable() else { return false }
         var createdEntryID: UUID?
         do {
-            guard vaultState == .unlocked else { throw HostlightError.vaultLocked }
+            guard vaultState == .unlocked else { throw CapsuleError.vaultLocked }
             let secret = try draft.credential.makeSecret()
             try CredentialValidation.validate(try draft.credential.makeValidationSecret())
             let entry = try await vault.addCredential(
@@ -192,7 +192,7 @@ final class AppModel: ObservableObject {
                 do {
                     try await vault.deleteCredential(id: createdEntryID)
                 } catch {
-                    show(HostlightError.storageWriteFailed)
+                    show(CapsuleError.storageWriteFailed)
                     return false
                 }
             }
@@ -206,7 +206,7 @@ final class AppModel: ObservableObject {
         do {
             guard let id = draft.hostID,
                   let existing = document.hosts.first(where: { $0.id == id }) else {
-                throw HostlightError.storageWriteFailed
+                throw CapsuleError.storageWriteFailed
             }
             var host = draft.makeHost(credentialReferenceID: existing.credentialReferenceID)
             host.createdAt = existing.createdAt
@@ -218,7 +218,7 @@ final class AppModel: ObservableObject {
             if draft.replaceCredential {
                 guard vaultState == .unlocked,
                       let reference = credentialReference(for: existing) else {
-                    throw HostlightError.vaultLocked
+                    throw CapsuleError.vaultLocked
                 }
                 let oldEntry = try await vault.credentialEntry(id: reference.vaultEntryID)
                 let validationSecret = try draft.credential.makeValidationSecret()
@@ -249,7 +249,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func deleteHost(_ host: HostlightCore.Host, deleteCredential: Bool) async {
+    func deleteHost(_ host: CapsuleCore.Host, deleteCredential: Bool) async {
         guard ensureWritable() else { return }
         await perform {
             let reference = credentialReference(for: host)
@@ -281,11 +281,11 @@ final class AppModel: ObservableObject {
         guard ensureWritable() else { return }
         guard let host = document.hosts.first(where: { $0.id == hostID }),
               let reference = credentialReference(for: host) else {
-            show(HostlightError.missingCredentialReference)
+            show(CapsuleError.missingCredentialReference)
             return
         }
         guard vaultState == .unlocked else {
-            show(HostlightError.vaultLocked)
+            show(CapsuleError.vaultLocked)
             return
         }
         do {
@@ -321,9 +321,9 @@ final class AppModel: ObservableObject {
             try await store.appendAudit(
                 AuditRecord(kind: .probeSucceeded, hostID: hostID, outcome: .success, summary: "Read-only probe succeeded")
             )
-        } catch let HostlightError.trustRequired(presentation) {
+        } catch let CapsuleError.trustRequired(presentation) {
             pendingTrust = PendingTrust(hostID: hostID, previous: nil, presented: presentation)
-        } catch let HostlightError.hostKeyChanged(previous, presented) {
+        } catch let CapsuleError.hostKeyChanged(previous, presented) {
             pendingTrust = PendingTrust(hostID: hostID, previous: previous, presented: presented)
             do {
                 try await store.appendAudit(
@@ -338,12 +338,12 @@ final class AppModel: ObservableObject {
                 show(error)
             }
         } catch {
-            let hostlight = error as? HostlightError ?? .connectionFailed(.tcp)
+            let capsule = error as? CapsuleError ?? .connectionFailed(.tcp)
             let displaysLastKnown = snapshot(for: hostID) != nil
             let failure = ProbeFailure(
-                stage: failureStage(for: hostlight),
-                code: String(describing: hostlight),
-                message: hostlight.localizedDescription
+                stage: failureStage(for: capsule),
+                code: String(describing: capsule),
+                message: capsule.localizedDescription
             )
             do {
                 try await store.saveProbeFailure(hostID: hostID, failure: failure)
@@ -351,7 +351,7 @@ final class AppModel: ObservableObject {
                     AuditRecord(
                         kind: .connectionFailed,
                         hostID: hostID,
-                        outcome: hostlight == .operationCancelled ? .cancelled : .failure,
+                        outcome: capsule == .operationCancelled ? .cancelled : .failure,
                         summary: failure.message,
                         details: ["stage": failure.stage.rawValue]
                     )
@@ -370,7 +370,7 @@ final class AppModel: ObservableObject {
                         )
                     )
                 }
-                show(hostlight)
+                show(capsule)
             } catch {
                 show(error)
             }
@@ -445,7 +445,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    private func failureStage(for error: HostlightError) -> RemoteFailureStage {
+    private func failureStage(for error: CapsuleError) -> RemoteFailureStage {
         switch error {
         case .authenticationFailed: .authentication
         case .trustRequired, .hostKeyChanged: .knownHost

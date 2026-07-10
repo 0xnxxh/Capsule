@@ -1,184 +1,172 @@
-# 设计系统
+# Capsule UI/UX 设计系统
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Current UI Baseline
+最后更新：2026-07-10
 
-## 视觉原则
+## 设计目标
 
-Hostlight 应该像一个冷静、可信、信息密度高的 macOS 原生服务器工作台。
+Capsule 是冷静、可信、信息密度高的 macOS 原生基础设施工作台。当前实现是设计 source of truth；来源概念图和 `docs/capsule-docs/ux-spec.md` 只为未来模块提供原则，不得覆盖已经落地的布局和交互事实。
 
-关键词：
+关键词：Native Mac utility、dense but calm、host context、runtime truth、visible impact、explicit failure。
 
-- Native Mac utility。
-- Dark-first, light-capable。
-- Dense but calm。
-- Terminal-grade precision。
-- Observable infrastructure。
-- Command palette speed。
+## 当前窗口结构
 
-界面是工具，不是营销页。第一屏必须是可用工作台，不出现 hero、宣传文案或空洞欢迎页。
-
-## 概念图使用边界
-
-- `docs/images/` 用于布局、密度、层级和交互方向参考，不是安全或功能范围的规范来源。
-- 文档正文与概念图文字冲突时，以 `docs/CONTEXT.md`、产品、安全和工程文档为准。
-- `08-add-host-credentials.png` 与 `10-audit-settings.png` 中任何 Keychain、System SSH 或旧 Credential Source 文案均已废弃；实现必须显示 Hostlight Encrypted Credential Vault。
-
-## 色彩
-
-Dark mode 默认：
-
-| Token | Hex | 用途 |
-|---|---|---|
-| `bg.canvas` | `#0B0D10` | 主窗口背景 |
-| `bg.sidebar` | `#101318` | sidebar / groups |
-| `bg.panel` | `#151922` | Host List / Detail panels |
-| `bg.elevated` | `#1B202A` | popover、command palette、modal |
-| `border.subtle` | `#252B36` | 面板分隔线 |
-| `border.strong` | `#394150` | active/focus 边界 |
-| `text.primary` | `#F2F5F8` | 主文本 |
-| `text.secondary` | `#A7B0BD` | 次级文本 |
-| `text.muted` | `#687282` | 元数据 |
-| `accent.primary` | `#66E3B4` | 主行动、在线、选中 |
-| `accent.blue` | `#68A8FF` | SFTP、链接 |
-| `accent.purple` | `#A78BFA` | Command Snippet |
-| `status.warning` | `#F6C65B` | 警告 |
-| `status.danger` | `#FF6B6B` | 错误和危险动作 |
-| `status.paused` | `#9AA4B2` | 暂停和未知 |
-| `docker.cyan` | `#4DD0E1` | Docker 容器 |
-
-Light mode：
-
-| Token | Hex |
-|---|---|
-| `bg.canvas` | `#F6F7F9` |
-| `bg.sidebar` | `#ECEFF3` |
-| `bg.panel` | `#FFFFFF` |
-| `bg.elevated` | `#FFFFFF` |
-| `border.subtle` | `#D9DEE7` |
-| `text.primary` | `#101318` |
-| `text.secondary` | `#4E5968` |
-
-规则：
-
-- 红色只用于异常、失败、危险确认。
-- 绿色只用于在线、成功、主 CTA。
-- Docker 用 cyan 点缀，不把整个 Docker 区域染蓝。
-- 文件传输使用 blue，命令使用 purple，帮助用户建立模块记忆。
-
-## 字体
-
-默认使用 Apple 系统字体。
-
-| Role | Font | Size | Weight |
-|---|---|---:|---:|
-| Window title | SF Pro Display | 17 | 600 |
-| Section title | SF Pro Text | 13 | 600 |
-| Body | SF Pro Text | 13 | 400 |
-| Label | SF Pro Text | 11 | 500 |
-| Metadata | SF Pro Text | 11 | 400 |
-| Terminal | SF Mono | 13 | 400 |
-| Metric number | SF Mono | 12 | 500 |
-
-规则：
-
-- 不使用 viewport-based font scaling。
-- 字距保持 0。
-- 表格和指标数字用 SF Mono。
-- 详情页标题不能 hero 化。
-
-## 布局
-
-主窗口三栏：
+当前 `WorkspaceView` 使用水平三栏：
 
 ```text
-Sidebar 220px | Host List 360px | Detail flexible min 640px
+Sidebar 220px | Host List 320–420px | Detail flexible, min 360px
 ```
 
-最小窗口：900x620。
+- Window minimum：`900x620`。
+- Default size：`1220x760`。
+- Sidebar：固定 220px。
+- Host List：ideal 360px，范围 320–420px。
+- Detail：占用剩余空间。
+- Host row：72px。
 
-Sidebar：
+当前 Sidebar：
 
-- Workspaces、Groups、Tags、Smart Views。
-- Smart Views：All Hosts、Unhealthy、Transfers、Recent Commands、Favorites。
-- 底部：Settings、Audit Log。
+- 产品名与 `SAFE HOST VISIBILITY` 范围标签。
+- All Hosts、Unhealthy。
+- Vault 状态与入口。
+- Audit Log、Settings。
 
-Host List：
+当前 Detail：
 
-- Host row 固定高度 72px。
-- 显示 status dot、host name、tags、hostname、environment、latency、CPU、memory、disk、Docker badge、transfer badge、last updated。
+- Host header、Refresh、Edit/Delete menu。
+- Last-Known failure banner。
+- Overview metrics 与字段级错误。
+- Connection metadata。
 
-Detail：
+## 当前视觉 token
 
-- 顶部固定 Host header。
-- 快捷按钮：Connect Terminal、Upload、Run Command、Refresh。
-- 右侧菜单：Edit、Duplicate、Delete、Audit。
-- Tabs：Overview、Docker、Files、Commands、Terminal、Audit。
+以下值来自 `WorkspaceView.swift` 的 `Theme`：
 
-## 组件规则
+| Token | Value | 用途 |
+| --- | --- | --- |
+| `canvas` | `#0B0D10` 近似 | 主详情背景 |
+| `sidebar` | `#101318` 近似 | Sidebar |
+| `panel` | `#151922` 近似 | List panel |
+| `elevated` | `#1B202A` 近似 | selected row、sheet surface |
+| `border` | `#252B36` 近似 | separator/border |
+| `primaryText` | `#F2F5F8` 近似 | 主文本 |
+| `accent` | `#66E3B5` 近似 | 主行动、healthy、selected |
+| `warning` | `#F6C65B` 近似 | warning、missing Vault |
+| `danger` | `#FF6B6B` 近似 | offline、failure、destructive |
 
-- 图标按钮优先使用 SF Symbols 或项目选定 icon library。
-- 文本按钮只用于明确命令，例如 `Connect`、`Run`、`Upload`。
-- Destructive 按钮默认 outline，确认弹窗内才可红色实心。
-- 圆角 6px，toolbar icon button 28x28。
-- Overview 使用 unframed sections，不做卡片套卡片。
-- Host row selected 状态使用 `bg.elevated` 和左侧 3px `accent.primary`。
-- unhealthy 不整行染红，只在 status dot、异常 badge 和指标处标红。
+规则：
 
-## 关键屏幕
+- 红色只表示错误、offline 或 destructive impact。
+- 绿色表示 healthy、成功或主要行动，不承担装饰用途。
+- unknown 使用 secondary，不伪装成 healthy。
+- selected row 使用 elevated background + 左侧 3px accent bar。
+- 不整行渲染危险色。
 
-- Host list overview。
-- Host detail / status。
-- Docker management。
-- SFTP dual-pane file transfer。
-- Quick command block output。
-- Command palette。
-- Add Host / credentials flow。
-- Known Host Verification flow。
-- Audit Log。
-- Settings。
+## 字体与密度
 
-Add Host / credentials flow 必须提供：
+- 默认 SF Pro；指标、latency、command/JSON surfaces 使用 monospaced design / SF Mono。
+- Section/body 基准 13pt，metadata 10–11pt。
+- 标题保持工具级层次，不使用 hero typography。
+- 固定密度优先于响应式放大；小窗口通过缩减内容或明确最小尺寸处理。
 
-- Password。
-- Private Key。
-- Private Key + Passphrase。
-- `Save passphrase in encrypted Vault` 的显式选择，默认不静默保存。
-- Vault locked 时先显示 unlock flow，不把解锁失败伪装为 SSH authentication failure。
+## 当前组件规则
 
-Settings 必须显示：
+- 使用 SwiftUI、SF Symbols、system sheet、alert、confirmation dialog。
+- Primary action 使用 bordered prominent + accent tint。
+- More actions 使用 menu，不堆满 header。
+- Overview 使用轻量 section 和 adaptive metric grid，不做卡片套卡片。
+- 空状态使用 `ContentUnavailableView`，说明下一步和 Vault 前置条件。
+- startup blocker 覆盖工作台并阻止写入，不以空数据继续。
+- Vault、Known Host 和 passphrase 使用独立 sheet，避免把安全决策塞进通用 alert。
 
-- Credential Storage：Hostlight Encrypted Credential Vault。
-- Vault lock 状态、Lock Now、Change Master Password。
-- 明确说明 Hostlight 不使用 Apple Keychain，master password 无法由系统恢复。
+## 当前状态设计
 
-## 交互规则
+- Loading：局部 `ProgressView`，保留工作区结构。
+- Empty：说明为什么为空和可执行下一步。
+- Offline：保留 Last-Known 数据，同时显示 failure message 与 sampled time。
+- Unknown：字段显示 `Unknown` / `—` 并提供字段级原因。
+- Destructive：Delete Host 使用 confirmation dialog，说明 snapshot、trusted key 和可选 credential 影响。
 
-- 所有远程动作必须显示执行中、成功、失败状态。
-- 高风险动作必须确认。
-- 命令运行中可以取消。
-- SFTP 队列不阻塞其他操作。
-- Docker restart 后自动刷新容器状态。
-- Offline Host 的详情显示 Last-Known View，不显示空白。
-- `⌘R` 刷新当前 Host，`⌘⇧R` 刷新当前列表。
-- `⌘U` 打开上传，`⌘K` 打开 Command Palette。
+## 目标信息架构
 
-## 错误和空状态
+状态：`Planned`
 
-首次空状态只保留最小引导：
+未来功能沿用相同三栏心智模型，不新建相互割裂的 dashboard shell：
 
-- Add Host。
-- Import SSH Config。
+```text
+Sidebar context navigation | Host / Resource List | Inspector / Detail
+```
 
-连接失败必须显示阶段：
+顶层 Sidebar 计划入口：Servers、Local Containers、Command History、Audit、Settings。
 
-- DNS。
-- TCP。
-- SSH handshake。
-- Auth。
-- Known hosts。
-- Remote Probe。
+Server 上下文：
 
-Docker 无权限必须说明当前用户无法访问 Docker socket，不自动执行权限修改。
+- Host Overview：status、connection、Last-Known、Refresh。
+- Commands：Command Snippets 与 Command Blocks。
+- Terminal：该 Host 的 Interactive SSH Terminal sessions。
+- Docker：containers、images、Compose projects。
 
-SFTP 失败必须区分路径、权限、剩余空间、连接中断等类别。
+Local Containers 上下文：
+
+- Dashboard、Containers、Images、Volumes、Networks、Registries、System、Runtime Version、Diagnostics。
+
+Resource List：
+
+- 稳定扫描字段、search/filter、status、stale time。
+- selection 驱动右侧 detail，不为每项默认打开新窗口。
+
+Inspector / Detail：
+
+- Host Overview、command output、terminal、logs、stats、inspect JSON、dependencies、actions。
+- mutation action 固定展示 Command Preview。
+- destructive action 固定展示 Destructive Impact。
+- structured failure panel 展示 command、exit status、stderr、copy/open-in-Terminal。
+
+Host selection 必须持续可见，避免用户在多个远端 Server 之间执行 Docker/Compose 或 Command Snippet 时失去目标上下文。
+
+## 未来 Remote Command 与 Terminal
+
+状态：`Planned`
+
+- Command Snippet 从 Host detail 或 Commands 入口发起，执行前固定显示目标 Host、渲染命令、变量和风险。
+- Command Block 使用 monospaced surface 分离 command、stdout、stderr 和 exit status，不把输出混成聊天气泡。
+- Interactive SSH Terminal 是独立 PTY surface，必须显示 Host identity 和连接状态；不能用单次命令输出控件伪装终端。
+- `apt update` 等可能改变系统状态的 snippet 不使用“一键无确认”交互。
+
+## 未来 Remote Docker 与 Compose
+
+状态：`Planned`
+
+- Docker 入口位于选定 Host 上下文内，不与 Local Containers 列表混排。
+- Containers、Images、Compose Projects 使用 resource list + detail；每页持续显示 Host badge。
+- Compose action 以 project 为影响边界，`down`、remove volumes、recreate 等选项必须列出 services、containers、networks 和 volumes。
+- Docker daemon unavailable、permission denied、Compose unavailable 和 stale snapshot 使用不同 blocked/error state。
+
+## 未来 mutation sheet 合同
+
+Run、build、delete、prune、login、Compose mutation、system operation 和 Apple `container` update 统一采用：
+
+1. 输入与 validation。
+2. 影响对象或 capability requirements。
+3. 由 command model 生成的完整 preview。
+4. secret redaction 提示。
+5. 执行状态、取消和结构化结果。
+
+禁止 view 自行拼 command string；preview 与执行 argv 必须同源。
+
+Apple `container` 安装/更新 sheet 还必须显示 current/target version、官方来源、权限请求、service interruption、running container impact 和更新后验证状态；禁止后台静默更新。
+
+## Keyboard 与 macOS 行为
+
+当前：`⌘R` 刷新当前 Host。
+
+计划：
+
+- `⌘K` Command Palette。
+- New Command、Open Terminal 和 resource-specific create/run shortcut。
+- Copy command、Open in Terminal、Reveal path 使用标准 menu/toolbar placement。
+- Menu bar status 只在 runtime discovery 稳定后进入 polish gate。
+
+## 概念图边界
+
+`docs/images/` 记录早期功能方向，其中 Docker、SFTP、Command、Terminal 画面均为 `Planned`，不是当前 UI 证据。Docker 概念图只能作为 Remote Docker/Compose 方向参考，不能暗示本地 Apple `container` 已实现。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。

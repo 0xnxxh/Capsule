@@ -1,162 +1,142 @@
-# Hostlight 上下文
+# Capsule 上下文与术语
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Active
+最后更新：2026-07-10
 
 ## 产品边界
 
-Hostlight 是 macOS 原生 SSH 服务器工作台。
+Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理工作台。
 
-默认前提：
+- `Implemented / Verified`：SSH Server 管理、安全凭据、Known Host、只读状态与 Last-Known 基座。
+- `Planned`：Remote Command、Command Snippets、Interactive SSH Terminal、Remote Docker/Compose、Local Apple Container 和版本管理。
+- 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
+- Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 
-- SSH 是信任边界。
-- 本地优先，不默认上传服务器信息、凭据、命令输出或远端路径。
-- 不使用 Apple Keychain 保存或管理 Hostlight 凭据。
-- Password、private key 和用户明确选择保存的 private-key passphrase 由 Hostlight Encrypted Credential Vault 在本地加密保存；Vault 由用户主密码解锁。
-- 不安装远端 agent。
-- 不默认开启 Docker TCP API。
-- 官网直发版本优先，App Store 能力差异后置验证。
+## 状态标签
 
-## 术语表
+### Implemented
 
-### Host
+代码已存在，不能单独表示质量门已通过。
 
-远端机器在 Hostlight 中保存和管理的服务器资产。
+### Verified
 
-包含连接身份、分组元数据、健康状态、文件路径、命令历史和审计历史。
+实现已通过对应自动化或手动验证，并有证据位置。
 
-避免使用：Server row、session string、machine entry。
+### Planned
 
-### Workspace
+只有产品、设计、工程和验收意图，不代表当前可用。
 
-Host、Group、Smart View、Snippet 和 Audit Record 的顶层本地组织空间。
+## 当前领域术语
 
-避免使用：Organization、project。除非未来定义 Team/Vault 产品模型，否则不要把 Workspace 称为 team。
+### Host / SSH Server
 
-### Group
+Capsule 通过 SSH 保存和管理的远端服务器资产，包含地址、端口、用户名、环境、标签和 Credential Reference，不包含 secret。正式 domain model 使用 `Host`，用户文案可使用 Server。
 
-Workspace 内用户定义的一组 Host。
+### Host Health
 
-避免使用：Folder。
-
-### Tag
-
-用于筛选、搜索和视觉分类 Host 的轻量标签。
-
-当一个 Host 可以拥有多个标签时，不要把 Tag 称为 Group。
-
-### Environment
-
-Host 的风险分类，例如 production、staging、development、homelab。
-
-当风险策略依赖这个值时，不要把 Environment 称为普通 Tag。
-
-### Health Indicator
-
-Host 当前或最后已知状态的紧凑用户可见摘要，异常时必须给出原因。
-
-避免使用：没有原因的红点。
+由最近一次 Host Snapshot 与失败原因推导的 `healthy`、`warning`、`offline` 或 `unknown` 状态。
 
 ### Host Snapshot
 
-最近一次本地保存的 Host 观测结果，包含 reachability、健康指标、Docker summary 和采集错误。
-
-避免使用：Monitoring event、telemetry record。
-
-### Last-Known View
-
-基于最近 Host Snapshot 和 Audit Record 展示的离线 Host 详情。
-
-已有 Host 离线时应展示 Last-Known View，而不是空状态。
+一次只读 Remote Probe 的结构化结果，当前包含 latency、CPU、memory、root disk、uptime、采样时间和字段级错误。
 
 ### Remote Probe
 
-Hostlight 通过 SSH 运行的只读采集命令，用于生成 Host Snapshot。
+Capsule 通过 SSH 执行的固定 allowlisted 只读命令。当前命令编译在二进制内，不接受用户输入；原始输出解析后释放。
 
-Remote Probe 必须 allowlisted、bounded、parsed、redacted，并独立审计。
+### Last-Known View
 
-避免使用：Silent background command、generic Remote Action。
-
-### Remote Action
-
-Hostlight 通过 SSH 或 SFTP 发起的远程操作，会改变远端状态或获取用户选择的远端数据。
-
-Remote Action 必须可预期、可取消、可审计。危险动作必须确认。
-
-避免使用：Background job。
-
-### Docker Action
-
-通过 Host 的 SSH trust channel 影响 Docker 状态的 Remote Action。
-
-避免使用：Docker API call，除非实现确实不再是 SSH-first 合同。
-
-### Destructive Docker Action
-
-可能删除 container、image、volume、network 或 build cache 的 Docker Action。
-
-避免使用：cleanup、prune shortcut。
-
-### Transfer Job
-
-一个排队的 SFTP 上传或下载任务，包含进度、冲突处理、取消和重试状态。
-
-避免使用：File copy，除非不涉及队列行为。
-
-### Conflict Resolution
-
-用户对 Transfer Job 路径冲突做出的明确处理决定。
-
-避免使用：Silent overwrite。
-
-### Command Snippet
-
-带变量、环境约束和风险等级的可复用命令模板。
-
-避免使用：Macro、script、automation，除非它执行多步逻辑。
-
-### Command Run
-
-一次渲染后的 Command Snippet 或 ad hoc command 在单个 Host 上的执行。
-
-避免使用：Terminal session、log line。
-
-### Command Block
-
-Command Run 的结构化 UI 记录，包含渲染后的命令、时间、exit code、stdout、stderr 和后续动作。
-
-避免使用：Raw terminal output。
-
-### Audit Record
-
-本地、用户可查看的记录，覆盖连接、信任决策、Remote Probe 生命周期、Last-Known View 访问、Credential Reference 生命周期、Remote Action、Docker Action、Transfer Job 和 Command Run。
-
-避免使用：Analytics event、cloud log。
+连接失败时展示最近一次有效 Host Snapshot，同时明确显示失败原因和快照时间。不得把旧数据伪装成实时状态。
 
 ### Credential Reference
 
-Hostlight metadata 指向 Encrypted Credential Vault 中 secret material 的非秘密本地引用。
-
-Credential Reference 本身不得包含 password、private key、passphrase、Vault master password 或可还原 secret 的派生数据。
-
-避免使用：Password field、secret copy。
+metadata 指向 Encrypted Credential Vault entry 的非秘密引用，只保存 UUID、类型、展示名和时间信息。
 
 ### Encrypted Credential Vault
 
-Hostlight 自有的本地加密凭据容器，用于保存 SSH password、private key 和用户明确选择保存的 private-key passphrase。
-
-Vault 由用户提供的 master password 解锁；Hostlight 不保存 master password，也不依赖 Apple Keychain 自动解锁。
-
-避免使用：Keychain、system credential store、plaintext credential database。
+Capsule 自有的本地加密凭据容器，保存 SSH password、private key 和用户明确选择保存的 private-key passphrase。Vault 由 master password 解锁；master password 不持久化，app 重启后 locked。
 
 ### Known Host Verification
 
-用户可见的 SSH host key 信任决策，包括首次确认和 changed-key 警告。
+用户可见的 SSH host key 首次确认、拒绝和 changed-key 阻断流程。未知或变化的 key 不得静默接受。
 
-避免使用：Silent SSH acceptance。
+### Audit Record
+
+本地、用户可查看的操作记录。当前覆盖 Vault、Credential、Host、connection、trust、probe 和 Last-Known；不得包含 secret 或未声明的原始远端输出。
+
+## 计划中的远端操作术语
+
+### Remote Command
+
+用户明确发起并发送到单个 Host 的非交互命令。它可以是一次性输入，也可以由 Command Snippet 渲染产生；不同于当前固定 Remote Probe。
+
+### Command Snippet
+
+带变量、风险级别、环境限制、timeout 和确认策略的可复用远端命令模板，例如 Linux package update。
+
+### Command Block
+
+一次 Remote Command 的结构化 UI 记录，包含 Host、渲染命令、exit status、stdout、stderr、duration 和后续动作。
+
+### Interactive SSH Terminal
+
+基于 SSH PTY 的交互式 session，支持输入、终端输出、resize、keepalive、disconnect 和显式关闭。它不等同于执行一次 Remote Command。
+
+### Remote Docker Context
+
+绑定到一个 Host 的远端 Docker Engine/CLI 能力。Capsule 通过该 Host 的 SSH transport 执行 typed Docker action，不默认连接 Docker TCP API。
+
+### Compose Project
+
+由远端 Docker Compose CLI 报告的 project、services、containers、networks 和 volumes 集合。它属于 Remote Docker Context，不属于本地 Apple Container 资源模型。
+
+### Remote Runtime Snapshot
+
+远端 Docker/Compose 查询的结构化结果，必须记录 Host、采样时间、CLI/capability version 和 stale/error 状态。
+
+## 计划中的 Apple container 术语
+
+### Local Runtime
+
+本机 Apple `container` service、CLI 和其管理的资源集合。它与 Remote Host/Remote Docker 是不同信任边界。
+
+### Capability Snapshot
+
+基于 macOS、Apple silicon、CLI installed version、system service 和 command availability 生成的只读能力描述。
+
+### Runtime Version State
+
+Apple `container` 的 `missing`、`unsupported`、`outdated`、`current` 或 `unknown` 状态，包含当前版本、可用目标版本、来源和检查时间。
+
+### Runtime Update Plan
+
+用户确认安装或更新前的结构化计划，包含 current/target version、官方来源、命令或安装动作、权限、service interruption、running container impact 和更新后验证步骤。
+
+### CLI Truth
+
+GUI 列表、详情和操作结果来自实际远端或本地 CLI 输出；禁止维护无法对账的第二套运行时状态。
+
+### Command Preview
+
+mutation 前展示将执行的 executable/argv 或远端渲染命令及受影响对象。Secret 必须 redacted；preview 与实际执行必须来自同一 command model。
+
+### Command Result
+
+一次执行的结构化结果：target、command、startedAt、duration、termination status、stdout、stderr 和 redaction metadata。
+
+### Destructive Impact
+
+删除、prune、kill、Compose down 或 system/update 操作前展示的对象、依赖、空间/停机影响和不可逆性。
+
+### Local Container Resource
+
+Apple `container` 管理的 container、image、volume、network 或 registry context。它不是 Host 或 Remote Docker resource 的子类型。
 
 ## 命名规则
 
-- 文档中的用户可见概念优先使用术语表中的英文名。
-- 中文说明可以保留，但概念名第一次出现时使用英文。
-- Feature gate、Audit Record kind、data model object 使用 PascalCase 或英文短语，避免同义词漂移。
+- 产品展示名：`Capsule`。
+- Swift module/target/type：PascalCase，例如 `CapsuleCore`、`CapsuleError`。
+- Apple 官方产品和 CLI：Apple `container`；不要写成 Apple Container Engine 等自创名称。
+- Docker Compose 用户概念使用 `Compose Project`，命令能力按目标 Host 实际可用版本检测。
+- shell/path/container fixture：`capsule`；environment variables：`CAPSULE_*`。
+- 计划能力必须显式标记 `Planned`，不得用现在时暗示已实现。

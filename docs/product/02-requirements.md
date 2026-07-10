@@ -1,123 +1,144 @@
-# 需求规格
+# Capsule 需求规格
 
-状态：Draft  
-最后更新：2026-07-08
+状态：Active
+最后更新：2026-07-10
 
-## 用户故事
+## 状态规则
 
-### 使用 SSH 凭据连接
+- `Verified`：当前代码和证据支持。
+- `Implemented`：代码存在，但不能单独表示发布质量门通过。
+- `Planned`：后续 Gate 的验收合同，不代表已实现。
 
-作为用户，我可以为 Host 选择 password、private key 或 private key + passphrase 认证，并将凭据保存在 Hostlight 本地加密 Vault 中，不依赖 Apple Keychain。
+## R1. 添加与管理 SSH Server
 
-验收标准：
+状态：`Verified`
 
-- 三种认证路径都属于 MVP-0 必需能力，不能以其中一条成功代替其余路径。
-- Vault 由用户 master password 解锁，master password 不得持久化。
-- Private key 和 passphrase 不得写入 Host metadata、日志或 Audit Record。
-- Passphrase 只有在用户明确选择保存时才进入 Vault；否则仅在当前解锁会话内使用。
-- Vault 锁定、master password 错误、Credential Reference 缺失必须显示明确原因，不能 silent fallback。
+作为用户，我可以保存 Host 地址、端口、用户名、环境、标签和凭据引用，并编辑或删除 Server。
 
-### 查看服务器概况
+验收：Host validation、duplicate detection、atomic mutation、credential cascade 和 UI empty/error states 有测试或发布证据。
 
-作为用户，我打开 Hostlight 后，可以在 Host List 中看到所有服务器的在线状态、延迟、CPU、内存、磁盘、Docker 异常、传输任务和最后刷新时间，快速判断是否需要处理。
+## R2. 安全保存并使用 SSH 凭据
 
-验收标准：
+状态：`Verified`
 
-- 每台 Host 有清晰 Health Indicator。
-- 异常 Host 可优先排序或置顶。
-- 指标超过阈值时显示颜色和简短原因，不能只显示红点。
-- 不可用指标显示 unknown 和原因，不能伪装为正常。
+作为用户，我可以使用 password、private key 或 private key + passphrase authentication，并通过 Capsule Encrypted Credential Vault 管理 secret。
 
-### 查看详情和处理 Docker
+验收：三条认证路径真实连接；Vault 重启后 locked；secret 不进入 metadata、日志、Audit 或临时明文文件；locked/wrong/damaged/missing 分别显式失败。
 
-作为用户，我点进一台 Host 后，可以看到状态详情和 Docker 容器列表，并对容器执行 restart、logs、inspect 等非破坏性动作。
+## R3. 快速查看 SSH Server 状态
 
-验收标准：
+状态：`Verified`
 
-- 无 Docker 权限时显示原因和修复建议。
-- 执行动作前显示目标容器名和命令预览。
-- 执行结果保存为 Audit Record。
-- Destructive Docker Action 不进入 MVP。
+作为用户，我可以查看 reachability、latency、CPU、memory、root disk、uptime、采样时间和错误原因。
 
-### 快速传文件
+验收：Remote Probe 只运行固定只读命令；状态区分 healthy/warning/offline/unknown；失败保留并标记 Last-Known；支持 timeout 和 cancellation。
 
-作为用户，我可以把本地文件拖到远端目录，看到进度并在失败后重试，不必打开单独的 SFTP app。
+## R4. 明确信任与本地审计
 
-验收标准：
+状态：`Verified`
 
-- 支持上传、下载、取消、暂停、继续。
-- 覆盖冲突必须确认。
-- 失败显示 SSH/SFTP 错误原因和可操作建议。
-- 1GB 文件恢复能力必须先通过 library spike 验证，不能默认承诺。
+作为用户，我可以确认首次 host key、拒绝未知 key、阻断 changed key，并查看不含 secret 的 Audit Record。
 
-### 执行快捷命令
+## R5. 执行 Remote Command 与 Command Snippet
 
-作为用户，我可以对单台 Host 执行预设命令，如 `docker compose ps`、`systemctl status nginx`、`tail -n 200 app.log`，并看到结构化输出。
+状态：`Planned`
 
-验收标准：
+作为用户，我可以选择目标 Host，发送一次性命令或带变量的 Command Snippet，例如 `apt update`。
 
-- Command Snippet 支持变量。
-- 高风险命令二次确认。
-- 输出包含开始时间、结束时间、duration、exit code、stdout、stderr。
-- 输出按 Command Block 展示，可复制、重跑、保存为 snippet。
+验收：
 
-## 概念数据模型
+- 执行前展示 Host、渲染后命令、风险级别和环境限制。
+- 结果区分 stdout、stderr、exit status、timeout 和 cancellation。
+- Snippet variables 有类型/必填校验；高风险操作必须再次确认。
+- output 有上限或 backpressure；secret 在 owner 层 redacted。
+- preview 与实际发送内容来自同一个 command model，执行写入 Audit。
 
-| 对象 | 字段 |
-|---|---|
-| Host | id, name, hostname, port, username, authRef, tags, environment, groupId, defaultRemotePath, createdAt, updatedAt |
-| CredentialRef | id, kind, vaultEntryId, displayName, lastUsedAt |
-| CredentialVault | id, formatVersion, kdfParameters, encryptedPayload, createdAt, updatedAt |
-| HostSnapshot | hostId, sampledAt, latencyMs, cpu, memory, disk, network, dockerSummary, errors |
-| DockerContainer | hostId, id, name, image, status, health, ports, cpu, memory, restartCount |
-| TransferJob | id, hostId, direction, localPath, remotePath, size, transferred, status, error, createdAt |
-| CommandSnippet | id, name, command, variables, riskLevel, allowedEnvironments, timeoutSec |
-| CommandRun | id, hostId, snippetId, commandRendered, startedAt, endedAt, exitCode, stdoutRef, stderrRef |
-| AuditRecord | id, kind, hostId, actor, startedAt, endedAt, outcome, summary, redactedDetailsRef |
+## R6. 交互式 SSH Terminal
 
-说明：
+状态：`Planned`
 
-- `jumpHostId` 属于 P1，不进入 MVP-0 UI、验证、导入和测试。
-- 字段列表是概念模型，不是数据库 schema。
-- 持久化、加密、迁移和删除规则由 `docs/engineering/00-architecture.md` 与安全文档继续细化。
+作为用户，我可以在 Capsule 内打开目标 Host 的交互式 SSH Terminal 并进行操控。
 
-## 信息架构
+验收：
 
-```mermaid
-flowchart TD
-  A["Sidebar: Workspaces / Groups / Tags"] --> B["Host List"]
-  B --> C["Host Detail"]
-  C --> D["Overview / Status"]
-  C --> E["Docker"]
-  C --> F["Files / SFTP"]
-  C --> G["Commands"]
-  C --> H["Terminal"]
-  C --> I["Audit"]
-  J["Command Palette"] --> B
-  J --> F
-  J --> G
-```
+- 使用 PTY session，支持 terminal resize、keepalive、disconnect 和显式 close。
+- trust、credential、network 和 remote exit 分别显示。
+- paste safety、large output 和 session cleanup 有测试。
+- Open in Terminal 只作为辅助 handoff，不替代内置终端需求。
 
-## 错误分类
+## R7. 查看远端 Docker 与 Compose
 
-MVP-0 至少需要区分：
+状态：`Planned`
 
-- DNS failure。
-- TCP connection failure。
-- SSH handshake failure。
-- Authentication failure。
-- Known host first use。
-- Known host changed。
-- Remote Probe timeout。
-- Remote Probe parse failure。
-- Permission denied。
-- Offline Last-Known View。
+作为用户，我可以通过 Host 的 SSH 连接查看远端 Docker images、containers 和 Compose projects。
 
-后续功能继续扩展：
+验收：
 
-- Docker permission failure。
-- Docker command timeout。
-- SFTP path conflict。
-- SFTP permission denied。
-- Local file access denied。
-- Command Snippet validation failure。
+- 分别检测 Docker binary、daemon access、Engine version、Compose availability/version。
+- 支持 images、running/stopped containers、logs、stats、ports、inspect。
+- 支持 Compose projects、services、containers 和 config summary。
+- UI 与目标 Host 同时间 CLI 输出可对账；stale 数据显示采样时间。
+- 不要求 Docker TCP API，不自动修改远端权限或安装组件。
+
+## R8. 管理远端 Docker 与 Compose
+
+状态：`Planned`
+
+作为用户，我可以操作 containers、images 和 Compose projects。
+
+验收：
+
+- Container：start、stop、restart、kill、remove、exec。
+- Image：pull、tag、remove、prune。
+- Compose：pull、up、down、start、stop、restart、logs。
+- 每次执行展示 Host、资源、实际命令和影响；Compose destructive action 展示 services、containers、networks、volumes 影响。
+- 成功后重新查询远端 truth；失败保留旧 truth 并展示 exit status/stderr。
+
+## R9. 发现与管理 Apple container 版本
+
+状态：`Planned`
+
+作为用户，我可以知道本机是否支持 Apple `container`、当前安装和运行状态，并管理其安装与更新。
+
+验收：
+
+- binary、macOS、architecture、installed version、service 和 command capability 分开报告。
+- 更新检查只使用进入开发时重新确认的 Apple 官方来源和官方版本语义。
+- 安装/更新前展示 current/target version、来源、权限要求、预计 service interruption 和受影响 running containers。
+- 用户明确确认后才执行；禁止静默自动安装或更新。
+- 执行失败展示真实 command/exit status/stderr；更新后重新验证 version、service 和关键 CLI smoke path。
+- 只有官方机制能可靠支持时才提供 downgrade/rollback；否则明确标记不支持。
+
+## R10. 查看与管理本地 Apple Container 资源
+
+状态：`Planned`
+
+作为用户，我可以查看和管理 local containers、images、volumes、networks、registries 和 system service。
+
+验收：
+
+- Containers：list/detail/logs/stats/inspect/run/start/stop/kill/delete。
+- Images：list/pull/build/inspect/tag/push/delete/prune。
+- Volumes/Networks：list/create/inspect/delete/prune 与 dependency hints。
+- Registries：login/logout，secret 不进入 preview/history/logs/diagnostics。
+- mutation preview 与 execution 共享 typed command；destructive action 展示影响对象。
+- UI 数据可与 Apple `container` CLI truth 对账。
+
+## R11. Capsule 身份与数据边界
+
+状态：`Implemented`
+
+- package、module、target、bundle、executable、环境变量和 Application Support 目录使用 Capsule 身份。
+- Capsule 只识别 `CAPSULE_*` 与 `Application Support/Capsule`。
+- 不自动读取或迁移身份切换前的数据、环境变量或 Vault。
+
+## 共同错误与安全合同
+
+所有 operation 必须满足：
+
+- 明确输入、目标 Host/resource 和 trust boundary。
+- 明确 timeout、cancellation、成功条件和 post-action refresh。
+- 失败不改变为 success，不用空数据冒充正常。
+- secret redaction 在数据 owner 层完成，不依赖每个 view 自行处理。
+- destructive operation 提供 impact confirmation。
+- 用户自由命令、Remote Docker typed action 和 Local Apple Container typed action 不通过同一个无约束字符串接口执行。

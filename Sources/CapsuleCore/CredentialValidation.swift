@@ -6,7 +6,7 @@ public enum CredentialValidation {
         switch secret {
         case .password(let password):
             guard !password.isEmpty, String(data: password, encoding: .utf8) != nil else {
-                throw HostlightError.authenticationFailed
+                throw CapsuleError.authenticationFailed
             }
         case .privateKey(let data, let passphrase):
             do {
@@ -15,7 +15,7 @@ public enum CredentialValidation {
                     decryptionKey: passphrase
                 )
             } catch {
-                throw HostlightError.unsupportedPrivateKey
+                throw CapsuleError.unsupportedPrivateKey
             }
         }
     }

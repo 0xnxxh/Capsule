@@ -3,11 +3,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "Hostlight",
+    name: "Capsule",
     platforms: [.macOS(.v15)],
     products: [
-        .library(name: "HostlightCore", targets: ["HostlightCore"]),
-        .executable(name: "Hostlight", targets: ["HostlightApp"])
+        .library(name: "CapsuleCore", targets: ["CapsuleCore"]),
+        .executable(name: "Capsule", targets: ["CapsuleApp"])
     ],
     dependencies: [
         .package(url: "https://github.com/orlandos-nl/Citadel.git", exact: "0.12.1"),
@@ -18,7 +18,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "HostlightCore",
+            name: "CapsuleCore",
             dependencies: [
                 "Citadel",
                 .product(name: "NIOSSH", package: "swift-nio-ssh"),
@@ -31,12 +31,12 @@ let package = Package(
             ]
         ),
         .executableTarget(
-            name: "HostlightApp",
-            dependencies: ["HostlightCore"]
+            name: "CapsuleApp",
+            dependencies: ["CapsuleCore"]
         ),
         .testTarget(
-            name: "HostlightCoreTests",
-            dependencies: ["HostlightCore"]
+            name: "CapsuleCoreTests",
+            dependencies: ["CapsuleCore"]
         )
     ]
 )

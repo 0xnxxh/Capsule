@@ -5,13 +5,13 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>Hostlight</string>
+    <string>Capsule</string>
     <key>CFBundleIdentifier</key>
-    <string>io.hostlight.app</string>
+    <string>io.capsule.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Hostlight</string>
+    <string>Capsule</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
