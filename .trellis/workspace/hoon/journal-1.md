@@ -138,3 +138,39 @@ Completed Gate 0 with bounded background refresh and cancellation, explicit snap
 ### Next Steps
 
 - None - task complete
+
+
+## Session 5: Gate 1 Remote Command and Command Snippets
+
+**Date**: 2026-07-10
+**Task**: Gate 1 Remote Command and Command Snippets
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified bounded single-Host Remote Command, typed Command Snippets, redacted Audit, packaged UI E2E, controlled OpenSSH/APT coverage, one-time passphrase regression fix, release checks, and archived the Gate 1 task tree.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `5e1c224` | (see git log) |
+| `7710bba` | (see git log) |
+| `35d62c5` | (see git log) |
+| `e2e41cd` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete

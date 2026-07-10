@@ -8,7 +8,7 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 4
+- **Total Sessions**: 5
 - **Last Active**: 2026-07-10
 <!-- @@@/auto:current-status -->
 
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~140 | Active |
+| `journal-1.md` | ~176 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 5 | 2026-07-10 | Gate 1 Remote Command and Command Snippets | `5e1c224`, `7710bba`, `35d62c5`, `e2e41cd` | `main` |
 | 4 | 2026-07-10 | Gate 0 SSH Foundation Hardening | `8e60afb`, `fe60a7b` | `main` |
 | 3 | 2026-07-10 | Capsule project migration | `7ac8829` | `main` |
 | 2 | 2026-07-10 | Capsule MVP-0 release gate correction | `2210b56` | `main` |
