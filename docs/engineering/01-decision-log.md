@@ -1,7 +1,7 @@
 # 决策日志
 
-状态：MVP-0 Decisions Accepted
-最后更新：2026-07-10
+状态：MVP-0 through Gate 3 Decisions Accepted
+最后更新：2026-07-11
 
 ## 使用规则
 
@@ -292,3 +292,57 @@
 升级 ADR 条件：
 
 - 已满足；terminal emulator 选择涉及安全、分发和跨模块接口，记录为 Accepted `ADR 0002`。
+
+## D-20260711-gate3-remote-docker-read-contract
+
+状态：Accepted
+
+背景：
+
+- Gate 3 需要通过已验证的 Host SSH transport 读取远端 Docker/Compose
+  当次 CLI truth，同时保持 Remote Command、Interactive Terminal 和 typed
+  Docker execution boundary 分离。
+- Docker/Compose command surface 随版本变化，当前官方 reference 支持
+  Docker images/ps/stats 的结构化 format，以及 Compose ls/ps/config JSON；
+  仅凭版本号仍不能证明每个目标 Host 支持所需 flag。
+- Gate 3 的 logs、inspect 和 Compose config 可能产生大输出，不能在每次
+  主刷新中对全部资源无界采集。
+- 现有 Apple `container` integration fixture 可运行独立 Linux VM。受控
+  试验显示 `--virtualization` 会因不支持 nested virtualization 失败，而
+  `docker:dind` 配合 `vfs` storage driver 能启动真实 Docker daemon。
+
+选择：
+
+- 建立独立 `RemoteDockerAdapter`，唯一拥有 typed read command rendering、
+  Engine/Compose version detection、required-flag capability probes、parser 和
+  capability mapping；UI 与任意 Remote Command 输入接口都不能提供 Docker
+  shell string。
+- Gate 3 主刷新只采集 discovery、images、all containers、one-shot stats 和
+  Compose project/container summaries；logs、ports、inspect、Compose config
+  使用 Host/resource-bound typed on-demand read，全部有 timeout/output bound。
+- 暂定最低验证 lane 为 Docker Engine/CLI 24.0.9 + Compose 2.24.7，代表性
+  新版本 lane 为 Docker 27.5.1 + Compose 2.32.4。版本号与 `--help` capability
+  probe 必须同时满足；不支持时显式失败，不解析脆弱 table 输出。
+- Runtime snapshot 只保存在内存；每个 request/result/resource 携带 Host ID、
+  capability version 和 `sampledAt`。失败保留 last success 但标记
+  Last-Known/error；cancellation 不写入迟到状态。
+- Integration 使用 run-scoped `docker:<version>-dind` Apple-container Linux VM，
+  `--cap-add ALL`、空 `DOCKER_TLS_CERTDIR`、`--storage-driver=vfs`，并安装校验
+  Docker 官方 release 的 pinned Compose plugin；禁止 `--virtualization`。
+- 不使用 Docker TCP API、sudo fallback、自动安装、chmod/socket/group 修改、
+  legacy `docker-compose` fallback 或 Gate 4 mutation。
+
+影响：
+
+- Gate 3 可以复用 SSH auth/trust/connect/cleanup，而不复用 Remote Command
+  UI/confirmation/任意字符串合同。
+- 大输出变成显式用户触发且仍有界，主刷新保持可取消和可对账。
+- 低于最低 lane 或缺少 required flag 的 Host 会显示 unsupported；Capsule
+  不会 silent fallback 到未经验证的文本 parser。
+- Fixture 会下载较大的多架构 Docker 镜像，但只创建可销毁、唯一命名的
+  测试资源，不触碰个人或生产 Docker server。
+
+升级 ADR 条件：
+
+- 引入新依赖、Docker TCP API、持久化资源 schema、跨 workspace 通用 runner、
+  legacy Compose fallback，或 Gate 4 mutation 复用后形成不可逆跨模块合同。

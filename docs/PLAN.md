@@ -22,6 +22,7 @@
 - Gate 0 SSH Foundation Hardening：20 Host benchmark、并发 8 的 active-scene background refresh、10 分钟 stale policy、probe 合同、metadata/Vault 分离备份恢复。
 - Gate 1 Remote Command 与 Command Snippets：immutable preview/execution request、bounded one-shot SSH exec、typed Snippet CRUD、risk/environment confirmation、redacted Audit、最小 UI 闭环。
 - Gate 2 Interactive SSH Terminal：immutable PTY request/state machine、bounded byte stream、离线 xterm.js adapter、paste safety、单前台 SwiftUI loop 和 privacy-safe Audit；实现与 release gate 已通过。
+- Gate 3 Remote Docker Read Path：独立 typed adapter、Docker/Compose discovery、images/containers/stats、typed logs/ports/inspect/config、runtime-only stale/Last-Known state、Host-bound UI 与受控多版本 CLI parity；实现与 release gate 已通过。
 - Audit、Settings、build/test/integration/package/launch 证据。
 - Capsule package、bundle、runtime data 与文档身份迁移。
 
@@ -63,9 +64,12 @@
 
 ### Gate 3：Remote Docker Read Path
 
-- 通过 SSH 发现 Docker/Compose capability。
-- 查看 images、running/stopped containers、logs、stats、inspect、ports 和 Compose projects/services。
-- 所有状态来自目标服务器当次 Docker CLI 输出，不维护第二套运行时真相。
+- 状态：Verified；Trellis parent 与三个有序 child tasks 保持未归档，等待用户明确授权后再 archive。
+- 通过已验证 SSH transport 发现 Docker binary、daemon access、Engine/API、Compose version 与 required output capabilities。
+- 查看 images、running/stopped containers、one-shot stats，并通过 typed on-demand read 查看 logs、inspect、ports 与 Compose config summary。
+- Compose projects、services 与 containers 使用远端专属 Host-bound domain model；所有 sampled result/resource 携带 `sampledAt` 与 capability schema/version。
+- runtime snapshot 只保存在内存；失败保留 Last-Known 并显式标记 stale/error，不维护第二套权威资源数据库。
+- Docker 24.0.9 / Compose 2.24.7 与 Docker 27.5.1 / Compose 2.32.4 受控 Linux fixtures、同 Host CLI parity、packaged UI smoke 和完整 release gate 证据记录于 `docs/qa/gate3-remote-docker-read-evidence.md`。
 
 ### Gate 4：Remote Docker 与 Compose Mutations
 
@@ -112,6 +116,6 @@
 - 当前基座：build、unit、controlled SSH integration、secret scan、package、launch。
 - Remote Command：preview/执行一致、exit status、timeout、cancellation、redaction、Audit。
 - SSH Terminal：PTY lifecycle、resize、paste、disconnect、credential/trust failure。
-- Remote Docker/Compose：多版本 fixture、read parity、mutation impact、post-action refresh。
+- Remote Docker/Compose：Gate 3 多版本 read fixture/parity 已验证；Gate 4 mutation impact 与 post-action refresh 仍为 Planned。
 - Apple `container`：discovery、version/update fixture、CLI parity、service/resource smoke path。
 - 文档：六项用户目标均有需求、路线、架构、安全和 QA 映射，且状态标签一致。

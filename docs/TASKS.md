@@ -2,19 +2,19 @@
 
 最后更新：2026-07-11
 
-## 当前任务：Gate 2 Interactive SSH Terminal
+## 当前任务：Gate 3 Remote Docker Read Path
 
-状态：Completed / Verified / Archived
+状态：Completed / Verified / Unarchived
 
-- [x] 核验基线 `88555fe`、干净工作树与 Gate 1 parent/child archive。
-- [x] 修正 `docs/PLAN.md` 的 Gate 1 状态和实际 archive 路径。
-- [x] 创建 Gate 2 parent task 与 SSH PTY Core/Lifecycle、Terminal Emulation/Input Safety、UI/Integration/Verification 三个 child tasks。
-- [x] 比较 terminal emulation 候选的维护、许可证、macOS/Swift 兼容、体积和安全边界。
-- [x] 用户批准离线 xterm.js dependency；`ADR 0002` 已转为 Accepted，planning review 完成。
-- [x] 完成 SSH PTY Core/Lifecycle child task；保持未归档以遵守最终用户门禁。
-- [x] 按 TDD 完成 PTY core、terminal safety、UI/integration 与受控 loopback OpenSSH 验证。
-- [x] 完成 build、全量 unit、integration、secret scan、package、codesign、launch 和最终证据报告。
-- [x] 用户已确认执行 git add、单个 Gate 2 commit 与 Trellis archive；不得自行 push。
+- [x] 核验 `main` 基线 `4e40b95`、干净工作树与 Gate 0–2 archive；未重做 Gate 2。
+- [x] 创建 Gate 3 parent task，并按 Core Adapter、Integration/Fixtures、UI/Verification 建立三个有序 child tasks。
+- [x] 记录 Docker 24.0.9 / Compose 2.24.7 最低 lane 与 Docker 27.5.1 / Compose 2.32.4 代表性新 lane decision log；未新增依赖或 ADR。
+- [x] 按 TDD 完成独立 `RemoteDockerAdapter`、Host-bound runtime state、typed on-demand read、failure taxonomy、Audit 与 cleanup。
+- [x] 完成受控 Linux Docker/Compose fixtures、真实 SSH、多版本 CLI parity、timeout/cancel/large output 与 Gate 0–2 integration regression。
+- [x] 完成 Host-bound SwiftUI、manual refresh、sampled/stale/error/Last-Known、资源与 typed detail 展示。
+- [x] 完成 clean build、全量 unit/integration、secret scan、package、plist、codesign、launch 与最终 packaged UI smoke。
+- [x] 完成 R7/roadmap/architecture/security/QA 与 `docs/qa/gate3-remote-docker-read-evidence.md`。
+- [ ] Git staging、commit、Trellis archive 与 push 均等待用户明确批准。
 
 ## 已完成基线：MVP-0 Safe Host Visibility
 
@@ -71,13 +71,6 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 
 ## 后续 Backlog
 
-### Gate 3：Remote Docker Read Path
-
-- [ ] 目标 Host Docker Engine 与 Compose capability discovery。
-- [ ] Images、containers、logs、stats、ports、inspect。
-- [ ] Compose projects、services、containers 与 config summary。
-- [ ] CLI output parity、version fixtures、stale/error states。
-
 ### Gate 4：Remote Docker 与 Compose Mutations
 
 - [ ] Container start/stop/restart/kill/remove/exec。
@@ -107,8 +100,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 
 ## Review
 
-完成情况：Gate 0、Gate 1 与 Gate 2 均已验证并归档；Gate 2 实现、clean build、全量回归、真实 SSH、packaged UI、package/codesign/launch 与证据复核均已完成。
+完成情况：Gate 0、Gate 1 与 Gate 2 已验证并归档；Gate 3 read-only 实现、clean build、全量回归、真实 SSH/Docker/Compose、packaged UI、package/codesign/launch 与证据复核均已完成，parent/child tasks 按用户要求保持未归档。
 
-遗留问题：Gate 3–7 未实现。Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
+遗留问题：Gate 4–7 未实现。Remote Docker/Compose mutation 与 Apple `container` 更新仍不能写成当前能力。
 
-完成门：Gate 2 实现与验证全部通过；最终范围/证据/风险报告已确认，单个 feature commit 与 task archive 已获授权；未 push。
+完成门：Gate 3 实现与验证全部通过；未 git add、commit、archive 或 push，等待用户明确授权。

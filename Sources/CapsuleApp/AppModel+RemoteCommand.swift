@@ -167,7 +167,9 @@ extension AppModel {
                 previous: nil,
                 presented: presentation,
                 remoteCommandRequest: request,
-                terminalRequest: nil
+                terminalRequest: nil,
+                remoteDockerRefreshRequest: nil,
+                remoteDockerReadRequest: nil
             )
         case .hostKeyChanged(let previous, let presented):
             pendingTrust = PendingTrust(
@@ -175,7 +177,9 @@ extension AppModel {
                 previous: previous,
                 presented: presented,
                 remoteCommandRequest: request,
-                terminalRequest: nil
+                terminalRequest: nil,
+                remoteDockerRefreshRequest: nil,
+                remoteDockerReadRequest: nil
             )
             do {
                 try await store.appendAudit(

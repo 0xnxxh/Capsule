@@ -4,29 +4,6 @@ import SwiftUI
 
 @MainActor
 final class AppModel: ObservableObject {
-    enum Destination: Hashable {
-        case allHosts
-        case unhealthy
-        case snippets
-        case audit
-        case settings
-    }
-
-    struct PendingTrust: Identifiable {
-        let id = UUID()
-        let hostID: UUID
-        let previous: HostKeyPresentation?
-        let presented: HostKeyPresentation
-        let remoteCommandRequest: RemoteCommandExecutionRequest?
-        let terminalRequest: SSHTerminalSessionRequest?
-    }
-
-    enum PendingPassphrase: Equatable {
-        case refresh(UUID)
-        case remoteCommand(RemoteCommandExecutionRequest)
-        case terminal(SSHTerminalSessionRequest)
-    }
-
     @Published var document = MetadataDocument()
     @Published var destination: Destination = .allHosts
     @Published var selectedHostID: UUID?
@@ -39,6 +16,8 @@ final class AppModel: ObservableObject {
     @Published var terminalPresentation: TerminalPresentation?
     @Published var terminalAdapter: TerminalEmulatorAdapter?
     @Published var terminalSecurityPrompt: TerminalSecurityPrompt?
+    @Published var remoteDockerPresentations: [UUID: RemoteDockerPresentation] = [:]
+    @Published var activeRemoteDockerRequest: RemoteDockerActiveRequest?
     @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
@@ -51,6 +30,7 @@ final class AppModel: ObservableObject {
     let refreshCoordinator: HostRefreshCoordinator
     let remoteCommandCoordinator: RemoteCommandCoordinator
     let terminalCoordinator: SSHTerminalCoordinator
+    let remoteDockerCoordinator: RemoteDockerCoordinator
     let backupService: LocalBackupService
     let backgroundRefreshScheduler = BackgroundRefreshScheduler(
         cadence: HostRefreshPolicy.cadence
@@ -59,6 +39,7 @@ final class AppModel: ObservableObject {
     var freshnessTicker: Task<Void, Never>?
     var terminalEventTask: Task<Void, Never>?
     var terminalPendingSize: TerminalSize?
+    var cancelledRemoteDockerRequestIDs: Set<UUID> = []
     private var lastKnownAuditHostID: UUID?
 
     convenience init() {
@@ -100,6 +81,11 @@ final class AppModel: ObservableObject {
             vault: setup.2,
             executor: SSHTerminalExecutor(service: terminalService)
         )
+        let remoteDockerCoordinator = RemoteDockerCoordinator(
+            store: setup.1,
+            vault: setup.2,
+            executor: RemoteDockerService()
+        )
         self.init(
             paths: setup.0,
             store: setup.1,
@@ -107,6 +93,7 @@ final class AppModel: ObservableObject {
             refreshCoordinator: refreshCoordinator,
             remoteCommandCoordinator: remoteCommandCoordinator,
             terminalCoordinator: terminalCoordinator,
+            remoteDockerCoordinator: remoteDockerCoordinator,
             backupService: LocalBackupService(
                 store: setup.1,
                 vault: setup.2
@@ -123,6 +110,7 @@ final class AppModel: ObservableObject {
         refreshCoordinator: HostRefreshCoordinator,
         remoteCommandCoordinator: RemoteCommandCoordinator,
         terminalCoordinator: SSHTerminalCoordinator,
+        remoteDockerCoordinator: RemoteDockerCoordinator? = nil,
         backupService: LocalBackupService,
         startupBlocker: String? = nil,
         autoReload: Bool = false
@@ -133,6 +121,12 @@ final class AppModel: ObservableObject {
         self.refreshCoordinator = refreshCoordinator
         self.remoteCommandCoordinator = remoteCommandCoordinator
         self.terminalCoordinator = terminalCoordinator
+        self.remoteDockerCoordinator = remoteDockerCoordinator
+            ?? RemoteDockerCoordinator(
+                store: store,
+                vault: vault,
+                executor: RemoteDockerService()
+            )
         self.backupService = backupService
         self.startupBlocker = startupBlocker
         if autoReload { Task { await reload() } }
@@ -144,40 +138,15 @@ final class AppModel: ObservableObject {
         let coordinator = refreshCoordinator
         let remoteCommands = remoteCommandCoordinator
         let terminals = terminalCoordinator
+        let remoteDocker = remoteDockerCoordinator
         Task {
             await scheduler.stop {
                 await coordinator.cancelAll()
             }
             await remoteCommands.cancelAll()
             await terminals.cancelAll()
+            await remoteDocker.cancelAll()
         }
-    }
-
-    var selectedHost: CapsuleCore.Host? {
-        document.hosts.first { $0.id == selectedHostID }
-    }
-
-    var visibleHosts: [CapsuleCore.Host] {
-        let hosts = destination == .unhealthy
-            ? document.hosts.filter { health(for: $0).isUnhealthy }
-            : document.hosts
-        return hosts.sorted { lhs, rhs in
-            let left = health(for: lhs).sortOrder
-            let right = health(for: rhs).sortOrder
-            return left == right ? lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending : left < right
-        }
-    }
-
-    func snapshot(for hostID: UUID) -> HostSnapshot? {
-        document.snapshots.first { $0.hostID == hostID }
-    }
-
-    func credentialReference(for host: CapsuleCore.Host) -> CredentialReference? {
-        document.credentialReferences.first { $0.id == host.credentialReferenceID }
-    }
-
-    func health(for host: CapsuleCore.Host) -> HostHealth {
-        HostHealth(snapshot: snapshot(for: host.id), now: freshnessNow)
     }
 
     func reload() async {
@@ -192,6 +161,9 @@ final class AppModel: ObservableObject {
     func selectHost(_ id: UUID?) async {
         if terminalPresentation?.request.host.id != id {
             await cancelTerminal()
+        }
+        if activeRemoteDockerRequest?.hostID != id {
+            await cancelRemoteDocker()
         }
         selectedHostID = id
         guard let id,
@@ -244,6 +216,7 @@ final class AppModel: ObservableObject {
         await stopBackgroundRefresh()
         await cancelTerminal()
         await cancelAllRemoteCommands()
+        await cancelRemoteDocker()
         await vault.lock()
         await perform {
             try await store.appendAudit(
@@ -318,6 +291,7 @@ final class AppModel: ObservableObject {
             )
             await cancelTerminal(for: id)
             await cancelRemoteCommand(for: id)
+            await cancelRemoteDocker(for: id)
             if draft.replaceCredential {
                 guard vaultState == .unlocked,
                       let reference = credentialReference(for: existing) else {
@@ -357,6 +331,7 @@ final class AppModel: ObservableObject {
         await refreshCoordinator.cancel(hostID: host.id)
         await cancelTerminal(for: host.id)
         await cancelRemoteCommand(for: host.id)
+        await cancelRemoteDocker(for: host.id)
         await perform {
             let reference = credentialReference(for: host)
             if deleteCredential, let reference {
@@ -405,6 +380,8 @@ final class AppModel: ObservableObject {
             let hostID = pendingTrust.hostID
             let request = pendingTrust.remoteCommandRequest
             let terminalRequest = pendingTrust.terminalRequest
+            let dockerRefreshRequest = pendingTrust.remoteDockerRefreshRequest
+            let dockerReadRequest = pendingTrust.remoteDockerReadRequest
             self.pendingTrust = nil
             await reload()
             if let terminalRequest {
@@ -414,6 +391,16 @@ final class AppModel: ObservableObject {
                 )
             } else if let request {
                 await executeRemoteCommand(request, unsavedPassphrase: nil)
+            } else if let dockerRefreshRequest {
+                await refreshRemoteDocker(
+                    request: dockerRefreshRequest,
+                    unsavedPassphrase: nil
+                )
+            } else if let dockerReadRequest {
+                await readRemoteDocker(
+                    request: dockerReadRequest,
+                    unsavedPassphrase: nil
+                )
             } else {
                 await refresh(hostID: hostID, unsavedPassphrase: nil)
             }

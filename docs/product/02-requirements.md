@@ -82,7 +82,7 @@
 
 ## R7. 查看远端 Docker 与 Compose
 
-状态：`Planned`
+状态：`Verified`
 
 作为用户，我可以通过 Host 的 SSH 连接查看远端 Docker images、containers 和 Compose projects。
 
@@ -93,6 +93,10 @@
 - 支持 Compose projects、services、containers 和 config summary。
 - UI 与目标 Host 同时间 CLI 输出可对账；stale 数据显示采样时间。
 - 不要求 Docker TCP API，不自动修改远端权限或安装组件。
+- 每个 request/result/resource 绑定 Host ID；sampled resource 携带 `sampledAt` 与 capability schema/version。
+- binary missing、daemon unavailable、permission denied、unsupported version/output、parser failure 与 SSH trust/credential/transport/timeout/cancellation 分别显示。
+- runtime snapshot 只作内存 sampled cache；失败保留 Last-Known 并标记 error，不建立第二套权威资源数据库。
+- Gate 3 不包含 start/stop/remove/pull/up/down/exec 等 mutation；这些操作仍属于 R8/Gate 4。
 
 ## R8. 管理远端 Docker 与 Compose
 

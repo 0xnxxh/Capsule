@@ -228,6 +228,7 @@ extension AppModel {
         await stopBackgroundRefresh()
         await cancelTerminal()
         await cancelAllRemoteCommands()
+        await cancelRemoteDocker()
         await refreshCoordinator.cancelAll()
     }
 
@@ -395,7 +396,9 @@ extension AppModel {
             previous: previous,
             presented: presented,
             remoteCommandRequest: nil,
-            terminalRequest: request
+            terminalRequest: request,
+            remoteDockerRefreshRequest: nil,
+            remoteDockerReadRequest: nil
         )
         terminalSecurityPrompt = .trust(request.id)
     }

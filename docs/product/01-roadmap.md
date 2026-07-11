@@ -60,12 +60,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 3：Remote Docker Read Path
 
-状态：`Planned`
+状态：`Verified`
 目标：通过 SSH 查看目标服务器的 Docker 与 Compose truth。
 
 范围：Docker/Compose capability detection、image/container list、logs、stats、inspect、ports、Compose projects/services/containers、manual refresh、stale state。
 
 出口：UI 可与同一 Host 同时间 CLI 输出对账；Docker 不存在、权限不足、daemon stopped、Compose 不可用和 parser failure 均明确显示。
+
+已验证：Docker 24.0.9 / Compose 2.24.7 与 Docker 27.5.1 / Compose 2.32.4 两条受控 Linux lane；真实 SSH discovery/read parity、typed detail reads、timeout/cancellation/large-output/cleanup、Host-bound packaged UI smoke 与完整发布门禁。证据：`docs/qa/gate3-remote-docker-read-evidence.md`。
 
 ## Gate 4：Remote Docker 与 Compose Mutations
 

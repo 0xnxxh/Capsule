@@ -1,6 +1,6 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0、Gate 0、Gate 1 与 Gate 2 Verified；后续 Gates Planned
+状态：SSH MVP-0、Gate 0、Gate 1、Gate 2 与 Gate 3 Verified；后续 Gates Planned
 最后更新：2026-07-11
 
 ## 原则
@@ -8,7 +8,7 @@
 - 能自动测就自动测；安全能力覆盖拒绝、失败、timeout 和 cancellation。
 - 发布声明回指 requirement、implementation、test 和 known risk。
 - `Implemented` 不自动等于 `Verified`。
-- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2 evidence 记录于 `docs/qa/gate2-interactive-terminal-evidence.md`。
+- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2 evidence 记录于 `docs/qa/gate2-interactive-terminal-evidence.md`，Gate 3 evidence 记录于 `docs/qa/gate3-remote-docker-read-evidence.md`。
 - 版本更新测试不得在无隔离、无恢复方案和无用户确认时修改开发机运行时。
 
 ## 当前验证命令
@@ -78,7 +78,7 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 
 ## Remote Docker 与 Compose matrix
 
-状态：`Planned`
+状态：Gate 3 Discovery / Read `Verified`；Gate 4 Mutation `Planned`
 
 ### Discovery / Read
 
@@ -87,8 +87,14 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 - image/container/logs/stats/inspect/ports 与同时间 CLI parity。
 - Compose projects/services/containers/config summary parity。
 - malformed/partial output rejection、sampledAt/stale state。
+- Docker 24.0.9 / Compose 2.24.7 与 Docker 27.5.1 / Compose 2.32.4 真实 daemon/CLI lane。
+- binary missing、daemon stopped、permission denied、Compose unavailable、unsupported version/output、parser failure、SSH trust/credential/transport/timeout/cancellation 分别验证。
+- AppModel same-request trust/passphrase resume、Host selection cancellation、late-result rejection 与 runtime-only Last-Known state。
+- packaged UI 对同一 controlled Host 显示 Current sample、Host identity、版本/能力、1 image、6 containers、Compose project/services/container names；Inspect full ID 与 CLI 一致，Compose config summary 可读取。
 
-### Mutation
+证据：`RemoteDockerAdapterTests`、`RemoteDockerRequestTests`、`RemoteDockerFreshnessTests`、`RemoteDockerServiceTests`、`RemoteDockerCoordinatorTests`、`AppModelRemoteDockerTests`、`RemoteDockerIntegrationTests`、`RemoteDockerAppIntegrationTests` 与 `docs/qa/gate3-remote-docker-read-evidence.md`。
+
+### Mutation（Gate 4，Planned）
 
 - typed action preview 等于实际远端命令，且绑定正确 Host/resource。
 - container start/stop/restart/kill/remove/exec 后重新查询 truth。
@@ -123,7 +129,7 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
-- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command 与 Command Snippets。
+- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command、Command Snippets、Interactive SSH Terminal 与 Remote Docker Read Path。
 - 正式文档不得继续把 Remote Host、Compose 或 Apple `container` version update 写为产品非目标。
 - Remote Docker/Compose 与 Local Apple Container 不得写成共享 adapter/resource model。
 

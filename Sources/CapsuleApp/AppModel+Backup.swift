@@ -15,6 +15,7 @@ extension AppModel {
         await stopBackgroundRefresh()
         await cancelTerminal()
         await cancelAllRemoteCommands()
+        await cancelRemoteDocker()
         do {
             try await backupService.restoreMetadata(data)
             await reload()
@@ -47,6 +48,7 @@ extension AppModel {
         await stopBackgroundRefresh()
         await cancelTerminal()
         await cancelAllRemoteCommands()
+        await cancelRemoteDocker()
         do {
             try await backupService.restoreEncryptedVault(
                 data,

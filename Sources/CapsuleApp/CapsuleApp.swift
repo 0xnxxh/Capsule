@@ -50,7 +50,8 @@ final class CapsuleAppDelegate: NSObject, NSApplicationDelegate {
     ) -> NSApplication.TerminateReply {
         let terminalIsActive = model?.terminalPresentation != nil
         let remoteCommandIsActive = model?.activeRemoteCommandRequest != nil
-        guard terminalIsActive || remoteCommandIsActive else {
+        let remoteDockerIsActive = model?.activeRemoteDockerRequest != nil
+        guard terminalIsActive || remoteCommandIsActive || remoteDockerIsActive else {
             return .terminateNow
         }
         guard !terminationReplyPending else { return .terminateLater }

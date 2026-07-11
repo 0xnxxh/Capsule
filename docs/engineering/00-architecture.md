@@ -1,6 +1,6 @@
 # Capsule 工程架构
 
-状态：SSH visibility foundation、Remote Command 与 Interactive SSH Terminal Verified
+状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read Path Verified
 最后更新：2026-07-11
 
 ## 当前仓库事实
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets 与单前台 Interactive SSH Terminal；不包含 Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
+- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal 与 read-only Remote Docker/Compose adapter；不包含 Gate 4 Docker mutation 或 Apple `container` product adapter/version manager。
 
 ## 当前模块与数据流
 
@@ -22,9 +22,12 @@ flowchart LR
   Model --> Refresh["HostRefreshCoordinator"]
   Model --> Command["RemoteCommandCoordinator"]
   Model --> Terminal["SSHTerminalCoordinator"]
+  Model --> Docker["RemoteDockerCoordinator"]
   Refresh --> SSH["SSHProbeService"]
   Command --> CommandSSH["RemoteCommandService"]
   Terminal --> TerminalSSH["SSHTerminalService"]
+  Docker --> DockerAdapter["RemoteDockerAdapter"]
+  DockerAdapter --> DockerSSH["RemoteDockerService / bounded SSH exec"]
   Model --> Emulator["TerminalEmulatorAdapter / WKWebView"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
@@ -58,6 +61,9 @@ flowchart LR
 - `SSHTerminalCoordinator`：immutable Host/credential revalidation、Trust/passphrase resume、privacy-safe start/terminal Audit 和 cancel-waits-for-Audit lifecycle。
 - `SSHTerminalService`：独立、单会话、bounded SSH PTY byte stream；显式 PTY/shell reply、input、resize、watchdog、close/cancel 和 zero-resource outcome。
 - `TerminalEmulatorAdapter`：承载离线 xterm.js 6.0.0 的 ephemeral locked-down WebKit boundary；checksum、message schema、parser acknowledgement、bounded scrollback、paste interception 和 navigation/network denial。
+- `RemoteDockerAdapter`：typed read command rendering、Docker/Compose version detection、required flag probes、parser 与 capability mapping 的唯一 owner。
+- `RemoteDockerCoordinator`：current Host/Vault/Known Host revalidation、runtime-only sampled/Last-Known state、start/terminal Audit、Host/resource identity validation 与 cancel-waits-for-cleanup lifecycle。
+- `RemoteDockerService`：把 adapter 生成的固定 read command 交给共享 SSH exec transport；每个 operation 使用 timeout 与 4/1/5 MiB 或 detail 8/1/9 MiB stdout/stderr/combined bound。
 
 ## 当前 SSH runtime 边界
 
@@ -78,7 +84,7 @@ flowchart LR
 
 ## 执行架构
 
-三类执行模式必须分离：
+四类执行模式必须分离：
 
 ```mermaid
 flowchart TB
@@ -119,6 +125,8 @@ flowchart TB
 - adapter 是 Docker/Compose version detection、argv rendering、parser 和 capability mapping 的唯一 owner。
 - 不接受 UI 拼接的任意 Docker shell string，不默认使用 Docker TCP API。
 - Docker resources 和 Compose projects 使用远端专属 domain model，必须携带 Host ID、sampledAt 和 capability version。
+- 主刷新采集 discovery、images、all containers、one-shot stats 与 Compose project/container summaries；logs、ports、inspect、Compose config 是 typed on-demand read。
+- 当前最低验证 lane 是 Docker 24.0.9 + Compose 2.24.7，代表性新 lane 是 Docker 27.5.1 + Compose 2.32.4；版本与 required `--help` capability probe 必须同时满足。
 
 ### `AppleContainerAdapter`
 
@@ -150,7 +158,8 @@ flowchart TB
 | Remote SSH probe | Implemented | host impersonation、auth、unbounded I/O | `SSHProbeService` |
 | Remote Command | Implemented | shell semantics、secret/output leak、wrong Host | `RemoteCommandCoordinator` / `RemoteCommandService` |
 | Interactive SSH PTY | Verified | paste injection、session leak、unbounded stream、untrusted emulator output | `SSHTerminalCoordinator` / `SSHTerminalService` / `TerminalEmulatorAdapter` |
-| Remote Docker/Compose | Planned | wrong Host/resource、version drift、destructive dependency | `RemoteDockerAdapter` |
+| Remote Docker/Compose read | Verified | wrong Host/resource、version drift、unbounded/partial output | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
+| Remote Docker/Compose mutation | Planned | destructive dependency、stale impact、wrong target | future Gate 4 typed action owner |
 | Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |
 | Apple runtime update | Planned | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
 | Registry credentials | Planned | secret in argv/history/logs | future credential policy |
@@ -161,7 +170,7 @@ flowchart TB
 - Controlled SSH integration：三种 auth、trust、changed-key、timeout、cancellation、snapshot preservation。
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
 - SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
-- Remote Docker/Compose integration：多版本 Linux fixtures、read parity、mutation impact、post-action refresh。
+- Remote Docker/Compose integration：多版本 Linux fixtures、read parity、failure taxonomy、timeout/cancellation、large output 与 cleanup；mutation impact/post-action refresh 留给 Gate 4。
 - Local Apple `container` integration：discovery、resource/action parity、version/update fixtures；不得在无隔离和明确用户确认的测试中修改开发机 runtime。
 - App release：package、codesign、plist、launch with isolated data directory。
 

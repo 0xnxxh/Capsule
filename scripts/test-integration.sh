@@ -10,10 +10,21 @@ ssh_container=capsule-product-ssh-test-$run_id
 blackhole_container=capsule-product-ssh-blackhole-$run_id
 rejected_pty_container=capsule-product-ssh-rejected-pty-$run_id
 image=capsule-ssh-test:$run_id
+docker_24_container=capsule-product-docker-24-$run_id
+docker_24_stopped_container=capsule-product-docker-24-stopped-$run_id
+docker_27_container=capsule-product-docker-27-$run_id
+docker_27_stopped_container=capsule-product-docker-27-stopped-$run_id
+docker_24_image=capsule-docker-test-24:$run_id
+docker_27_image=capsule-docker-test-27:$run_id
 port=22223
 blackhole_port=22225
 unavailable_port=22226
 rejected_pty_port=22227
+docker_port_base=$((30000 + run_id % 8000))
+docker_24_port=$docker_port_base
+docker_24_stopped_port=$((docker_port_base + 1))
+docker_27_port=$((docker_port_base + 2))
+docker_27_stopped_port=$((docker_port_base + 3))
 benchmark_port_start=22300
 benchmark_host_count=20
 started_service=0
@@ -26,7 +37,13 @@ cleanup() {
   cleanup_container "$ssh_container"
   cleanup_container "$blackhole_container"
   cleanup_container "$rejected_pty_container"
+  cleanup_container "$docker_24_container"
+  cleanup_container "$docker_24_stopped_container"
+  cleanup_container "$docker_27_container"
+  cleanup_container "$docker_27_stopped_container"
   container image delete --force "$image" >/dev/null 2>&1 || true
+  container image delete --force "$docker_24_image" >/dev/null 2>&1 || true
+  container image delete --force "$docker_27_image" >/dev/null 2>&1 || true
   if [ "$started_service" -eq 1 ]; then
     container system stop >/dev/null 2>&1 || true
   fi
@@ -134,6 +151,128 @@ run_test() {
     swift test --filter "$filter"
 }
 
+wait_for_port() {
+  fixture_name=$1
+  fixture_port=$2
+  attempt=0
+  consecutive=0
+  while [ "$consecutive" -lt 5 ]; do
+    attempt=$((attempt + 1))
+    if nc -z 127.0.0.1 "$fixture_port" >/dev/null 2>&1; then
+      consecutive=$((consecutive + 1))
+    else
+      consecutive=0
+    fi
+    if [ "$attempt" -ge 300 ]; then
+      container logs "$fixture_name" >&2 || true
+      echo "Apple container fixture $fixture_name did not become ready" >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+}
+
+run_docker_lane() {
+  lane=$1
+  docker_version=$2
+  compose_version=$3
+  compose_sha256=$4
+  docker_image=$5
+  docker_container=$6
+  stopped_container=$7
+  docker_port=$8
+  stopped_port=$9
+
+  container build \
+    --build-arg "DOCKER_VERSION=$docker_version" \
+    --build-arg "COMPOSE_VERSION=$compose_version" \
+    --build-arg "COMPOSE_SHA256=$compose_sha256" \
+    --file "$root/Tests/Integration/docker-test-host/Containerfile" \
+    --tag "$docker_image" \
+    --progress plain \
+    "$root/Tests/Integration/docker-test-host" >/dev/null
+
+  cleanup_container "$docker_container"
+  container run --detach \
+    --name "$docker_container" \
+    --cap-add ALL \
+    --publish "127.0.0.1:${docker_port}:22" \
+    --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
+    "$docker_image" >/dev/null
+
+  cleanup_container "$stopped_container"
+  container run --detach \
+    --name "$stopped_container" \
+    --cap-add ALL \
+    --env CAPSULE_DOCKER_START_DAEMON=no \
+    --publish "127.0.0.1:${stopped_port}:22" \
+    --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
+    "$docker_image" >/dev/null
+
+  wait_for_port "$docker_container" "$docker_port"
+  wait_for_port "$stopped_container" "$stopped_port"
+  attempt=0
+  until container exec "$docker_container" \
+    test -f /run/capsule-docker-ready >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 300 ]; then
+      container logs "$docker_container" >&2 || true
+      container exec "$docker_container" \
+        tail -n 100 /var/log/capsule-dockerd.log >&2 || true
+      echo "Docker fixture $docker_container was not seeded" >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+  wait_for_port "$docker_container" "$docker_port"
+  wait_for_port "$stopped_container" "$stopped_port"
+  container exec "$docker_container" docker info >/dev/null
+  actual_compose=$(container exec "$docker_container" docker compose version --short)
+  if [ "$actual_compose" != "$compose_version" ]; then
+    echo "expected Compose $compose_version, got $actual_compose" >&2
+    exit 1
+  fi
+
+  CAPSULE_DOCKER_LANE=$lane \
+  CAPSULE_DOCKER_SSH_PORT=$docker_port \
+  CAPSULE_DOCKER_STOPPED_SSH_PORT=$stopped_port \
+  CAPSULE_DOCKER_EXPECTED_VERSION=$docker_version \
+  CAPSULE_COMPOSE_EXPECTED_VERSION=$compose_version \
+    run_test RemoteDockerIntegrationTests
+  CAPSULE_DOCKER_LANE=$lane \
+  CAPSULE_DOCKER_SSH_PORT=$docker_port \
+  CAPSULE_DOCKER_STOPPED_SSH_PORT=$stopped_port \
+  CAPSULE_DOCKER_EXPECTED_VERSION=$docker_version \
+  CAPSULE_COMPOSE_EXPECTED_VERSION=$compose_version \
+    run_test RemoteDockerAppIntegrationTests
+
+  cleanup_container "$docker_container"
+  cleanup_container "$stopped_container"
+}
+
+run_docker_matrix() {
+  run_docker_lane \
+    docker-24-compose-2.24 \
+    24.0.9 \
+    2.24.7 \
+    86fa6982c55e1bb741ac71ebbbb78c715224eeb46a820364ec6075cf87047d53 \
+    "$docker_24_image" \
+    "$docker_24_container" \
+    "$docker_24_stopped_container" \
+    "$docker_24_port" \
+    "$docker_24_stopped_port"
+  run_docker_lane \
+    docker-27-compose-2.32 \
+    27.5.1 \
+    2.32.4 \
+    0c4591cf3b1ed039adcd803dbbeddf757375fc08c11245b0154135f838495a2f \
+    "$docker_27_image" \
+    "$docker_27_container" \
+    "$docker_27_stopped_container" \
+    "$docker_27_port" \
+    "$docker_27_stopped_port"
+}
+
 run_benchmark() {
   commit=$(git describe --always --dirty)
   macos=$(sw_vers -productVersion)
@@ -154,6 +293,8 @@ cd "$root"
 start_host
 if [ "$mode" = "--benchmark" ]; then
   run_benchmark
+elif [ "$mode" = "--docker" ]; then
+  run_docker_matrix
 elif [ "$mode" = "--terminal" ]; then
   run_test SSHTerminalIntegrationTests/testPTYRoundTripResizeUTF8ControlExitAndCleanup
   run_test SSHTerminalIntegrationTests/testTrustAuthenticationTransportAndCancellationCleanup
@@ -179,9 +320,11 @@ elif [ -z "$mode" ]; then
   run_test SSHTerminalResilienceIntegrationTests/testPTYRejectionNeverPublishesActiveSession
   run_test SSHTerminalResilienceIntegrationTests/testControlledNetworkDisconnectIsDistinctAndCleansUp
   start_host
+  run_docker_matrix
+  start_host
   run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
 else
-  echo "usage: scripts/test-integration.sh [--benchmark|--terminal]" >&2
+  echo "usage: scripts/test-integration.sh [--benchmark|--docker|--terminal]" >&2
   exit 2
 fi
 

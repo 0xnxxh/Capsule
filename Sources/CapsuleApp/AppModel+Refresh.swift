@@ -51,6 +51,7 @@ extension AppModel {
             startFreshnessTicker()
         } else {
             stopFreshnessTicker()
+            await cancelRemoteDocker()
         }
         await updateBackgroundRefresh()
     }
@@ -135,7 +136,9 @@ extension AppModel {
                     previous: nil,
                     presented: presentation,
                     remoteCommandRequest: nil,
-                    terminalRequest: nil
+                    terminalRequest: nil,
+                    remoteDockerRefreshRequest: nil,
+                    remoteDockerReadRequest: nil
                 )
             case .hostKeyChanged(let previous, let presented):
                 pendingTrust = PendingTrust(
@@ -143,7 +146,9 @@ extension AppModel {
                     previous: previous,
                     presented: presented,
                     remoteCommandRequest: nil,
-                    terminalRequest: nil
+                    terminalRequest: nil,
+                    remoteDockerRefreshRequest: nil,
+                    remoteDockerReadRequest: nil
                 )
                 do {
                     try await store.appendAudit(

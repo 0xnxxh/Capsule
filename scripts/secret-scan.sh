@@ -25,8 +25,15 @@ if rg -n "SecItem|kSecClass|Security\.framework|ssh-agent|SSH_AUTH_SOCK" Sources
   exit 1
 fi
 
-if rg -n "Docker|SFTP|Embedded Terminal" Sources; then
-  echo "future-gate UI or implementation found in MVP-0 source" >&2
+if rg -n "SFTP|Embedded Terminal" Sources; then
+  echo "future-gate UI or implementation found in product source" >&2
+  exit 1
+fi
+
+if rg -n \
+  "docker (container )?(start|stop|restart|rm|remove|kill|exec|run|create|pull|push)|docker image (rm|remove|pull|push)|docker compose (up|down|start|stop|restart|rm|run|exec|pull|push|build)|DOCKER_HOST|tcp://|sudo docker|chmod .*docker\.sock|usermod .*docker" \
+  Sources; then
+  echo "Gate 4 Docker mutation or prohibited transport found in product source" >&2
   exit 1
 fi
 

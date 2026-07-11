@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+command=${2:-}
+case "$(id -un)" in
+  oldversion)
+    if [ "$command" = "docker --version" ]; then
+      printf '%s\n' 'Docker version 23.0.0, build controlled-old-version'
+      exit 0
+    fi
+    ;;
+  unsupported)
+    if [ "$command" = "docker image ls --help" ]; then
+      printf '%s\n' 'Usage: docker image ls [OPTIONS]'
+      exit 0
+    fi
+    ;;
+  malformed)
+    case "$command" in
+      "docker image ls --all --no-trunc --format "*)
+        printf '%s\n' '{"Repository":"missing-id"'
+        exit 0
+        ;;
+    esac
+    ;;
+  nocompose)
+    case "$command" in
+      "docker compose "*)
+        printf '%s\n' "docker: 'compose' is not a docker command." >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  slow)
+    sleep 30
+    ;;
+esac
+
+exec /bin/sh "$@"

@@ -223,6 +223,9 @@ public enum AuditKind: String, Codable, CaseIterable, Sendable {
     case sshTerminalStarted
     case sshTerminalCompleted
     case sshTerminalFailed
+    case remoteDockerReadStarted
+    case remoteDockerReadSucceeded
+    case remoteDockerReadFailed
 }
 
 public enum AuditOutcome: String, Codable, CaseIterable, Sendable {

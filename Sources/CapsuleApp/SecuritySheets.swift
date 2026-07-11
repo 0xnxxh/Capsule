@@ -280,6 +280,22 @@ struct PassphraseSheet: View {
                                 unsavedPassphrase: submittedPassphrase
                             )
                         }
+                    case .remoteDockerRefresh(let request):
+                        model.pendingPassphrase = nil
+                        Task {
+                            await model.refreshRemoteDocker(
+                                request: request,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    case .remoteDockerRead(let request):
+                        model.pendingPassphrase = nil
+                        Task {
+                            await model.readRemoteDocker(
+                                request: request,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
                     case nil:
                         return
                     }

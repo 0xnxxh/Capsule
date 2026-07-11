@@ -27,6 +27,7 @@ struct HostDetailView: View {
                     }
                     overview
                     connection
+                    RemoteDockerView(model: model, host: host)
                     RemoteCommandView(model: model, host: host)
                 }
                 .padding(20)
