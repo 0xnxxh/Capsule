@@ -174,3 +174,36 @@ Implemented and verified bounded single-Host Remote Command, typed Command Snipp
 ### Next Steps
 
 - None - task complete
+
+
+## Session 6: Gate 2 Interactive SSH Terminal
+
+**Date**: 2026-07-11
+**Task**: Gate 2 Interactive SSH Terminal
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified the single-Host foreground SSH PTY Terminal with offline xterm.js, bounded I/O and paste safety, exact Trust/passphrase resume, lifecycle cleanup, controlled OpenSSH and packaged UI evidence; user approved the feature commit and all Gate 2 tasks were archived without push.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `a817d8a` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
