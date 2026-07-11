@@ -4,7 +4,8 @@
 
 ## 当前任务：Gate 3 Remote Docker Read Path
 
-状态：Completed / Verified / Unarchived
+状态：Completed / Verified / Archived
+Trellis parent task：`.trellis/tasks/archive/2026-07/07-11-gate3-remote-docker-read-path/`
 
 - [x] 核验 `main` 基线 `4e40b95`、干净工作树与 Gate 0–2 archive；未重做 Gate 2。
 - [x] 创建 Gate 3 parent task，并按 Core Adapter、Integration/Fixtures、UI/Verification 建立三个有序 child tasks。
@@ -14,7 +15,7 @@
 - [x] 完成 Host-bound SwiftUI、manual refresh、sampled/stale/error/Last-Known、资源与 typed detail 展示。
 - [x] 完成 clean build、全量 unit/integration、secret scan、package、plist、codesign、launch 与最终 packaged UI smoke。
 - [x] 完成 R7/roadmap/architecture/security/QA 与 `docs/qa/gate3-remote-docker-read-evidence.md`。
-- [ ] Git staging、commit、Trellis archive 与 push 均等待用户明确批准。
+- [x] 用户已批准 Git staging、commit 与 Trellis archive；工作提交为 `4712b04`，未 push。
 
 ## 已完成基线：MVP-0 Safe Host Visibility
 
@@ -100,8 +101,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 
 ## Review
 
-完成情况：Gate 0、Gate 1 与 Gate 2 已验证并归档；Gate 3 read-only 实现、clean build、全量回归、真实 SSH/Docker/Compose、packaged UI、package/codesign/launch 与证据复核均已完成，parent/child tasks 按用户要求保持未归档。
+完成情况：Gate 0–3 均已验证并归档；Gate 3 read-only 实现、clean build、全量回归、真实 SSH/Docker/Compose、packaged UI、package/codesign/launch 与证据复核均已完成。
 
 遗留问题：Gate 4–7 未实现。Remote Docker/Compose mutation 与 Apple `container` 更新仍不能写成当前能力。
 
-完成门：Gate 3 实现与验证全部通过；未 git add、commit、archive 或 push，等待用户明确授权。
+完成门：Gate 3 实现与验证全部通过；工作提交与 Trellis archive 已获用户授权并完成，未 push。

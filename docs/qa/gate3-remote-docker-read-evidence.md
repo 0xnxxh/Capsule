@@ -80,5 +80,5 @@ Unit coverage includes typed rendering、version/capability parsing、all resour
 ## Trellis 与 Git 状态
 
 - Parent：`.trellis/tasks/07-11-gate3-remote-docker-read-path/`
-- Children：Core Adapter、Integration/Fixtures、UI/Verification 三个 task 均已完成验收，但按用户要求保持未归档。
-- 未执行 `git add`、commit、task archive 或 push。
+- Parent 与 Core Adapter、Integration/Fixtures、UI/Verification 三个 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`。
+- 工作提交：`4712b04 feat: add remote Docker read path`；未 push。

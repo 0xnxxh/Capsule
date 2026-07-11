@@ -64,7 +64,7 @@
 
 ### Gate 3：Remote Docker Read Path
 
-- 状态：Verified；Trellis parent 与三个有序 child tasks 保持未归档，等待用户明确授权后再 archive。
+- 状态：Verified / Archived；Trellis parent 已归档至 `.trellis/tasks/archive/2026-07/07-11-gate3-remote-docker-read-path/`，三个有序 child tasks 位于同一 archive 月目录。
 - 通过已验证 SSH transport 发现 Docker binary、daemon access、Engine/API、Compose version 与 required output capabilities。
 - 查看 images、running/stopped containers、one-shot stats，并通过 typed on-demand read 查看 logs、inspect、ports 与 Compose config summary。
 - Compose projects、services 与 containers 使用远端专属 Host-bound domain model；所有 sampled result/resource 携带 `sampledAt` 与 capability schema/version。
