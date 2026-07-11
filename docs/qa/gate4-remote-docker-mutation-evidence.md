@@ -85,6 +85,6 @@
 
 ## Trellis 与 Git 状态
 
-- Parent：`.trellis/tasks/07-11-gate4-remote-docker-compose-mutations/`
-- Children：Mutation Core、Impact Preview、Integration Fixtures、UI/Verification，均未归档。
-- 按用户要求未执行 `git add`、commit、archive 或 push。
+- Parent：`.trellis/tasks/archive/2026-07/07-11-gate4-remote-docker-compose-mutations/`
+- Parent 与 Children（Mutation Core、Impact Preview、Integration Fixtures、UI/Verification）已归档至 `.trellis/tasks/archive/2026-07/`。
+- 用户批准后创建工作提交 `83c23f6`；未 push。

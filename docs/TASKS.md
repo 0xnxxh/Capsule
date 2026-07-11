@@ -72,8 +72,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 
 ## 当前任务：Gate 4 Remote Docker 与 Compose Mutations
 
-状态：Completed / Verified / Not Archived
-Trellis parent task：`.trellis/tasks/07-11-gate4-remote-docker-compose-mutations/`
+状态：Completed / Verified / Archived
+Trellis parent task：`.trellis/tasks/archive/2026-07/07-11-gate4-remote-docker-compose-mutations/`
 
 - [x] Container start/stop/restart/kill/remove/non-interactive exec。
 - [x] Image pull/tag/remove/prune。
@@ -83,7 +83,7 @@ Trellis parent task：`.trellis/tasks/07-11-gate4-remote-docker-compose-mutation
 - [x] Requirements、roadmap、architecture、decision、安全、QA 与 Gate 4 evidence 一致标记 Verified。
 - [x] 最终清理无 run-scoped Docker fixture、测试镜像或 Capsule app process。
 
-按用户要求未执行 `git add`、commit、task archive 或 push。
+四个 child tasks 与 parent task 已在用户批准后归档；工作提交为 `83c23f6`，未 push。
 
 ## 后续 Backlog
 
@@ -111,6 +111,6 @@ Trellis parent task：`.trellis/tasks/07-11-gate4-remote-docker-compose-mutation
 
 完成情况：Gate 0–3 已验证并归档；Gate 4 typed mutation、双版本 destructive fixture、packaged UI parity 与完整 release gate 已验证。
 
-遗留问题：Gate 5–7 未实现；Gate 4 Trellis tasks 尚未归档，等待用户明确批准。
+遗留问题：Gate 5–7 未实现。
 
-完成门：Gate 4 evidence 已完整；未经用户明确批准不 stage、commit、archive 或 push。
+完成门：Gate 4 evidence、提交与 Trellis archive 已完成；未 push。

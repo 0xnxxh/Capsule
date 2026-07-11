@@ -74,7 +74,7 @@
 
 ### Gate 4：Remote Docker 与 Compose Mutations
 
-- 状态：Verified；Trellis parent/child tasks 已完成但保持未归档，等待用户明确批准。
+- 状态：Verified / Archived；Trellis parent 与四个有序 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`。
 - Container start/stop/restart/kill/remove/exec。
 - Image pull/tag/remove/prune。
 - Compose pull/up/down/start/stop/restart/logs 与 project impact preview。
