@@ -207,3 +207,37 @@ Implemented and verified the single-Host foreground SSH PTY Terminal with offlin
 ### Next Steps
 
 - None - task complete
+
+
+## Session 7: Gate 3 Remote Docker Read Path
+
+**Date**: 2026-07-11
+**Task**: Gate 3 Remote Docker Read Path
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified the Host-bound read-only Remote Docker/Compose path, multi-version controlled SSH fixtures, CLI parity, packaged UI smoke, release evidence, and archived the Gate 3 parent and child tasks.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4712b04` | (see git log) |
+| `a96e680` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
