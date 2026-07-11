@@ -263,3 +263,32 @@
 升级 ADR 条件：
 
 - 引入 Command History、multi-Host/background execution、typed Docker adapter 复用或其他 shell/quoting strategy。
+
+## D-20260710-gate2-pty-terminal-boundary
+
+状态：Accepted
+
+背景：
+
+- Gate 2 需要成熟 terminal emulation、独立 PTY lifecycle、bounded stream/scrollback 和 paste safety；不能把 Gate 1 exec channel 改造成 Terminal，也不能自研残缺 ANSI parser。
+- NIOSSH/Citadel 已提供 PTY/shell/resize protocol events，但仓库没有 emulator。
+- 远端 terminal output 属于不可信输入，不能触发本机 file/shared-memory read、clipboard、navigation、notification、process 或 network side effect。
+
+选择：
+
+- 使用独立 `SSHTerminalService` 和 immutable request/state machine，复用 `SSHConnectionRuntime` 但拥有独立 PTY child channel、byte stream、input/resize/cleanup contract。
+- 采用离线 `@xterm/xterm` 6.0.0 assets，通过 locked-down `WKWebView` adapter 运行；完整取舍记录于 Accepted `docs/adr/0002-offline-terminal-emulation.md`。
+- transport-to-emulator 使用 manual read + parser acknowledgement backpressure；scrollback 固定有界并显示 truncation。
+- paste 在 browser capture boundary 被 native policy 拦截；危险 paste 二次确认，确认后 exact bytes/no auto Enter。
+- pinned NIOSSH 没有 public generic OpenSSH keepalive request；MVP 使用 TCP keepalive + inactivity watchdog，不向 shell 写入心跳、不隐藏 exec、不自动重连。
+- Terminal content 不持久化；Audit 只记录 allowlisted session summary。
+
+影响：
+
+- 用户已于 2026-07-11 批准 dependency/resource 变更；实现必须保持固定版本、离线资源与 checksum/license 门禁。
+- WebKit 形成新边界，必须通过 CSP、navigation cancellation、message validation、offline checksum 和 no-log tests 锁定。
+- TCP keepalive 不等于 server-acknowledged OpenSSH keepalive；真实 half-open fixture 能力若有限，最终 evidence 必须明确说明，禁止 mock success。
+
+升级 ADR 条件：
+
+- 已满足；terminal emulator 选择涉及安全、分发和跨模块接口，记录为 Accepted `ADR 0002`。

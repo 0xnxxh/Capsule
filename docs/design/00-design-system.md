@@ -1,7 +1,7 @@
 # Capsule UI/UX 设计系统
 
 状态：Current UI Baseline
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 设计目标
 
@@ -34,6 +34,7 @@ Sidebar 220px | Host List 320–420px | Detail flexible, min 360px
 当前 Detail：
 
 - Host header、Refresh、Edit/Delete menu。
+- Command 与 Terminal 入口；Terminal 以独立 sheet 保持 Host identity、address、request ID 和 connection state 可见。
 - Last-Known failure banner。
 - Overview metrics 与字段级错误。
 - Connection metadata。
@@ -124,13 +125,15 @@ Inspector / Detail：
 
 Host selection 必须持续可见，避免用户在多个远端 Server 之间执行 Docker/Compose 或 Command Snippet 时失去目标上下文。
 
-## 未来 Remote Command 与 Terminal
+## 当前 Remote Command 与 Terminal
 
-状态：`Planned`
+状态：Remote Command 与 Interactive SSH Terminal `Verified`
 
 - Command Snippet 从 Host detail 或 Commands 入口发起，执行前固定显示目标 Host、渲染命令、变量和风险。
 - Command Block 使用 monospaced surface 分离 command、stdout、stderr 和 exit status，不把输出混成聊天气泡。
 - Interactive SSH Terminal 是独立 PTY surface，必须显示 Host identity 和连接状态；不能用单次命令输出控件伪装终端。
+- Terminal 提供 Disconnect、终态后的显式 Reconnect、bounded paste confirmation、truncation/Audit warning 和结构化 outcome。
+- Open in Terminal 先显示系统 SSH 使用独立 trust/credential environment 的边界提示；handoff 不含 Vault secret。
 - `apt update` 等可能改变系统状态的 snippet 不使用“一键无确认”交互。
 
 ## 未来 Remote Docker 与 Compose
@@ -169,4 +172,4 @@ Apple `container` 安装/更新 sheet 还必须显示 current/target version、�
 
 ## 概念图边界
 
-`docs/images/` 记录早期功能方向，其中 Docker、SFTP、Command、Terminal 画面均为 `Planned`，不是当前 UI 证据。Docker 概念图只能作为 Remote Docker/Compose 方向参考，不能暗示本地 Apple `container` 已实现。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。
+`docs/images/` 记录早期功能方向，不是当前 UI 证据；其中 Docker、SFTP 仍为 `Planned`，Command/Terminal 必须以当前 SwiftUI 实现和 Gate 1/2 evidence 为准。Docker 概念图只能作为 Remote Docker/Compose 方向参考，不能暗示本地 Apple `container` 已实现。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。

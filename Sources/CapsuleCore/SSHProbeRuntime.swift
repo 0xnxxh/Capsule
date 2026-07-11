@@ -205,17 +205,23 @@ final class SSHConnectionBox: @unchecked Sendable {
     }
 
     func cancelAndWait(_ reason: CancellationReason) async {
+        _ = await cancelAndWaitReportingFailure(reason)
+    }
+
+    func cancelAndWaitReportingFailure(
+        _ reason: CancellationReason
+    ) async -> Bool {
         let channels = channelsForCancellation(reason)
-        let sessionClose = channels.0.map(Self.closeFuture)
-        let transportClose = channels.1.map(Self.closeFuture)
-        if let sessionClose { try? await sessionClose.get() }
-        if let transportClose { try? await transportClose.get() }
+        return await Self.awaitClose(channels.0, channels.1)
     }
 
     func closeAndWait() async {
+        _ = await closeAndWaitReportingFailure()
+    }
+
+    func closeAndWaitReportingFailure() async -> Bool {
         let channels = state.withLockedValue { ($0.sessionChannel, $0.transportChannel) }
-        if let session = channels.0 { try? await session.close().get() }
-        if let transport = channels.1 { try? await transport.close().get() }
+        return await Self.awaitClose(channels.0, channels.1)
     }
 
     private func set(_ channel: Channel, keyPath: WritableKeyPath<State, Channel?>) {
@@ -227,9 +233,35 @@ final class SSHConnectionBox: @unchecked Sendable {
     }
 
     private static func closeFuture(_ channel: Channel) -> EventLoopFuture<Void> {
+        guard channel.isActive else {
+            return channel.eventLoop.makeSucceededVoidFuture()
+        }
         let promise = channel.eventLoop.makePromise(of: Void.self)
         channel.close(promise: promise)
         return promise.futureResult
+    }
+
+    private static func awaitClose(
+        _ session: Channel?,
+        _ transport: Channel?
+    ) async -> Bool {
+        let sessionClose = session.map { ($0, closeFuture($0)) }
+        let transportClose = transport.map { ($0, closeFuture($0)) }
+        let sessionClosed = await confirmInactive(sessionClose)
+        let transportClosed = await confirmInactive(transportClose)
+        return sessionClosed && transportClosed
+    }
+
+    private static func confirmInactive(
+        _ close: (Channel, EventLoopFuture<Void>)?
+    ) async -> Bool {
+        guard let (channel, future) = close else { return true }
+        do {
+            try await future.get()
+            return true
+        } catch {
+            return !channel.isActive
+        }
     }
 
     private func channelsForCancellation(

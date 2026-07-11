@@ -50,6 +50,37 @@ public enum CapsuleError: Error, Equatable, LocalizedError, Sendable {
     case commandSnippetMissing
     case remoteCommandConfirmationRequired
     case remoteCommandRequestStale
+    case invalidTerminalSize
+    case invalidTerminalKeepalivePolicy
+    case invalidTerminalStreamPolicy
+    case invalidTerminalType
+    case invalidTerminalConnectionTimeout
+    case invalidTerminalStateTransition
+    case invalidTerminalOutputAcknowledgement
+    case terminalStreamBackpressure
+    case terminalDuplicateExitStatus
+    case terminalRequestReplyInProgress
+    case terminalPTYAllocationFailed
+    case terminalShellStartupFailed
+    case terminalSessionAlreadyActive
+    case terminalDuplicateSessionRequest
+    case terminalSessionRequestStale
+    case terminalSessionNotFound
+    case terminalSessionNotActive
+    case terminalInputTooLarge
+    case terminalInputQueueExceeded
+    case terminalResizeFailed
+    case terminalKeepaliveTimedOut
+    case terminalEventStreamOverflow
+    case terminalCleanupFailed
+    case invalidTerminalPasteEncoding
+    case terminalPasteTooLarge
+    case invalidTerminalBridgeMessage
+    case terminalEmulatorBusy
+    case terminalEmulatorChunkTooLarge
+    case terminalEmulatorFailed
+    case terminalResourceMissing
+    case terminalResourceIntegrityFailed
 
     public var errorDescription: String? {
         switch self {
@@ -102,6 +133,37 @@ public enum CapsuleError: Error, Equatable, LocalizedError, Sendable {
         case .commandSnippetMissing: "The Command Snippet no longer exists."
         case .remoteCommandConfirmationRequired: "Confirm the exact Remote Command request before execution."
         case .remoteCommandRequestStale: "The selected Host changed after Command Preview. Review the command again."
+        case .invalidTerminalSize: "Terminal size must use 2...500 columns and 1...300 rows."
+        case .invalidTerminalKeepalivePolicy: "Terminal keepalive settings are invalid."
+        case .invalidTerminalStreamPolicy: "Terminal stream limits are invalid."
+        case .invalidTerminalType: "Terminal type must be 1...64 printable ASCII bytes."
+        case .invalidTerminalConnectionTimeout: "Terminal connection timeout must be between 1 and 60 seconds."
+        case .invalidTerminalStateTransition: "The requested Terminal state transition is not allowed."
+        case .invalidTerminalOutputAcknowledgement: "Terminal output acknowledgement does not match the pending chunk."
+        case .terminalStreamBackpressure: "Terminal output exceeded the configured pending-byte limit."
+        case .terminalDuplicateExitStatus: "The SSH Terminal received more than one remote exit status."
+        case .terminalRequestReplyInProgress: "Another SSH Terminal channel request is awaiting a reply."
+        case .terminalPTYAllocationFailed: "The SSH server rejected Terminal PTY allocation."
+        case .terminalShellStartupFailed: "The SSH server rejected Terminal shell startup."
+        case .terminalSessionAlreadyActive: "Close the active SSH Terminal before starting another session."
+        case .terminalDuplicateSessionRequest: "This SSH Terminal request is already active."
+        case .terminalSessionRequestStale: "The selected Host changed after the SSH Terminal request was created. Open a new Terminal session."
+        case .terminalSessionNotFound: "The SSH Terminal session no longer exists."
+        case .terminalSessionNotActive: "The SSH Terminal session is not ready for input or resize."
+        case .terminalInputTooLarge: "Terminal input exceeds the per-request byte limit."
+        case .terminalInputQueueExceeded: "Terminal input exceeded the queued-byte limit."
+        case .terminalResizeFailed: "The SSH Terminal resize request failed."
+        case .terminalKeepaliveTimedOut: "The SSH Terminal inactivity watchdog expired."
+        case .terminalEventStreamOverflow: "The SSH Terminal event consumer could not keep up."
+        case .terminalCleanupFailed: "The SSH Terminal could not release every SSH resource cleanly."
+        case .invalidTerminalPasteEncoding: "Terminal paste must be valid UTF-8."
+        case .terminalPasteTooLarge: "Terminal paste exceeds the 64 KiB byte limit."
+        case .invalidTerminalBridgeMessage: "Terminal bridge message failed schema validation."
+        case .terminalEmulatorBusy: "Terminal emulator has not acknowledged the pending output chunk."
+        case .terminalEmulatorChunkTooLarge: "Terminal emulator output chunk exceeds its configured byte limit."
+        case .terminalEmulatorFailed: "Terminal emulator failed to process the terminal stream."
+        case .terminalResourceMissing: "The offline terminal runtime resource is missing."
+        case .terminalResourceIntegrityFailed: "The offline terminal runtime resource failed integrity verification."
         }
     }
 }

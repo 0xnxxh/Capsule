@@ -1,7 +1,7 @@
 # Capsule 工程架构
 
-状态：SSH visibility foundation 与 Remote Command Implemented；Remote Docker/Compose、Local Apple Container Planned
-最后更新：2026-07-10
+状态：SSH visibility foundation、Remote Command 与 Interactive SSH Terminal Verified
+最后更新：2026-07-11
 
 ## 当前仓库事实
 
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前包含受确认、受边界约束的单 Host Remote Command 与 Command Snippets；不包含 SSH PTY Terminal、Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
+- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets 与单前台 Interactive SSH Terminal；不包含 Remote Docker/Compose adapter 或 Apple `container` product adapter/version manager。
 
 ## 当前模块与数据流
 
@@ -21,8 +21,11 @@ flowchart LR
   Model --> Vault["EncryptedCredentialVault actor"]
   Model --> Refresh["HostRefreshCoordinator"]
   Model --> Command["RemoteCommandCoordinator"]
+  Model --> Terminal["SSHTerminalCoordinator"]
   Refresh --> SSH["SSHProbeService"]
   Command --> CommandSSH["RemoteCommandService"]
+  Terminal --> TerminalSSH["SSHTerminalService"]
+  Model --> Emulator["TerminalEmulatorAdapter / WKWebView"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
   Probe --> Snapshot["HostSnapshot"]
@@ -52,6 +55,9 @@ flowchart LR
 - `CommandSnippet` / `RemoteCommandRequestFactory`：typed variable validation、deterministic POSIX token rendering、risk/environment/confirmation 与 actual/redacted request pair。
 - `RemoteCommandCoordinator`：current Host/Vault/Known Host revalidation、start/terminal redacted Audit、cancel-waits-for-Audit lifecycle。
 - `RemoteCommandService`：共享 Gate 0 SSH connection runtime 的 bounded one-shot exec；stdout/stderr/status/duration 结构化返回。
+- `SSHTerminalCoordinator`：immutable Host/credential revalidation、Trust/passphrase resume、privacy-safe start/terminal Audit 和 cancel-waits-for-Audit lifecycle。
+- `SSHTerminalService`：独立、单会话、bounded SSH PTY byte stream；显式 PTY/shell reply、input、resize、watchdog、close/cancel 和 zero-resource outcome。
+- `TerminalEmulatorAdapter`：承载离线 xterm.js 6.0.0 的 ephemeral locked-down WebKit boundary；checksum、message schema、parser acknowledgement、bounded scrollback、paste interception 和 navigation/network denial。
 
 ## 当前 SSH runtime 边界
 
@@ -100,11 +106,12 @@ flowchart TB
 - 返回 stdout、stderr、exit status、duration、timeout/cancellation 分类。
 - Command Preview 和发送内容必须来自同一个 immutable execution request。
 
-### `SSHTerminalSession`
+### `SSHTerminalService`
 
 - 使用独立 SSH PTY channel，不复用 exec command 的有限输出模型。
-- 拥有 terminal size、stdin/stdout stream、backpressure、keepalive、disconnect 和 cleanup lifecycle。
+- 拥有 terminal size、单一 byte stream、parser acknowledgement backpressure、TCP keepalive/inactivity watchdog、disconnect 和 cleanup lifecycle。
 - Credential、Known Host 和 transport 可以复用当前 SSH 基础设施；PTY state 不持久化为 command history。
+- `AppModel` 只允许一个 foreground owner；Trust/passphrase retry 使用同一 request，Reconnect 创建新 request。
 
 ### `RemoteDockerAdapter`
 
@@ -142,7 +149,7 @@ flowchart TB
 | Local Vault | Implemented | secret persistence、corruption | `EncryptedCredentialVault` |
 | Remote SSH probe | Implemented | host impersonation、auth、unbounded I/O | `SSHProbeService` |
 | Remote Command | Implemented | shell semantics、secret/output leak、wrong Host | `RemoteCommandCoordinator` / `RemoteCommandService` |
-| Interactive SSH PTY | Planned | paste injection、session leak、unbounded stream | `SSHTerminalSession` |
+| Interactive SSH PTY | Verified | paste injection、session leak、unbounded stream、untrusted emulator output | `SSHTerminalCoordinator` / `SSHTerminalService` / `TerminalEmulatorAdapter` |
 | Remote Docker/Compose | Planned | wrong Host/resource、version drift、destructive dependency | `RemoteDockerAdapter` |
 | Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |
 | Apple runtime update | Planned | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
@@ -150,10 +157,10 @@ flowchart TB
 
 ## 测试分层
 
-- Unit：Vault、metadata transaction、probe parsing、command rendering、redaction、version/capability parsing。
+- Unit：Vault、metadata transaction、probe parsing、command rendering、redaction、terminal request/state/paste/bridge/emulator/AppModel lifecycle、version/capability parsing。
 - Controlled SSH integration：三种 auth、trust、changed-key、timeout、cancellation、snapshot preservation。
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
-- SSH PTY integration：interactive input/output、resize、disconnect、cleanup。
+- SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
 - Remote Docker/Compose integration：多版本 Linux fixtures、read parity、mutation impact、post-action refresh。
 - Local Apple `container` integration：discovery、resource/action parity、version/update fixtures；不得在无隔离和明确用户确认的测试中修改开发机 runtime。
 - App release：package、codesign、plist、launch with isolated data directory。

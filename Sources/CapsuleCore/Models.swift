@@ -220,6 +220,9 @@ public enum AuditKind: String, Codable, CaseIterable, Sendable {
     case remoteCommandStarted
     case remoteCommandSucceeded
     case remoteCommandFailed
+    case sshTerminalStarted
+    case sshTerminalCompleted
+    case sshTerminalFailed
 }
 
 public enum AuditOutcome: String, Codable, CaseIterable, Sendable {

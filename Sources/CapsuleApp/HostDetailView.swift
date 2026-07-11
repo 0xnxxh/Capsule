@@ -45,6 +45,13 @@ struct HostDetailView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
+            Button("Terminal", systemImage: "terminal") {
+                Task { await model.openTerminal(for: host) }
+            }
+            .disabled(
+                model.vaultState != .unlocked
+                    || model.terminalPresentation != nil
+            )
             Button("Refresh", systemImage: "arrow.clockwise") {
                 Task { await model.refresh(hostID: host.id, unsavedPassphrase: nil) }
             }

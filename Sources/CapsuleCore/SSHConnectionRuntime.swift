@@ -1,5 +1,6 @@
 import Citadel
 import Crypto
+import Darwin
 import Foundation
 import NIOCore
 import NIOPosix
@@ -44,18 +45,23 @@ enum SSHConnectionRuntime {
         authentication: SSHAuthenticationBox,
         knownHost: KnownHostRecord?,
         timeoutSeconds: Int,
+        keepalivePolicy: TerminalKeepalivePolicy? = nil,
+        maximumPacketSize: Int? = nil,
         connection: SSHConnectionBox
     ) async throws -> Channel {
         do {
-            let channel = try await ClientBootstrap(
+            var bootstrap = ClientBootstrap(
                 group: MultiThreadedEventLoopGroup.singleton
             )
             .connectTimeout(.seconds(Int64(timeoutSeconds)))
             .channelInitializer { channel in
-                let configuration = SSHClientConfiguration(
+                var configuration = SSHClientConfiguration(
                     userAuthDelegate: authentication.method,
                     serverAuthDelegate: HostKeyValidator(expected: knownHost)
                 )
+                if let maximumPacketSize {
+                    configuration.maximumPacketSize = maximumPacketSize
+                }
                 let sshHandler = NIOSSHHandler(
                     role: .client(configuration),
                     allocator: channel.allocator,
@@ -71,7 +77,33 @@ enum SSHConnectionRuntime {
                     return channel.eventLoop.makeFailedFuture(error)
                 }
             }
-            .connect(host: host.hostname, port: host.port)
+            if let keepalivePolicy {
+                bootstrap = bootstrap
+                    .channelOption(
+                        ChannelOptions.socketOption(.so_keepalive),
+                        value: 1
+                    )
+                    .channelOption(
+                        ChannelOptions.tcpOption(
+                            NIOBSDSocket.Option(rawValue: TCP_KEEPALIVE)
+                        ),
+                        value: SocketOptionValue(keepalivePolicy.idleSeconds)
+                    )
+                    .channelOption(
+                        ChannelOptions.tcpOption(
+                            NIOBSDSocket.Option(rawValue: TCP_KEEPINTVL)
+                        ),
+                        value: SocketOptionValue(keepalivePolicy.intervalSeconds)
+                    )
+                    .channelOption(
+                        ChannelOptions.tcpOption(
+                            NIOBSDSocket.Option(rawValue: TCP_KEEPCNT)
+                        ),
+                        value: SocketOptionValue(keepalivePolicy.probeCount)
+                    )
+            }
+            let channel = try await bootstrap
+                .connect(host: host.hostname, port: host.port)
             .get()
             connection.setChannel(channel)
             try throwIfCancelled(connection)
@@ -93,6 +125,13 @@ enum SSHConnectionRuntime {
     static func throwIfCancelled(_ connection: SSHConnectionBox) throws {
         guard let reason = connection.cancellationReason else { return }
         throw cancellationError(for: reason)
+    }
+
+    static func maximumPacketSize(
+        for policy: TerminalStreamPolicy
+    ) -> Int {
+        _ = policy
+        return 128 * 1_024
     }
 
     static func cancellationError(for reason: CancellationReason) -> CapsuleError {

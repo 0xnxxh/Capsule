@@ -4,9 +4,20 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 cd "$root"
 
-if rg -n "import AppKit|NSViewRepresentable|NSWindow|NSHosting|private API" Sources; then
-  echo "prohibited AppKit or private API reference found" >&2
+if rg -n "NSWindow|NSHosting|private API" Sources; then
+  echo "prohibited broad AppKit or private API reference found" >&2
   exit 1
+fi
+
+appkit_hits=$(rg -l "import AppKit|NSViewRepresentable|NSApplicationDelegate" Sources || true)
+if [ -n "$appkit_hits" ]; then
+  unexpected=$(printf '%s\n' "$appkit_hits" | rg -v \
+    "Sources/CapsuleApp/(TerminalView|TerminalSystemHandoff|CapsuleApp)\.swift" || true)
+  if [ -n "$unexpected" ]; then
+    printf '%s\n' "$unexpected" >&2
+    echo "AppKit use escaped the approved Terminal bridge files" >&2
+    exit 1
+  fi
 fi
 
 if rg -n "SecItem|kSecClass|Security\.framework|ssh-agent|SSH_AUTH_SOCK" Sources Package.swift; then

@@ -1,0 +1,16 @@
+{
+  "package": "@xterm/xterm",
+  "version": "6.0.0",
+  "license": "MIT",
+  "source": "https://registry.npmjs.org/@xterm/xterm/-/xterm-6.0.0.tgz",
+  "tarballIntegrity": "sha512-TQwDdQGtwwDt+2cgKDLn0IRaSxYu1tSUjgKarSDkUM0ZNiSRXFpjxEsvc/Zgc5kq5omJ+V0a8/kIM2WD3sMOYg==",
+  "tarballSHA256": "908e66e04af6c8dc6b00dd3b54de088e2e81e5ed866284fd6c2fb3c2d1c7a3f6",
+  "files": {
+    "xterm.js": "14903579ff54664cd72f8e8699e6961a6272c21863ec1c3b118cdc8af5d4a972",
+    "xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
+    "LICENSE.xterm.txt": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
+    "terminal.html": "3e5645b8b68e1ec7f43a0aaecdc87c22dd1ab2c272f4aa0807fee92fc2e6444c",
+    "terminal.css": "d1d96f728efe1ca68b84761a2f1d18f577d16a62402ebd000000ecfd84f79d4c",
+    "terminal-bridge.js": "a3e85936055aad03d5535ca750611ab79716b514d7794ea639ae797c7e816253"
+  }
+}

@@ -1,7 +1,7 @@
 # Capsule 需求规格
 
 状态：Active
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 状态规则
 
@@ -66,7 +66,7 @@
 
 ## R6. 交互式 SSH Terminal
 
-状态：`Planned`
+状态：`Verified`
 
 作为用户，我可以在 Capsule 内打开目标 Host 的交互式 SSH Terminal 并进行操控。
 
@@ -75,6 +75,9 @@
 - 使用 PTY session，支持 terminal resize、keepalive、disconnect 和显式 close。
 - trust、credential、network 和 remote exit 分别显示。
 - paste safety、large output 和 session cleanup 有测试。
+- 同时只允许一个可见的单 Host 前台 session；trust/passphrase resume 使用同一 immutable request，reconnect 创建新 request。
+- output 是单一 PTY byte stream；scrollback/pending bytes 有界，淘汰时显示 truncation，transcript/input/output 默认不持久化。
+- 关闭 Terminal、切换 Host、Vault lock、Host mutation、restore 和 shutdown 必须终止并等待 SSH/Audit cleanup。
 - Open in Terminal 只作为辅助 handoff，不替代内置终端需求。
 
 ## R7. 查看远端 Docker 与 Compose

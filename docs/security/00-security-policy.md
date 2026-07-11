@@ -1,7 +1,7 @@
 # Capsule 安全与隐私策略
 
-状态：SSH visibility foundation 与 Remote Command Implemented；Remote Docker/Compose、Local Runtime policy Planned
-最后更新：2026-07-10
+状态：SSH visibility foundation、Remote Command 与 Interactive SSH Terminal Verified
+最后更新：2026-07-11
 
 ## 核心原则
 
@@ -74,15 +74,19 @@
 
 禁止把自由文本命令当成 typed Docker action 绕过资源影响预览；禁止默认批量 Host mutation。
 
-## 未来 Interactive SSH Terminal
+## Interactive SSH Terminal
 
-状态：`Planned`
+状态：`Implementation In Progress`
 
 - PTY session 必须绑定可见 Host identity，关闭窗口必须终止或明确保留 session。
 - paste 多行或包含控制字符时提供安全提示；不得自动执行剪贴板内容。
 - terminal stream 设置 backpressure/内存边界，不默认写入 Audit 或 Command History 原文。
 - trust、credential、disconnect、remote exit 和 local cancel 分别报告。
 - 不在 terminal transcript 中做不可靠的 secret 猜测后宣称已安全记录；默认不持久化 transcript。
+- remote terminal output 是不可信输入，禁止触发本地 clipboard、navigation、notification、file/shared-memory read、process 或 network side effect。
+- Approved emulator 必须离线、固定版本/checksum/license，并运行于拒绝 navigation/network/logging 的 locked-down WebKit boundary；见 Accepted `docs/adr/0002-offline-terminal-emulation.md`。
+- paste 必须在 emulator 默认处理前进入 native confirmation policy；确认后 exact bytes 且不得自动追加 Enter。
+- keepalive 不能通过写 shell 字节或隐藏 exec 模拟；失败与普通 network disconnect 分开建模，无法真实验证的 transport limitation 必须显式记录。
 
 ## 未来 Remote Docker 与 Compose
 

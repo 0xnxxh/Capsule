@@ -1,14 +1,15 @@
 # Capsule 上下文与术语
 
 状态：Active
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 产品边界
 
 Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理工作台。
 
-- `Implemented / Verified`：SSH Server 管理、安全凭据、Known Host、只读状态与 Last-Known 基座。
-- `Planned`：Remote Command、Command Snippets、Interactive SSH Terminal、Remote Docker/Compose、Local Apple Container 和版本管理。
+- `Implemented / Verified`：SSH Server 管理、安全凭据、Known Host、只读状态与 Last-Known 基座、Remote Command 和 Command Snippets。
+- `Implemented / Verified`：Interactive SSH Terminal。
+- `Planned`：Remote Docker/Compose、Local Apple Container 和版本管理。
 - 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
 - Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 
@@ -62,9 +63,9 @@ Capsule 自有的本地加密凭据容器，保存 SSH password、private key �
 
 ### Audit Record
 
-本地、用户可查看的操作记录。当前覆盖 Vault、Credential、Host、connection、trust、probe 和 Last-Known；不得包含 secret 或未声明的原始远端输出。
+本地、用户可查看的操作记录。当前覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Remote Command 和 Interactive SSH Terminal lifecycle；不得包含 secret、命令原文、terminal input/output 或未声明的原始远端输出。
 
-## 计划中的远端操作术语
+## 当前远端操作术语
 
 ### Remote Command
 
@@ -81,6 +82,10 @@ Capsule 自有的本地加密凭据容器，保存 SSH password、private key �
 ### Interactive SSH Terminal
 
 基于 SSH PTY 的交互式 session，支持输入、终端输出、resize、keepalive、disconnect 和显式关闭。它不等同于执行一次 Remote Command。
+
+当前合同为单 Host、单前台 session；Trust/passphrase resume 保留 immutable request，显式 Reconnect 创建新 request。terminal byte stream、input 和 transcript 仅存于当前进程，scrollback 与 pending I/O 有界。
+
+## 计划中的远端容器术语
 
 ### Remote Docker Context
 
@@ -139,4 +144,4 @@ Apple `container` 管理的 container、image、volume、network 或 registry co
 - Apple 官方产品和 CLI：Apple `container`；不要写成 Apple Container Engine 等自创名称。
 - Docker Compose 用户概念使用 `Compose Project`，命令能力按目标 Host 实际可用版本检测。
 - shell/path/container fixture：`capsule`；environment variables：`CAPSULE_*`。
-- 计划能力必须显式标记 `Planned`，不得用现在时暗示已实现。
+- 计划能力必须显式标记 `Planned`，不得用现在时暗示已实现；进入实现但尚未完成发布门禁时标记 `Implemented / Verification In Progress`。

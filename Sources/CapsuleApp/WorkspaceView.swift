@@ -28,21 +28,44 @@ struct WorkspaceView: View {
         .sheet(isPresented: $showingVault) {
             VaultSheet(model: model)
         }
-        .sheet(item: $model.pendingTrust) { trust in
+        .sheet(item: Binding(
+            get: {
+                guard model.pendingTrust?.terminalRequest == nil else {
+                    return nil
+                }
+                return model.pendingTrust
+            },
+            set: { model.pendingTrust = $0 }
+        )) { trust in
             KnownHostSheet(model: model, trust: trust)
         }
         .sheet(
             isPresented: Binding(
-                get: {
-                    model.pendingPassphraseHostID != nil
-                        || model.pendingRemoteCommandPassphraseRequest != nil
-                },
+                get: { model.terminalPresentation != nil },
                 set: {
-                    if !$0 {
-                        model.pendingPassphraseHostID = nil
-                        model.pendingRemoteCommandPassphraseRequest = nil
+                    if !$0,
+                       model.terminalPresentation?.isTerminal == true {
+                        Task { await model.dismissTerminal() }
+                    } else if !$0 {
+                        Task { await model.abortPendingTerminal() }
                     }
                 }
+            )
+        ) {
+            TerminalView(model: model)
+                .interactiveDismissDisabled(
+                    model.terminalPresentation?.isTerminal != true
+                )
+        }
+        .sheet(
+            isPresented: Binding(
+                get: {
+                    guard case .terminal = model.pendingPassphrase else {
+                        return model.pendingPassphrase != nil
+                    }
+                    return false
+                },
+                set: { if !$0 { model.pendingPassphrase = nil } }
             )
         ) {
             PassphraseSheet(model: model)
@@ -264,7 +287,9 @@ private struct HostListView: View {
                                 isRefreshing: model.activeProbeHostIDs.contains(host.id)
                             )
                             .contentShape(Rectangle())
-                            .onTapGesture { model.selectHost(host.id) }
+                            .onTapGesture {
+                                Task { await model.selectHost(host.id) }
+                            }
                         }
                     }
                 }

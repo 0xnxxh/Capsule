@@ -198,6 +198,88 @@ try? await sessionClose?.get()
 try? await transportClose?.get()
 ```
 
+## Scenario: Bounded interactive SSH PTY lifecycle
+
+### 1. Scope / Trigger
+
+- Trigger: any `SSHTerminalService` request, PTY stream, resize, watchdog, or shared SSH connection cleanup change.
+
+### 2. Signatures
+
+- `SSHTerminalService.start(request:credential:unsavedPassphrase:knownHost:)`
+- `SSHTerminalService.acknowledgeOutput(requestID:token:)`
+- `SSHTerminalService.sendInput(requestID:bytes:)`
+- `SSHTerminalService.resize(requestID:size:)`
+- `SSHTerminalService.close(requestID:)` / `cancel(requestID:)` / `cancelAll()` / `activity()`
+- Controlled integration env: `CAPSULE_SSH_BLACKHOLE_PORT`, `CAPSULE_SSH_REJECTED_PTY_PORT`, `CAPSULE_SSH_CONTAINER_NAME`.
+
+### 3. Contracts
+
+- `SSHTerminalSessionRequest` is immutable and binds Host value, credential reference, terminal type, initial character size, UTF-8, keepalive, stream policy, timeout and request ID. Reconnect creates a new request ID.
+- Only one foreground operation may exist. PTY and shell requests require explicit `ChannelSuccessEvent` before the state becomes `active`.
+- PTY data is one byte stream. At most one chunk is unacknowledged, and `autoRead = false` prevents another transport read until the exact token is acknowledged.
+- NIOSSH uses `SSHClientConfiguration.maximumPacketSize` for both transport parsing and the child receive window. Keep the validated 128 KiB value; `maximumPendingInboundBytes` must be at least 128 KiB. Do not lower the transport parser limit to a desired UI chunk size.
+- A connection timeout covers TCP plus SSH handshake/authentication. The active-session inactivity watchdog starts only after PTY and shell acknowledgement.
+- Resize before `active` replaces the pending post-activation size without mutating the immutable initial size. Active resizes coalesce for 75 ms.
+- Active transport errors and channel close without remote exit are `networkDisconnected`; establishment errors retain trust/authentication/transport/PTY/shell taxonomy.
+- Child and transport close futures start concurrently. Terminal outcome is published only after timers, pending I/O and both channels are cleaned up, so `activity()` is zero when the outcome is visible.
+- Terminal bytes are runtime-only and must not be logged, persisted, audited as content, or written to Command History.
+
+### 4. Validation & Error Matrix
+
+- invalid Host/type/size/timeout/keepalive/stream policy -> matching validation error before operation registration.
+- duplicate request ID -> `terminalDuplicateSessionRequest`; second session -> `terminalSessionAlreadyActive`.
+- PTY reply failure -> `terminalPTYAllocationFailed`; shell reply failure -> `terminalShellStartupFailed`; neither may publish `active`.
+- wrong output token -> `invalidTerminalOutputAcknowledgement` without releasing bytes.
+- input or queued-byte overflow -> `terminalInputTooLarge` / `terminalInputQueueExceeded`.
+- pending inbound/event overflow -> `terminalStreamBackpressure` / `terminalEventStreamOverflow` and immediate cleanup.
+- resize send failure -> `terminalResizeFailed`; inactivity expiry -> `terminalKeepaliveTimedOut`.
+- remote exit -> completed result with optional exit status; active transport loss -> failed `networkDisconnected`; local close/cancel -> completed local reason after cleanup.
+- cleanup failure overrides a nominal terminal result with `terminalCleanupFailed`.
+
+### 5. Good/Base/Bad Cases
+
+- Good: a PTY preserves split UTF-8/control bytes, propagates `stty size`, drains acknowledged output, reports exit `7`, and exposes zero resources.
+- Base: a local close before handshake finishes cancels the worker and reports `localClose` with zero resources.
+- Bad: mapping `errorCaught` on an active PTY directly to generic transport failure before `channelInactive`; this loses the distinct network-disconnect outcome and may discard buffered bytes.
+- Bad: setting NIOSSH `maximumPacketSize` to 32 KiB to match an application chunk limit; the same value also bounds encrypted SSH packet parsing.
+
+### 6. Tests Required
+
+- Unit: immutable request/policy bounds, state transitions, explicit PTY/shell replies, one-chunk acknowledgement, active error draining, input/resize/timeout/cancel and zero activity.
+- Controlled OpenSSH: PTY shell, exact initial/changed size, UTF-8/control bytes, large output with delayed first acknowledgement, blackhole timeout, inactivity watchdog, `PermitTTY=no`, active cancellation and controlled container deletion.
+- OpenSSH shell request rejection is not a stable configuration fixture: `session_shell_req` returns failure only when parent-side `dup`/`fork` setup fails. Keep shell `ChannelFailure` coverage at EmbeddedChannel level; do not claim an invalid login shell or immediate child exit is a shell-request rejection.
+- Regression: all Gate 0 probe and Gate 1 Remote Command integration cases after shared `SSHConnectionRuntime` or `SSHConnectionBox` changes.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+func errorCaught(context: ChannelHandlerContext, error: Error) {
+    complete(.failure(error))
+}
+```
+
+```swift
+configuration.maximumPacketSize = policy.maximumInboundChunkBytes
+```
+
+#### Correct
+
+```swift
+if readingStarted {
+    remoteClosed = true
+    finishRemoteCloseIfDrained()
+} else {
+    fail(error, context: context)
+}
+```
+
+```swift
+configuration.maximumPacketSize = 128 * 1_024
+```
+
 > How errors are handled in this project.
 
 ---

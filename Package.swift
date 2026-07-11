@@ -32,7 +32,8 @@ let package = Package(
         ),
         .executableTarget(
             name: "CapsuleApp",
-            dependencies: ["CapsuleCore"]
+            dependencies: ["CapsuleCore"],
+            resources: [.copy("Resources/Terminal")]
         ),
         .testTarget(
             name: "CapsuleCoreTests",

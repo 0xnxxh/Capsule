@@ -1,14 +1,14 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0、Gate 0 与 Gate 1 Verified；后续 Gates Planned
-最后更新：2026-07-10
+状态：SSH MVP-0、Gate 0、Gate 1 与 Gate 2 Verified；后续 Gates Planned
+最后更新：2026-07-11
 
 ## 原则
 
 - 能自动测就自动测；安全能力覆盖拒绝、失败、timeout 和 cancellation。
 - 发布声明回指 requirement、implementation、test 和 known risk。
 - `Implemented` 不自动等于 `Verified`。
-- Terminal、Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`。
+- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2 evidence 记录于 `docs/qa/gate2-interactive-terminal-evidence.md`。
 - 版本更新测试不得在无隔离、无恢复方案和无用户确认时修改开发机运行时。
 
 ## 当前验证命令
@@ -65,13 +65,16 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 
 ## Interactive SSH Terminal matrix
 
-状态：`Planned`
+状态：`Verified`
 
 - PTY allocate、shell ready、stdin/stdout round trip。
 - resize propagation、large stream backpressure、keepalive。
 - multi-line/control-character paste confirmation。
 - local close、remote exit、network disconnect、app termination cleanup。
 - credential/trust failure 不创建假 session；transcript 默认不持久化。
+- immutable request identity、same-request trust/passphrase resume 和 new-request reconnect。
+- emulator offline resource/checksum/license、no navigation/network/local side effect、parser acknowledgement backpressure。
+- every outcome 后 operation/transport/PTY/pending work 为 0；secret/transcript canary 不进入 metadata、Audit、logs、fixture evidence 或 git diff。
 
 ## Remote Docker 与 Compose matrix
 

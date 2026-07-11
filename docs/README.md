@@ -1,7 +1,7 @@
 # Capsule 文档中心
 
 状态：Active
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 产品定义
 
@@ -16,7 +16,7 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 5. 通过 SSH 查看和管理远端 Docker images、containers 与 Compose projects。
 6. 作为本地 Apple `container` GUI，管理资源、system 和 Apple `container` 版本更新。
 
-当前 `Verified` 仅为 SSH Safe Host Visibility 基座：Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、只读 Remote Probe、Last-Known View、Audit 和 Settings。Remote Command、Terminal、Remote Docker/Compose 和 Local Apple Container 均为 `Planned`。
+当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets 与 Gate 2 Interactive SSH Terminal；Remote Docker/Compose 和 Local Apple Container 仍为 `Planned`。
 
 ## 核心原则
 
@@ -39,7 +39,7 @@ Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `
 3. `docs/product/01-roadmap.md`：已交付基座和后续 Gates。
 4. `docs/product/02-requirements.md`：六项目标对应的需求与验收。
 5. `docs/design/00-design-system.md`：当前 UI source of truth 和未来工作流扩展规则。
-6. `docs/engineering/00-architecture.md`：当前架构与三类计划执行边界。
+6. `docs/engineering/00-architecture.md`：当前架构与三类执行边界。
 7. `docs/security/00-security-policy.md`：SSH、Remote Docker/Compose、Local Apple Container 和版本更新安全合同。
 8. `docs/qa/00-verification.md`：验证矩阵与发布证据入口。
 9. `docs/PLAN.md`、`docs/TASKS.md`：总体计划和当前执行状态。

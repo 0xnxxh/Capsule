@@ -1,7 +1,7 @@
 # Capsule 总体方案
 
 状态：Active  
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 目标
 
@@ -21,6 +21,7 @@
 - 固定只读 Linux Remote Probe、Host Snapshot、Last-Known View。
 - Gate 0 SSH Foundation Hardening：20 Host benchmark、并发 8 的 active-scene background refresh、10 分钟 stale policy、probe 合同、metadata/Vault 分离备份恢复。
 - Gate 1 Remote Command 与 Command Snippets：immutable preview/execution request、bounded one-shot SSH exec、typed Snippet CRUD、risk/environment confirmation、redacted Audit、最小 UI 闭环。
+- Gate 2 Interactive SSH Terminal：immutable PTY request/state machine、bounded byte stream、离线 xterm.js adapter、paste safety、单前台 SwiftUI loop 和 privacy-safe Audit；实现与 release gate 已通过。
 - Audit、Settings、build/test/integration/package/launch 证据。
 - Capsule package、bundle、runtime data 与文档身份迁移。
 
@@ -45,7 +46,7 @@
 
 ### Gate 1：Remote Command 与 Command Snippets
 
-- 状态：Verified / Awaiting Commit and Archive Confirmation；Trellis parent task 为 `.trellis/tasks/07-10-gate1-remote-command-snippets/`。
+- 状态：Verified / Archived；Trellis parent task 已归档至 `.trellis/tasks/archive/2026-07/07-10-gate1-remote-command-snippets/`，三个 child tasks 位于同一 archive 目录。
 - 单 Host 命令执行、结构化 stdout/stderr/exit status、timeout、cancellation。
 - 可复用 Command Snippet、变量校验、风险级别、环境限制、命令预览与 Audit。
 - `apt update` 等用户明确发起的命令属于本 Gate；禁止隐藏执行或把失败包装成成功。
@@ -54,7 +55,10 @@
 
 ### Gate 2：Interactive SSH Terminal
 
+- 状态：Verified / Archived；Trellis parent task 归档于 `.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ssh-terminal/`，terminal emulation dependency 已获批准并记录于 Accepted `ADR 0002`。
 - 在 Capsule 内建立可交互 SSH PTY session，支持 resize、disconnect、reconnect 边界和 paste safety。
+- PTY transport 复用现有 NIOSSH/Citadel runtime；terminal emulator 必须采用成熟实现，禁止自研残缺 ANSI parser。
+- single Host、single foreground session；bounded stream/scrollback、keepalive、explicit cancellation/cleanup、non-persistent transcript 和 allowlisted Audit 是发布门禁。
 - Open in Terminal 可作为辅助入口，但不能替代本 Gate 的完成标准。
 
 ### Gate 3：Remote Docker Read Path

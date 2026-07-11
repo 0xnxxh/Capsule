@@ -71,7 +71,7 @@ extension AppModel {
         } catch let error as CapsuleError {
             if error == .credentialPassphraseRequired {
                 remoteCommandPresentations.removeValue(forKey: request.host.id)
-                pendingRemoteCommandPassphraseRequest = request
+                pendingPassphrase = .remoteCommand(request)
                 return
             }
             remoteCommandPresentations[request.host.id] = makePresentation(
@@ -97,7 +97,9 @@ extension AppModel {
     func cancelAllRemoteCommands() async {
         await remoteCommandCoordinator.cancelAll()
         activeRemoteCommandRequest = nil
-        pendingRemoteCommandPassphraseRequest = nil
+        if case .remoteCommand = pendingPassphrase {
+            pendingPassphrase = nil
+        }
     }
 
     func saveCommandSnippet(_ draft: CommandSnippetDraft) async -> Bool {
@@ -164,14 +166,16 @@ extension AppModel {
                 hostID: request.host.id,
                 previous: nil,
                 presented: presentation,
-                remoteCommandRequest: request
+                remoteCommandRequest: request,
+                terminalRequest: nil
             )
         case .hostKeyChanged(let previous, let presented):
             pendingTrust = PendingTrust(
                 hostID: request.host.id,
                 previous: previous,
                 presented: presented,
-                remoteCommandRequest: request
+                remoteCommandRequest: request,
+                terminalRequest: nil
             )
             do {
                 try await store.appendAudit(

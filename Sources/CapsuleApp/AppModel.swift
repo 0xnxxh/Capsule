@@ -18,6 +18,13 @@ final class AppModel: ObservableObject {
         let previous: HostKeyPresentation?
         let presented: HostKeyPresentation
         let remoteCommandRequest: RemoteCommandExecutionRequest?
+        let terminalRequest: SSHTerminalSessionRequest?
+    }
+
+    enum PendingPassphrase: Equatable {
+        case refresh(UUID)
+        case remoteCommand(RemoteCommandExecutionRequest)
+        case terminal(SSHTerminalSessionRequest)
     }
 
     @Published var document = MetadataDocument()
@@ -25,11 +32,13 @@ final class AppModel: ObservableObject {
     @Published var selectedHostID: UUID?
     @Published var vaultState: EncryptedCredentialVault.State = .missing
     @Published var pendingTrust: PendingTrust?
-    @Published var pendingPassphraseHostID: UUID?
-    @Published var pendingRemoteCommandPassphraseRequest: RemoteCommandExecutionRequest?
+    @Published var pendingPassphrase: PendingPassphrase?
     @Published var activeProbeHostIDs: Set<UUID> = []
     @Published var activeRemoteCommandRequest: RemoteCommandExecutionRequest?
     @Published var remoteCommandPresentations: [UUID: RemoteCommandPresentation] = [:]
+    @Published var terminalPresentation: TerminalPresentation?
+    @Published var terminalAdapter: TerminalEmulatorAdapter?
+    @Published var terminalSecurityPrompt: TerminalSecurityPrompt?
     @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
@@ -41,15 +50,18 @@ final class AppModel: ObservableObject {
     let vault: EncryptedCredentialVault
     let refreshCoordinator: HostRefreshCoordinator
     let remoteCommandCoordinator: RemoteCommandCoordinator
+    let terminalCoordinator: SSHTerminalCoordinator
     let backupService: LocalBackupService
     let backgroundRefreshScheduler = BackgroundRefreshScheduler(
         cadence: HostRefreshPolicy.cadence
     )
     var sceneIsActive = false
     var freshnessTicker: Task<Void, Never>?
+    var terminalEventTask: Task<Void, Never>?
+    var terminalPendingSize: TerminalSize?
     private var lastKnownAuditHostID: UUID?
 
-    init() {
+    convenience init() {
         let setup: (ApplicationPaths, MetadataStore, EncryptedCredentialVault, String?)
         do {
             let resolvedPaths = try ApplicationPaths.current()
@@ -71,23 +83,59 @@ final class AppModel: ObservableObject {
                 "Capsule blocked writes because the existing metadata format could not be read. Data path: \(blockedPaths.metadataURL.path)"
             )
         }
-        paths = setup.0
-        store = setup.1
-        vault = setup.2
-        refreshCoordinator = HostRefreshCoordinator(
+        let refreshCoordinator = HostRefreshCoordinator(
             store: setup.1,
             vault: setup.2,
             probe: SSHProbeService(),
             concurrencyLimit: HostRefreshPolicy.concurrencyLimit
         )
-        remoteCommandCoordinator = RemoteCommandCoordinator(
+        let remoteCommandCoordinator = RemoteCommandCoordinator(
             store: setup.1,
             vault: setup.2,
             executor: RemoteCommandService()
         )
-        backupService = LocalBackupService(store: setup.1, vault: setup.2)
-        startupBlocker = setup.3
-        Task { await reload() }
+        let terminalService = SSHTerminalService()
+        let terminalCoordinator = SSHTerminalCoordinator(
+            store: setup.1,
+            vault: setup.2,
+            executor: SSHTerminalExecutor(service: terminalService)
+        )
+        self.init(
+            paths: setup.0,
+            store: setup.1,
+            vault: setup.2,
+            refreshCoordinator: refreshCoordinator,
+            remoteCommandCoordinator: remoteCommandCoordinator,
+            terminalCoordinator: terminalCoordinator,
+            backupService: LocalBackupService(
+                store: setup.1,
+                vault: setup.2
+            ),
+            startupBlocker: setup.3,
+            autoReload: true
+        )
+    }
+
+    init(
+        paths: ApplicationPaths,
+        store: MetadataStore,
+        vault: EncryptedCredentialVault,
+        refreshCoordinator: HostRefreshCoordinator,
+        remoteCommandCoordinator: RemoteCommandCoordinator,
+        terminalCoordinator: SSHTerminalCoordinator,
+        backupService: LocalBackupService,
+        startupBlocker: String? = nil,
+        autoReload: Bool = false
+    ) {
+        self.paths = paths
+        self.store = store
+        self.vault = vault
+        self.refreshCoordinator = refreshCoordinator
+        self.remoteCommandCoordinator = remoteCommandCoordinator
+        self.terminalCoordinator = terminalCoordinator
+        self.backupService = backupService
+        self.startupBlocker = startupBlocker
+        if autoReload { Task { await reload() } }
     }
 
     deinit {
@@ -95,11 +143,13 @@ final class AppModel: ObservableObject {
         let scheduler = backgroundRefreshScheduler
         let coordinator = refreshCoordinator
         let remoteCommands = remoteCommandCoordinator
+        let terminals = terminalCoordinator
         Task {
             await scheduler.stop {
                 await coordinator.cancelAll()
             }
             await remoteCommands.cancelAll()
+            await terminals.cancelAll()
         }
     }
 
@@ -139,7 +189,10 @@ final class AppModel: ObservableObject {
         isReady = true
     }
 
-    func selectHost(_ id: UUID?) {
+    func selectHost(_ id: UUID?) async {
+        if terminalPresentation?.request.host.id != id {
+            await cancelTerminal()
+        }
         selectedHostID = id
         guard let id,
               lastKnownAuditHostID != id,
@@ -189,6 +242,7 @@ final class AppModel: ObservableObject {
     func lockVault() async {
         guard ensureWritable() else { return }
         await stopBackgroundRefresh()
+        await cancelTerminal()
         await cancelAllRemoteCommands()
         await vault.lock()
         await perform {
@@ -262,6 +316,7 @@ final class AppModel: ObservableObject {
                 existingHosts: document.hosts,
                 credentialReferences: document.credentialReferences
             )
+            await cancelTerminal(for: id)
             await cancelRemoteCommand(for: id)
             if draft.replaceCredential {
                 guard vaultState == .unlocked,
@@ -300,6 +355,7 @@ final class AppModel: ObservableObject {
     func deleteHost(_ host: CapsuleCore.Host, deleteCredential: Bool) async {
         guard ensureWritable() else { return }
         await refreshCoordinator.cancel(hostID: host.id)
+        await cancelTerminal(for: host.id)
         await cancelRemoteCommand(for: host.id)
         await perform {
             let reference = credentialReference(for: host)
@@ -332,6 +388,11 @@ final class AppModel: ObservableObject {
             fingerprint: pendingTrust.presented.fingerprint
         )
         do {
+            if let terminalRequest = pendingTrust.terminalRequest {
+                try await terminalCoordinator.validateRequestSnapshot(
+                    terminalRequest
+                )
+            }
             try await store.saveKnownHost(record)
             try await store.appendAudit(
                 AuditRecord(
@@ -343,9 +404,15 @@ final class AppModel: ObservableObject {
             )
             let hostID = pendingTrust.hostID
             let request = pendingTrust.remoteCommandRequest
+            let terminalRequest = pendingTrust.terminalRequest
             self.pendingTrust = nil
             await reload()
-            if let request {
+            if let terminalRequest {
+                await startTerminal(
+                    request: terminalRequest,
+                    unsavedPassphrase: nil
+                )
+            } else if let request {
                 await executeRemoteCommand(request, unsavedPassphrase: nil)
             } else {
                 await refresh(hostID: hostID, unsavedPassphrase: nil)
@@ -368,6 +435,11 @@ final class AppModel: ObservableObject {
                 )
             )
             self.pendingTrust = nil
+            if let terminalRequest = pendingTrust.terminalRequest,
+               terminalPresentation?.request.id == terminalRequest.id {
+                terminalPresentation = nil
+                terminalSecurityPrompt = nil
+            }
             await reload()
         } catch {
             show(error)

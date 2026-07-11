@@ -1,16 +1,20 @@
 # Capsule 任务追踪
 
-最后更新：2026-07-10
+最后更新：2026-07-11
 
-## 当前任务：按目标能力纠偏正式文档
+## 当前任务：Gate 2 Interactive SSH Terminal
 
-状态：Completed
+状态：Completed / Verified / Archived
 
-- [x] 核对当前实现、验证证据和 `docs/capsule-docs/` 来源材料。
-- [x] 识别产品偏差：SSH 操作链被后置、远端 Docker 缺少路线、Compose 被错误排除、Apple `container` 缺少版本更新管理。
-- [x] 重写产品定位、需求与路线图，使六项用户目标都有明确状态和验收。
-- [x] 同步 UI、架构、安全、QA、decision log 与术语。
-- [x] 执行文档关键词、状态、链接和 diff 检查。
+- [x] 核验基线 `88555fe`、干净工作树与 Gate 1 parent/child archive。
+- [x] 修正 `docs/PLAN.md` 的 Gate 1 状态和实际 archive 路径。
+- [x] 创建 Gate 2 parent task 与 SSH PTY Core/Lifecycle、Terminal Emulation/Input Safety、UI/Integration/Verification 三个 child tasks。
+- [x] 比较 terminal emulation 候选的维护、许可证、macOS/Swift 兼容、体积和安全边界。
+- [x] 用户批准离线 xterm.js dependency；`ADR 0002` 已转为 Accepted，planning review 完成。
+- [x] 完成 SSH PTY Core/Lifecycle child task；保持未归档以遵守最终用户门禁。
+- [x] 按 TDD 完成 PTY core、terminal safety、UI/integration 与受控 loopback OpenSSH 验证。
+- [x] 完成 build、全量 unit、integration、secret scan、package、codesign、launch 和最终证据报告。
+- [x] 用户已确认执行 git add、单个 Gate 2 commit 与 Trellis archive；不得自行 push。
 
 ## 已完成基线：MVP-0 Safe Host Visibility
 
@@ -56,13 +60,16 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate1-remote-command
 - [x] UI and Verification：Host 选择、preview、confirm、execute/cancel、structured result、完整发布验证与文档证据。
 - [x] 最终提交与 task archive 前已报告范围、测试、真实证据和残余风险，并获得用户确认。
 
+## 已完成：Gate 2 Interactive SSH Terminal
+
+状态：Completed / Verified / Archived
+Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ssh-terminal/`
+
+- [x] SSH PTY session、terminal resize、disconnect 与 cleanup。
+- [x] Paste safety、large output/backpressure、keepalive/watchdog。
+- [x] Capsule 内交互式终端 UI；Open in Terminal 作为辅助 handoff。
+
 ## 后续 Backlog
-
-### Gate 2：Interactive SSH Terminal
-
-- [ ] SSH PTY session、terminal resize、disconnect 与 cleanup。
-- [ ] Paste safety、large output/backpressure、keepalive。
-- [ ] Capsule 内交互式终端 UI；Open in Terminal 作为辅助 handoff。
 
 ### Gate 3：Remote Docker Read Path
 
@@ -100,8 +107,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate1-remote-command
 
 ## Review
 
-完成情况：Gate 0 已归档；Gate 1 代码、真实 SSH/APT、packaged UI E2E、release verification 与正式文档均已完成。
+完成情况：Gate 0、Gate 1 与 Gate 2 均已验证并归档；Gate 2 实现、clean build、全量回归、真实 SSH、packaged UI、package/codesign/launch 与证据复核均已完成。
 
-遗留问题：Gate 2–7 均未实现。Interactive Terminal、Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
+遗留问题：Gate 3–7 未实现。Remote Docker/Compose 和 Apple `container` 更新仍不能写成当前能力。
 
-完成门：用户已复核范围、证据和残余风险；Gate 1 work commits 已创建，父任务与三个子任务均已归档。
+完成门：Gate 2 实现与验证全部通过；最终范围/证据/风险报告已确认，单个 feature commit 与 task archive 已获授权；未 push。

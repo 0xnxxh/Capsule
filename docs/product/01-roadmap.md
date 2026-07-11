@@ -1,7 +1,7 @@
 # Capsule 路线图
 
 状态：Active
-最后更新：2026-07-10
+最后更新：2026-07-11
 
 ## 交付原则
 
@@ -47,10 +47,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 2：Interactive SSH Terminal
 
-状态：`Planned`
+状态：`Verified`
 目标：在 Capsule 内进入远端服务器进行交互式操控。
 
 范围：PTY allocation、terminal emulation、resize、paste safety、keepalive、disconnect、session cleanup、Open in Terminal handoff。
+
+已批准设计：单 Host/单前台 session、immutable request/state machine、bounded byte stream/scrollback、non-persistent transcript、allowlisted Audit；emulator 采用 Accepted `ADR 0002` 的离线 xterm.js 6.0.0 assets。
+
+已实现：Host detail 入口、Trust/passphrase same-request resume、PTY input/output/resize、paste confirmation、Disconnect/explicit Reconnect、structured outcome、Open in Terminal boundary warning 和 shutdown cleanup。
 
 出口：用户可建立、使用和明确关闭交互式 SSH session；断线、trust、credential 和 resize failure 有可复现证据。
 

@@ -8,10 +8,12 @@ run_id=$$
 mode=${1:-}
 ssh_container=capsule-product-ssh-test-$run_id
 blackhole_container=capsule-product-ssh-blackhole-$run_id
+rejected_pty_container=capsule-product-ssh-rejected-pty-$run_id
 image=capsule-ssh-test:$run_id
 port=22223
 blackhole_port=22225
 unavailable_port=22226
+rejected_pty_port=22227
 benchmark_port_start=22300
 benchmark_host_count=20
 started_service=0
@@ -23,6 +25,7 @@ cleanup_container() {
 cleanup() {
   cleanup_container "$ssh_container"
   cleanup_container "$blackhole_container"
+  cleanup_container "$rejected_pty_container"
   container image delete --force "$image" >/dev/null 2>&1 || true
   if [ "$started_service" -eq 1 ]; then
     container system stop >/dev/null 2>&1 || true
@@ -82,12 +85,31 @@ start_host() {
     --entrypoint sh \
     "$image" -c "socat TCP-LISTEN:22,fork,reuseaddr EXEC:'sleep 30'" >/dev/null
 
+  cleanup_container "$rejected_pty_container"
+  container run --detach \
+    --name "$rejected_pty_container" \
+    --publish "127.0.0.1:${rejected_pty_port}:22" \
+    --env CAPSULE_SSH_PERMIT_TTY=no \
+    --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
+    "$image" >/dev/null
+
   attempt=0
   until nc -z 127.0.0.1 "$port" >/dev/null 2>&1; do
     attempt=$((attempt + 1))
     if [ "$attempt" -ge 100 ]; then
       container logs "$ssh_container" >&2 || true
       echo "Apple container SSH fixture did not become ready" >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+
+  attempt=0
+  until nc -z 127.0.0.1 "$rejected_pty_port" >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 100 ]; then
+      container logs "$rejected_pty_container" >&2 || true
+      echo "Apple container rejected-PTY fixture did not become ready" >&2
       exit 1
     fi
     sleep 0.1
@@ -100,7 +122,9 @@ run_test() {
   CAPSULE_SSH_PORT=$port \
   CAPSULE_SSH_BENCHMARK_PORT_START=$benchmark_port_start \
   CAPSULE_SSH_BLACKHOLE_PORT=$blackhole_port \
+  CAPSULE_SSH_REJECTED_PTY_PORT=$rejected_pty_port \
   CAPSULE_SSH_UNAVAILABLE_PORT=$unavailable_port \
+  CAPSULE_SSH_CONTAINER_NAME=$ssh_container \
   CAPSULE_SSH_PASSWORD_PATH="$fixture/password" \
   CAPSULE_SSH_KEY_PATH="$fixture/id_ed25519" \
   CAPSULE_SSH_PROTECTED_KEY_PATH="$fixture/id_ed25519_protected" \
@@ -130,6 +154,15 @@ cd "$root"
 start_host
 if [ "$mode" = "--benchmark" ]; then
   run_benchmark
+elif [ "$mode" = "--terminal" ]; then
+  run_test SSHTerminalIntegrationTests/testPTYRoundTripResizeUTF8ControlExitAndCleanup
+  run_test SSHTerminalIntegrationTests/testTrustAuthenticationTransportAndCancellationCleanup
+  run_test SSHTerminalIntegrationTests/testUnsavedProtectedKeyPassphraseResumesSameRequest
+  run_test SSHTerminalResilienceIntegrationTests/testHandshakeTimeoutCoversBlackholeAndCleansUp
+  run_test SSHTerminalResilienceIntegrationTests/testLargeOutputBackpressureAndCleanup
+  run_test SSHTerminalResilienceIntegrationTests/testInactivityWatchdogFailsAndCleansUp
+  run_test SSHTerminalResilienceIntegrationTests/testPTYRejectionNeverPublishesActiveSession
+  run_test SSHTerminalResilienceIntegrationTests/testControlledNetworkDisconnectIsDistinctAndCleansUp
 elif [ -z "$mode" ]; then
   run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
   run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
@@ -137,10 +170,18 @@ elif [ -z "$mode" ]; then
   run_test RemoteCommandIntegrationTests/testUnsavedProtectedKeyPassphraseExecutesAndCleansUp
   run_test RemoteCommandIntegrationTests/testTimeoutAndActiveCancellationCleanup
   run_test RemoteCommandIntegrationTests/testConfirmedControlledAptUpdateSuccessNonZeroAndCancellation
+  run_test SSHTerminalIntegrationTests/testPTYRoundTripResizeUTF8ControlExitAndCleanup
+  run_test SSHTerminalIntegrationTests/testTrustAuthenticationTransportAndCancellationCleanup
+  run_test SSHTerminalIntegrationTests/testUnsavedProtectedKeyPassphraseResumesSameRequest
+  run_test SSHTerminalResilienceIntegrationTests/testHandshakeTimeoutCoversBlackholeAndCleansUp
+  run_test SSHTerminalResilienceIntegrationTests/testLargeOutputBackpressureAndCleanup
+  run_test SSHTerminalResilienceIntegrationTests/testInactivityWatchdogFailsAndCleansUp
+  run_test SSHTerminalResilienceIntegrationTests/testPTYRejectionNeverPublishesActiveSession
+  run_test SSHTerminalResilienceIntegrationTests/testControlledNetworkDisconnectIsDistinctAndCleansUp
   start_host
   run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
 else
-  echo "usage: scripts/test-integration.sh [--benchmark]" >&2
+  echo "usage: scripts/test-integration.sh [--benchmark|--terminal]" >&2
   exit 2
 fi
 

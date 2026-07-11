@@ -159,6 +159,132 @@ while await scheduler.stopRequestCount() < expected { await Task.yield() }
 await cleanup.release()
 ```
 
+## Scenario: Offline terminal emulation and paste safety
+
+### 1. Scope / Trigger
+
+- Trigger: one foreground SSH PTY session renders output, accepts keyboard input, resizes, receives paste, or reaches the scrollback boundary.
+
+### 2. Signatures
+
+- `TerminalEmulatorAdapter.load()` / `write(_:token:)` / `resize(columns:rows:)` / `dispose()`
+- `TerminalBridgeMessageDecoder.decode(_:expectedSessionID:)`
+- `TerminalOutputGate.begin(token:)` / `acknowledge(token:)`
+- `TerminalPasteSafetyPolicy.evaluate(_:)` / `confirm(_:)` / `cancel(_:)`
+
+### 3. Contracts
+
+- The approved xterm.js 6.0.0 JavaScript, CSS, license, manifest, page and bridge are copied into the app resource bundle; startup verifies fixed metadata and SHA-256 checksums before loading.
+- `WKWebView` uses a non-persistent data store, local-file-only initial navigation, strict CSP, disabled inspection and no external navigation or new windows.
+- Native output is passed as a parameter to a fixed JavaScript function. One output chunk remains pending until xterm's write callback returns the exact string token; no second unacknowledged chunk is admitted.
+- Bridge messages use an exact key schema, the active session ID, bounded base64 payloads and exact integer resize values. Unknown keys, types, sessions or oversized messages fail explicitly.
+- Scrollback is fixed at 5,000 rows. Eviction sets a sticky runtime-only truncation flag; transcript bytes are never exported or persisted.
+- Capture-phase paste prevents browser insertion. Plain single-line UTF-8 can proceed; multiline, control, ESC or NUL paste requires native confirmation. Confirm returns the exact bytes without appending Enter; cancel returns no bytes.
+- Remote output cannot open links/windows, navigate, access clipboard, emit notifications, make network requests or forward logs. OSC 52, 777 and 1337 are consumed without local side effects.
+
+### 4. Validation & Error Matrix
+
+- missing or changed resource -> `terminalResourceMissing` / `terminalResourceIntegrityFailed`.
+- malformed bridge message -> `invalidTerminalBridgeMessage`.
+- second pending output chunk -> `terminalEmulatorBusy`.
+- oversized output or bridge payload -> `terminalEmulatorChunkTooLarge`.
+- invalid UTF-8 or paste above 64 KiB -> `invalidTerminalPasteEncoding` / `terminalPasteTooLarge`.
+- parser/page failure -> `terminalEmulatorFailed`; SSH lifecycle owns cleanup.
+
+### 5. Good/Base/Bad Cases
+
+- Good: split UTF-8 and ANSI sequences render in order, each chunk is acknowledged, and a risky paste is shown for confirmation before exact-byte send.
+- Base: more than 5,000 lines evicts old rows and exposes a visible sticky truncation state without transcript retention.
+- Bad: interpolating terminal bytes into JavaScript source, allowing a second pending chunk, or letting WebKit/xterm handle paste directly.
+
+### 6. Tests Required
+
+- Resource version/license/checksum and packaged-resource verification.
+- Exact bridge schema, wrong-session, oversized-payload and one-chunk gate tests.
+- WebKit split UTF-8/control, slow parser, scrollback truncation, paste capture, navigation and OSC side-effect tests.
+- Pure paste summary, confirmation, cancel, exact bytes and no-auto-Enter tests.
+- Source-policy and git-diff secret scans proving no transcript/input/output persistence or logging path.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+webView.evaluateJavaScript("terminal.write('\\(untrustedText)')")
+service.acknowledgeOutput(token) // before xterm parsing completes
+```
+
+#### Correct
+
+```swift
+try await webView.callAsyncJavaScript(fixedSource, arguments: ["base64": data.base64EncodedString()])
+try await outputGate.acknowledge(token: parsedToken)
+```
+
+## Scenario: One foreground Interactive SSH Terminal owner
+
+### 1. Scope / Trigger
+
+- Trigger: opening Terminal from Host detail, trust/passphrase resume, Terminal close/reconnect, Host selection or mutation, Vault lock, restore, or application termination.
+
+### 2. Signatures
+
+- `AppModel.openTerminal(for:)` / `startTerminal(request:unsavedPassphrase:)`
+- `AppModel.disconnectTerminal()` / `reconnectTerminal()` / `cancelTerminal()`
+- `AppModel.prepareForTermination()`
+- `TerminalPresentation` / `TerminalView`
+
+### 3. Contracts
+
+- `AppModel` owns one `TerminalPresentation` and one emulator adapter. Views never own credentials, rebuild requests, or keep terminal bytes after handing them to the adapter.
+- Trust and missing-passphrase sheets retain the exact immutable request. A one-time passphrase is copied before the view clears its field. Trust state never retains that secret.
+- `terminalSecurityPrompt` is explicit AppModel state presented by one sheet. Trust → passphrase changes the typed content while the sheet stays presented; do not derive two competing nested sheets from `pendingTrust` and `pendingPassphrase`.
+- Disconnect closes the current request. Reconnect is user-triggered only after a terminal outcome and creates a new request ID from the same selected Host snapshot.
+- Host selection, edit/delete, Vault lock, metadata/Vault restore, and application termination await coordinator cancellation, terminal Audit, SSH resource cleanup, event forwarding termination, and emulator disposal before the mutation or process exit continues.
+- `CommandGroup(replacing: .appTermination)` routes the normal Quit command through `prepareForTermination()`; the AppKit delegate remains the fallback for external termination requests.
+- Open in Terminal constructs an `ssh:` URL with `URLComponents`, passes no Vault value or shell string, and displays the independent trust/credential warning before handoff.
+
+### 4. Validation & Error Matrix
+
+- no selected Host or locked Vault -> no hidden session starts; show the existing structured error/sheet.
+- second open while a terminal exists -> retain the current foreground owner; do not queue another session.
+- Host/reference drift before resume -> coordinator rejects the request and requires a new session.
+- trust required -> same request enters trust presentation; acceptance retries that request.
+- missing protected-key passphrase -> same request enters passphrase presentation; submission retries that request with runtime-only bytes.
+- terminal Audit failure -> preserve the real terminal outcome and display an Audit warning.
+- adapter/parser failure -> fail the SSH request explicitly, dispose WebKit, and await cleanup.
+
+### 5. Good/Base/Bad Cases
+
+- Good: Trust acceptance and one-time passphrase both retry one request; an explicit reconnect later has a different ID.
+- Base: local Disconnect shows a structured local-close outcome, then allows Reconnect.
+- Bad: dismissing the terminal sheet before `cancelTerminal()` finishes, regenerating the request after Trust, or relying only on `applicationWillTerminate` for async cleanup.
+- Bad: attaching separate Trust and passphrase `.sheet` modifiers inside the Terminal sheet; SwiftUI can drop the first presentation or the immediate Trust → passphrase transition.
+
+### 6. Tests Required
+
+- AppModel tests for same-request Trust/passphrase resume, Trust → second-passphrase transition, and Host selection waiting for terminal Audit cleanup.
+- Presentation tests for bounded escaped paste preview, structured outcome, and parameterized secret-free handoff.
+- Packaged app loopback evidence for Host-to-Terminal, Trust, input/output, Disconnect/Reconnect, warning UI, and Quit cleanup.
+- Shared protected-key real-SSH evidence plus AppModel resume tests for the passphrase path.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+pendingTrust = .terminal(TerminalRequestFactory.make(host))
+NSApp.terminate(nil) // async cleanup has not run
+```
+
+#### Correct
+
+```swift
+pendingTrust = .terminal(existingRequest)
+await model.prepareForTermination()
+NSApp.terminate(nil)
+```
+
 > How state is managed in this project.
 
 ---

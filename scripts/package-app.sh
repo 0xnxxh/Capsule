@@ -8,15 +8,17 @@ app="$root/build/Capsule.app"
 contents="$app/Contents"
 macos="$contents/MacOS"
 frameworks="$contents/Frameworks"
+resources="$contents/Resources"
 
 cd "$root"
 swift build -c "$configuration"
 bin_path=$(swift build -c "$configuration" --show-bin-path)
 
 rm -rf "$app"
-mkdir -p "$macos" "$frameworks"
+mkdir -p "$macos" "$frameworks" "$resources"
 cp "$bin_path/Capsule" "$macos/Capsule"
 cp "$root/Resources/Info.plist" "$contents/Info.plist"
+cp -R "$bin_path/Capsule_CapsuleApp.bundle" "$resources/"
 
 stdlib_tool=$(xcrun --find swift-stdlib-tool)
 "$stdlib_tool" \

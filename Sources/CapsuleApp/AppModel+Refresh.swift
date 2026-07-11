@@ -26,7 +26,7 @@ extension AppModel {
                reference.kind == .privateKeyWithPassphrase,
                savedPassphrase == nil,
                unsavedPassphrase == nil {
-                pendingPassphraseHostID = hostID
+                pendingPassphrase = .refresh(hostID)
                 return
             }
         } catch {
@@ -134,14 +134,16 @@ extension AppModel {
                     hostID: hostID,
                     previous: nil,
                     presented: presentation,
-                    remoteCommandRequest: nil
+                    remoteCommandRequest: nil,
+                    terminalRequest: nil
                 )
             case .hostKeyChanged(let previous, let presented):
                 pendingTrust = PendingTrust(
                     hostID: hostID,
                     previous: previous,
                     presented: presented,
-                    remoteCommandRequest: nil
+                    remoteCommandRequest: nil,
+                    terminalRequest: nil
                 )
                 do {
                     try await store.appendAudit(
@@ -156,7 +158,7 @@ extension AppModel {
                     show(error)
                 }
             case .credentialPassphraseRequired:
-                pendingPassphraseHostID = hostID
+                pendingPassphrase = .refresh(hostID)
             default:
                 show(error)
             }

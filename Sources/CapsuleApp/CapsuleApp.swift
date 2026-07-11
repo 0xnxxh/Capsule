@@ -1,8 +1,10 @@
+import AppKit
 import SwiftUI
 
 @main
 struct CapsuleApp: App {
     @StateObject private var model = AppModel()
+    @NSApplicationDelegateAdaptor(CapsuleAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
@@ -13,9 +15,19 @@ struct CapsuleApp: App {
                 .task(id: scenePhase) {
                     await model.handleScenePhase(scenePhase)
                 }
+                .onAppear { appDelegate.model = model }
         }
         .defaultSize(width: 1_220, height: 760)
         .commands {
+            CommandGroup(replacing: .appTermination) {
+                Button("Quit Capsule") {
+                    Task {
+                        await model.prepareForTermination()
+                        NSApp.terminate(nil)
+                    }
+                }
+                .keyboardShortcut("q", modifiers: .command)
+            }
             CommandGroup(after: .sidebar) {
                 Button("Refresh Current Host") {
                     Task { await model.refreshSelectedHost() }
@@ -24,5 +36,33 @@ struct CapsuleApp: App {
                 .disabled(model.selectedHost == nil)
             }
         }
+    }
+
+}
+
+@MainActor
+final class CapsuleAppDelegate: NSObject, NSApplicationDelegate {
+    weak var model: AppModel?
+    private var terminationReplyPending = false
+
+    func applicationShouldTerminate(
+        _ sender: NSApplication
+    ) -> NSApplication.TerminateReply {
+        let terminalIsActive = model?.terminalPresentation != nil
+        let remoteCommandIsActive = model?.activeRemoteCommandRequest != nil
+        guard terminalIsActive || remoteCommandIsActive else {
+            return .terminateNow
+        }
+        guard !terminationReplyPending else { return .terminateLater }
+        guard let model else { return .terminateNow }
+        terminationReplyPending = true
+        Task.detached(priority: .userInitiated) { [weak self, weak sender] in
+            await model.prepareForTermination()
+            await MainActor.run {
+                self?.terminationReplyPending = false
+                sender?.reply(toApplicationShouldTerminate: true)
+            }
+        }
+        return .terminateLater
     }
 }

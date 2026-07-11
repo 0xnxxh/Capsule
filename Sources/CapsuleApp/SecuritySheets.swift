@@ -244,28 +244,44 @@ struct PassphraseSheet: View {
             Spacer()
             HStack {
                 Button("Cancel", role: .cancel) {
-                    model.pendingPassphraseHostID = nil
-                    model.pendingRemoteCommandPassphraseRequest = nil
+                    if case .terminal(let request) = model.pendingPassphrase,
+                       model.terminalPresentation?.request.id == request.id {
+                        model.terminalPresentation = nil
+                        model.terminalSecurityPrompt = nil
+                    }
+                    model.pendingPassphrase = nil
                 }
                 Spacer()
                 Button("Connect") {
                     let submittedPassphrase = OneTimeSecretInput.take(&passphrase)
-                    if let request = model.pendingRemoteCommandPassphraseRequest {
-                        model.pendingRemoteCommandPassphraseRequest = nil
+                    switch model.pendingPassphrase {
+                    case .remoteCommand(let request):
+                        model.pendingPassphrase = nil
                         Task {
                             await model.executeRemoteCommand(
                                 request,
                                 unsavedPassphrase: submittedPassphrase
                             )
                         }
-                    } else if let hostID = model.pendingPassphraseHostID {
-                        model.pendingPassphraseHostID = nil
+                    case .refresh(let hostID):
+                        model.pendingPassphrase = nil
                         Task {
                             await model.refresh(
                                 hostID: hostID,
                                 unsavedPassphrase: submittedPassphrase
                             )
                         }
+                    case .terminal(let request):
+                        model.pendingPassphrase = nil
+                        model.terminalSecurityPrompt = nil
+                        Task {
+                            await model.startTerminal(
+                                request: request,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    case nil:
+                        return
                     }
                 }
                 .buttonStyle(.borderedProminent)
