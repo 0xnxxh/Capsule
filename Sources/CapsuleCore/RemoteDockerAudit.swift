@@ -1,6 +1,72 @@
 import Foundation
 
 enum RemoteDockerAudit {
+    static func prepared(_ plan: RemoteDockerMutationPlan) -> AuditRecord {
+        planningRecord(
+            kind: .remoteDockerMutationPrepared,
+            plan: plan,
+            outcome: .success,
+            failure: nil
+        )
+    }
+
+    static func confirmed(_ plan: RemoteDockerMutationPlan) -> AuditRecord {
+        planningRecord(
+            kind: .remoteDockerMutationConfirmed,
+            plan: plan,
+            outcome: .success,
+            failure: nil
+        )
+    }
+
+    static func blocked(
+        _ plan: RemoteDockerMutationPlan,
+        failure: RemoteDockerFailure
+    ) -> AuditRecord {
+        planningRecord(
+            kind: .remoteDockerMutationBlocked,
+            plan: plan,
+            outcome: .blocked,
+            failure: failure
+        )
+    }
+
+    static func start(_ request: RemoteDockerMutationRequest) -> AuditRecord {
+        mutationRecord(
+            kind: .remoteDockerMutationStarted,
+            request: request,
+            outcome: .success,
+            failure: nil,
+            result: nil,
+            verification: nil
+        )
+    }
+
+    static func terminal(
+        _ request: RemoteDockerMutationRequest,
+        result: RemoteDockerMutationRemoteResult?,
+        verification: RemoteDockerMutationVerification
+    ) -> AuditRecord {
+        let failure = verification.failure
+        let cancelled = failure == .ssh(.operationCancelled)
+        let succeeded: Bool
+        if case .verified = verification {
+            succeeded = true
+        } else {
+            succeeded = false
+        }
+        return mutationRecord(
+            kind: succeeded
+                ? .remoteDockerMutationSucceeded
+                : .remoteDockerMutationFailed,
+            request: request,
+            outcome: succeeded ? .success : (cancelled ? .cancelled : .failure),
+            failure: failure,
+            result: result,
+            verification: verification
+        )
+    }
+
     static func start(_ request: RemoteDockerRefreshRequest) -> AuditRecord {
         record(
             kind: .remoteDockerReadStarted,
@@ -127,6 +193,126 @@ enum RemoteDockerAudit {
             details: details.compactMapValues { $0 }
         )
     }
+
+    private static func mutationRecord(
+        kind: AuditKind,
+        request: RemoteDockerMutationRequest,
+        outcome: AuditOutcome,
+        failure: RemoteDockerFailure?,
+        result: RemoteDockerMutationRemoteResult?,
+        verification: RemoteDockerMutationVerification?
+    ) -> AuditRecord {
+        var details = [
+            "requestID": request.id.uuidString,
+            "action": request.action.auditLabel,
+            "baselineSampledAt": ISO8601DateFormatter().string(
+                from: request.baselineSampledAt
+            ),
+            "capabilitySchemaVersion": String(
+                request.capabilityVersion.schemaVersion
+            )
+        ]
+        if let failure { details["failureCode"] = failure.code }
+        if let result {
+            details["exitStatus"] = String(result.exitStatus)
+            details["durationMilliseconds"] = String(
+                Int(result.durationMilliseconds.rounded())
+            )
+        }
+        if let verification {
+            details["verification"] = verification.auditLabel
+        }
+        return AuditRecord(
+            kind: kind,
+            hostID: request.hostID,
+            outcome: outcome,
+            summary: "Remote Docker mutation \(outcome.rawValue)",
+            details: details
+        )
+    }
+
+    private static func planningRecord(
+        kind: AuditKind,
+        plan: RemoteDockerMutationPlan,
+        outcome: AuditOutcome,
+        failure: RemoteDockerFailure?
+    ) -> AuditRecord {
+        let impact = plan.impact
+        var details = [
+            "planID": plan.id.uuidString,
+            "requestID": plan.request.id.uuidString,
+            "action": plan.request.action.auditLabel,
+            "baselineSampledAt": ISO8601DateFormatter().string(
+                from: plan.request.baselineSampledAt
+            ),
+            "capabilitySchemaVersion": String(
+                plan.request.capabilityVersion.schemaVersion
+            ),
+            "risk": impact.risk.rawValue,
+            "targetCount": String(impact.targets.count),
+            "dependencyCount": String(impact.dependencies.count),
+            "force": String(impact.force),
+            "removeVolumes": String(impact.removeVolumes),
+            "removeOrphans": String(impact.removeOrphans),
+            "forceRecreate": String(impact.forceRecreate),
+            "dataLossRisk": String(impact.dataLossRisk)
+        ]
+        if let failure { details["failureCode"] = failure.code }
+        return AuditRecord(
+            kind: kind,
+            hostID: plan.request.hostID,
+            outcome: outcome,
+            summary: "Remote Docker mutation plan \(outcome.rawValue)",
+            details: details
+        )
+    }
+}
+
+private extension RemoteDockerMutationAction {
+    var auditLabel: String {
+        switch self {
+        case .containerStart: "container_start"
+        case .containerStop: "container_stop"
+        case .containerRestart: "container_restart"
+        case .containerKill: "container_kill"
+        case .containerRemove: "container_remove"
+        case .containerExec: "container_exec"
+        case .imagePull: "image_pull"
+        case .imageTag: "image_tag"
+        case .imageRemove: "image_remove"
+        case .imagePrune: "image_prune"
+        case .composePull: "compose_pull"
+        case .composeUp: "compose_up"
+        case .composeDown: "compose_down"
+        case .composeStart: "compose_start"
+        case .composeStop: "compose_stop"
+        case .composeRestart: "compose_restart"
+        case .composeLogs: "compose_logs"
+        }
+    }
+}
+
+private extension RemoteDockerMutationVerification {
+    var auditLabel: String {
+        switch self {
+        case .notDispatched: "not_dispatched"
+        case .verified: "verified"
+        case .executedUnconfirmed: "executed_unconfirmed"
+        case .outcomeUnknown: "outcome_unknown"
+        }
+    }
+
+    var failure: RemoteDockerFailure? {
+        switch self {
+        case .notDispatched(let failure),
+             .executedUnconfirmed(let failure):
+            failure
+        case .outcomeUnknown(_, let failure):
+            failure
+        case .verified:
+            nil
+        }
+    }
 }
 
 private extension RemoteDockerReadOperation {
@@ -161,7 +347,15 @@ extension RemoteDockerFailure {
         case .permissionDenied: "permission_denied"
         case .composeUnavailable: "compose_unavailable"
         case .unsupportedVersion: "unsupported_version"
+        case .unsupportedCapability(let capability):
+            "unsupported_capability_\(capability.rawValue)"
         case .unsupportedOutput: "unsupported_output"
+        case .postActionVerificationFailed:
+            "post_action_verification_failed"
+        case .impactUnavailable: "impact_unavailable"
+        case .confirmationRequired: "confirmation_required"
+        case .confirmationMismatch: "confirmation_mismatch"
+        case .stateDrift: "state_drift"
         case .parserFailure(let parser): "parser_failure_\(parser.rawValue)"
         case .ssh(let error): error.remoteDockerCode
         }

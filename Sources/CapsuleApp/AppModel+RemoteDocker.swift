@@ -67,6 +67,7 @@ extension AppModel {
                 host: request.host,
                 state: outcome.state,
                 detail: remoteDockerPresentations[request.host.id]?.detail ?? .idle,
+                mutation: remoteDockerPresentations[request.host.id]?.mutation ?? .idle,
                 auditPersistenceFailed: outcome.auditPersistenceFailed
             )
             freshnessNow = Date()
@@ -181,12 +182,22 @@ extension AppModel {
     }
 
     func cancelRemoteDocker(for hostID: UUID) async {
-        guard activeRemoteDockerRequest?.hostID == hostID else { return }
-        await cancelRemoteDocker()
+        if activeRemoteDockerRequest?.hostID == hostID {
+            await cancelRemoteDocker()
+            return
+        }
+        clearPendingDockerHost(hostID)
+        dismissRemoteDockerMutation(hostID: hostID)
     }
 
     func cancelRemoteDocker() async {
-        guard let active = activeRemoteDockerRequest else { return }
+        guard let active = activeRemoteDockerRequest else {
+            if let hostID = selectedHostID {
+                clearPendingDockerHost(hostID)
+                dismissRemoteDockerMutation(hostID: hostID)
+            }
+            return
+        }
         cancelledRemoteDockerRequestIDs.insert(active.id)
         await remoteDockerCoordinator.cancel(requestID: active.id)
         if activeRemoteDockerRequest?.id == active.id {
@@ -198,7 +209,7 @@ extension AppModel {
         clearPendingDockerRequest(active.id)
     }
 
-    private func prepareRemoteDockerCredential(
+    func prepareRemoteDockerCredential(
         host: CapsuleCore.Host,
         passphrase: String?,
         pending: PendingPassphrase
@@ -297,13 +308,46 @@ extension AppModel {
 
     private func clearPendingDockerRequest(_ requestID: UUID) {
         if pendingTrust?.remoteDockerRefreshRequest?.id == requestID
-            || pendingTrust?.remoteDockerReadRequest?.id == requestID {
+            || pendingTrust?.remoteDockerReadRequest?.id == requestID
+            || pendingTrust?.remoteDockerMutationIntent?.id == requestID
+            || pendingTrust?.remoteDockerMutationExecution?.plan.request.id
+                == requestID {
             pendingTrust = nil
         }
         switch pendingPassphrase {
         case .remoteDockerRefresh(let request) where request.id == requestID:
             pendingPassphrase = nil
         case .remoteDockerRead(let request) where request.id == requestID:
+            pendingPassphrase = nil
+        case .remoteDockerMutationPreparation(let intent)
+            where intent.id == requestID:
+            pendingPassphrase = nil
+        case .remoteDockerMutationExecution(let execution)
+            where execution.plan.request.id == requestID:
+            pendingPassphrase = nil
+        default:
+            break
+        }
+    }
+
+    private func clearPendingDockerHost(_ hostID: UUID) {
+        if pendingTrust?.hostID == hostID,
+           pendingTrust?.remoteDockerRefreshRequest != nil
+            || pendingTrust?.remoteDockerReadRequest != nil
+            || pendingTrust?.remoteDockerMutationIntent != nil
+            || pendingTrust?.remoteDockerMutationExecution != nil {
+            pendingTrust = nil
+        }
+        switch pendingPassphrase {
+        case .remoteDockerRefresh(let request) where request.host.id == hostID:
+            pendingPassphrase = nil
+        case .remoteDockerRead(let request) where request.hostID == hostID:
+            pendingPassphrase = nil
+        case .remoteDockerMutationPreparation(let intent)
+            where intent.host.id == hostID:
+            pendingPassphrase = nil
+        case .remoteDockerMutationExecution(let execution)
+            where execution.plan.request.hostID == hostID:
             pendingPassphrase = nil
         default:
             break

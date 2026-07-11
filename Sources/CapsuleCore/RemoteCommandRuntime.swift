@@ -9,6 +9,7 @@ final class RemoteCommandOutputHandler: ChannelInboundHandler, @unchecked Sendab
     private let promise: EventLoopPromise<RemoteCommandCapturedOutput>
     private var accumulator: RemoteCommandOutputAccumulator
     private var completed = false
+    private var pendingFailure: Error?
 
     init(eventLoop: EventLoop, policy: RemoteCommandOutputPolicy) {
         let promise = eventLoop.makePromise(of: RemoteCommandCapturedOutput.self)
@@ -18,16 +19,23 @@ final class RemoteCommandOutputHandler: ChannelInboundHandler, @unchecked Sendab
     }
 
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+        guard pendingFailure == nil, !completed else { return }
         let channelData = unwrapInboundIn(data)
         guard case .byteBuffer(let bytes) = channelData.data else { return }
-        apply(context: context) {
+        do {
             let data = Data(bytes.readableBytesView)
             switch channelData.type {
             case .channel: try accumulator.appendStandardOutput(data)
             case .stdErr: try accumulator.appendStandardError(data)
             default: break
             }
+        } catch {
+            pendingFailure = error
         }
+    }
+
+    func channelReadComplete(context: ChannelHandlerContext) {
+        context.fireChannelReadComplete()
     }
 
     func userInboundEventTriggered(context: ChannelHandlerContext, event: Any) {
@@ -50,6 +58,10 @@ final class RemoteCommandOutputHandler: ChannelInboundHandler, @unchecked Sendab
     }
 
     func handlerRemoved(context: ChannelHandlerContext) {
+        if let pendingFailure {
+            complete(.failure(pendingFailure))
+            return
+        }
         do {
             complete(.success(try accumulator.finish()))
         } catch {
@@ -61,11 +73,11 @@ final class RemoteCommandOutputHandler: ChannelInboundHandler, @unchecked Sendab
         context: ChannelHandlerContext,
         operation: () throws -> Void
     ) {
+        guard pendingFailure == nil, !completed else { return }
         do {
             try operation()
         } catch {
-            complete(.failure(error))
-            context.close(promise: nil)
+            pendingFailure = error
         }
     }
 

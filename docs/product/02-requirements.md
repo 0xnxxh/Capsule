@@ -11,7 +11,7 @@
 
 ## R1. 添加与管理 SSH Server
 
-状态：`Verified`
+状态：`Implemented / Verification in progress`
 
 作为用户，我可以保存 Host 地址、端口、用户名、环境、标签和凭据引用，并编辑或删除 Server。
 
@@ -100,7 +100,7 @@
 
 ## R8. 管理远端 Docker 与 Compose
 
-状态：`Planned`
+状态：`Verified`
 
 作为用户，我可以操作 containers、images 和 Compose projects。
 
@@ -109,8 +109,12 @@
 - Container：start、stop、restart、kill、remove、exec。
 - Image：pull、tag、remove、prune。
 - Compose：pull、up、down、start、stop、restart、logs。
-- 每次执行展示 Host、资源、实际命令和影响；Compose destructive action 展示 services、containers、networks、volumes 影响。
-- 成功后重新查询远端 truth；失败保留旧 truth 并展示 exit status/stderr。
+- 每个 request 绑定 Host ID、resource/project identity、capability version 和基准 `sampledAt`；confirmation 绑定同一 immutable request/impact，UI 不显示或拼接 shell string。
+- destructive action 展示 Host、对象、ID、状态、affected count、dependencies、force flag、不可逆性与恢复方式；Compose 额外展示 projects/services/containers/networks/volumes 与数据丢失风险。
+- 执行前重新验证 Host、credential、known-host、capability、资源状态与依赖；任何 drift 阻止发送并要求重新 preview。
+- mutation 后重新查询远端 CLI truth；区分 verified、remote command 已执行但 truth 未确认、outcome unknown 与 not dispatched。
+- cancellation 不声明 rollback；可能已 dispatch 时尝试安全 refresh。exec 仅支持 non-interactive executable + argv，不提供 PTY/stdin/shell textarea。
+- 所有输出受 timeout、cancellation 和大小边界约束，结果只保存在内存；不自动安装 Docker/Compose、不使用 Docker TCP API、sudo fallback 或 permission workaround。
 
 ## R9. 发现与管理 Apple container 版本
 

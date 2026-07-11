@@ -4,6 +4,7 @@ import SwiftUI
 struct RemoteDockerView: View {
     @ObservedObject var model: AppModel
     let host: CapsuleCore.Host
+    @State private var mutationDraft: RemoteDockerMutationDraft?
 
     private var presentation: RemoteDockerPresentation {
         model.remoteDockerPresentation(for: host)
@@ -25,6 +26,11 @@ struct RemoteDockerView: View {
         VStack(alignment: .leading, spacing: 16) {
             header
             status
+            RemoteDockerMutationStatusView(
+                model: model,
+                host: host,
+                mutation: presentation.mutation
+            )
             if let snapshot {
                 discovery(snapshot)
                 images(snapshot.images)
@@ -44,6 +50,22 @@ struct RemoteDockerView: View {
         }
         .padding(16)
         .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
+        .sheet(item: $mutationDraft) { draft in
+            RemoteDockerMutationForm(
+                host: host,
+                draft: draft,
+                submit: { action in
+                    mutationDraft = nil
+                    Task {
+                        await model.prepareRemoteDockerMutation(
+                            action,
+                            hostID: host.id
+                        )
+                    }
+                },
+                cancel: { mutationDraft = nil }
+            )
+        }
     }
 
     private var header: some View {
@@ -51,7 +73,7 @@ struct RemoteDockerView: View {
             VStack(alignment: .leading, spacing: 3) {
                 SectionHeader(
                     title: "Docker & Compose",
-                    subtitle: "Read-only CLI truth over the verified Host SSH transport"
+                    subtitle: "Typed CLI truth and mutations over the verified Host SSH transport"
                 )
                 Label(
                     "\(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)",
@@ -142,18 +164,41 @@ struct RemoteDockerView: View {
 
     private func images(_ values: [RemoteDockerImage]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(title: "Images", subtitle: "\(values.count) image record(s)")
+            HStack {
+                SectionHeader(title: "Images", subtitle: "\(values.count) image record(s)")
+                Spacer()
+                Button("Pull") {
+                    mutationDraft = RemoteDockerMutationDraft(kind: .imagePull)
+                }
+                Button("Prune", role: .destructive) {
+                    mutationDraft = RemoteDockerMutationDraft(kind: .imagePrune)
+                }
+                .disabled(values.isEmpty)
+            }
             if values.isEmpty {
                 Text("No images returned by this sample.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             } else {
-                ForEach(values, id: \.id) { image in
+                ForEach(values, id: \.presentationIdentity) { image in
                     HStack {
                         Text("\(image.repository):\(image.tag)").font(.system(.body, design: .monospaced))
                         Spacer()
                         Text(image.size).foregroundStyle(.secondary)
                         Text(short(image.id)).font(.caption.monospaced()).foregroundStyle(.secondary)
+                        Menu("Actions") {
+                            Button("Tag") {
+                                mutationDraft = RemoteDockerMutationDraft(
+                                    kind: .imageTag(image.identity)
+                                )
+                            }
+                            Button("Remove", role: .destructive) {
+                                mutationDraft = RemoteDockerMutationDraft(
+                                    kind: .imageRemove(image.identity)
+                                )
+                            }
+                        }
+                        .disabled(isRunning)
                     }
                     .textSelection(.enabled)
                 }
@@ -181,6 +226,7 @@ struct RemoteDockerView: View {
                                 .foregroundStyle(container.state == "running" ? Theme.accent : .secondary)
                             Spacer()
                             detailButtons(container)
+                            containerActions(container)
                         }
                         Text("\(container.image) · \(short(container.id)) · \(container.status)")
                             .font(.caption.monospaced())
@@ -233,6 +279,7 @@ struct RemoteDockerView: View {
                                     )
                                 }
                             }
+                            composeActions(project)
                             .disabled(isRunning)
                         }
                         let services = snapshot.composeServices.filter {
@@ -241,13 +288,15 @@ struct RemoteDockerView: View {
                         let containers = snapshot.composeContainers.filter {
                             $0.composeProject == project.name
                         }
+                        let serviceNames = services.map(\.name).sorted()
+                        let containerNames = containers.map(\.name).sorted()
                         Text(
-                            "Services: \(services.map(\.name).sorted().joined(separator: ", ").nilIfEmpty ?? "None") · Containers: \(services.flatMap(\.containerIDs).count)"
+                            "Services: \(display(serviceNames)) · Containers: \(services.flatMap(\.containerIDs).count)"
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         Text(
-                            "Compose containers: \(containers.map(\.name).sorted().joined(separator: ", ").nilIfEmpty ?? "None")"
+                            "Compose containers: \(display(containerNames))"
                         )
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -291,6 +340,50 @@ struct RemoteDockerView: View {
         }
         .controlSize(.small)
         .disabled(isRunning)
+    }
+
+    private func containerActions(
+        _ container: RemoteDockerContainer
+    ) -> some View {
+        Menu("Actions") {
+            if container.state == "running" {
+                Button("Stop") { draft(.containerStop(container.identity)) }
+                Button("Restart") { draft(.containerRestart(container.identity)) }
+                Button("Exec") { draft(.containerExec(container.identity)) }
+                Button("Kill", role: .destructive) {
+                    draft(.containerKill(container.identity))
+                }
+            } else {
+                Button("Start") { draft(.containerStart(container.identity)) }
+            }
+            Divider()
+            Button("Remove", role: .destructive) {
+                draft(.containerRemove(container.identity))
+            }
+        }
+        .controlSize(.small)
+        .disabled(isRunning)
+    }
+
+    private func composeActions(
+        _ project: RemoteDockerComposeProject
+    ) -> some View {
+        Menu("Actions") {
+            Button("Pull") { draft(.composePull(project.identity)) }
+            Button("Up") { draft(.composeUp(project.identity)) }
+            Button("Start") { draft(.composeStart(project.identity)) }
+            Button("Stop") { draft(.composeStop(project.identity)) }
+            Button("Restart") { draft(.composeRestart(project.identity)) }
+            Button("Logs") { draft(.composeLogs(project.identity)) }
+            Divider()
+            Button("Down", role: .destructive) {
+                draft(.composeDown(project.identity))
+            }
+        }
+    }
+
+    private func draft(_ kind: RemoteDockerMutationDraft.Kind) {
+        mutationDraft = RemoteDockerMutationDraft(kind: kind)
     }
 
     @ViewBuilder
@@ -363,112 +456,8 @@ struct RemoteDockerView: View {
     private func percent(_ value: Double?) -> String {
         value.map { String(format: "%.1f%%", $0) } ?? "—"
     }
-}
 
-private struct DockerMetric: View {
-    let title: String
-    let value: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.system(.body, design: .monospaced)).textSelection(.enabled)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+    private func display(_ values: [String]) -> String {
+        values.isEmpty ? "None" : values.joined(separator: ", ")
     }
-}
-
-private struct DockerDetailBox<Content: View>: View {
-    let title: String
-    let subtitle: String
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.headline)
-            Text(subtitle).font(.caption).foregroundStyle(.secondary)
-            content
-        }
-        .padding(12)
-        .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 6))
-    }
-}
-
-private struct DockerDetailPayloadView: View {
-    let payload: RemoteDockerReadPayload
-
-    var body: some View {
-        switch payload {
-        case .logs(let logs):
-            output("Standard output", logs.standardOutput)
-            output("Standard error", logs.standardError)
-        case .inspect(let inspect):
-            LabeledContent("Container", value: inspect.name)
-            LabeledContent("ID", value: inspect.id)
-            LabeledContent("Image", value: inspect.image)
-            LabeledContent("State", value: inspect.state)
-            LabeledContent("Network", value: inspect.networkMode)
-            LabeledContent("Mounts", value: String(inspect.mounts.count))
-        case .ports(let ports):
-            if ports.isEmpty {
-                Text("No published or exposed ports were returned.")
-            } else {
-                ForEach(Array(ports.enumerated()), id: \.offset) { _, port in
-                    Text(
-                        "\(port.hostIP ?? "—"):\(port.hostPort.map(String.init) ?? "—") → \(port.containerPort)/\(port.protocolName)"
-                    )
-                    .font(.system(.body, design: .monospaced))
-                }
-            }
-        case .composeConfig(let config):
-            LabeledContent("Project", value: config.projectName)
-            LabeledContent("Services", value: config.services.joined(separator: ", ").nilIfEmpty ?? "None")
-            LabeledContent("Networks", value: config.networks.joined(separator: ", ").nilIfEmpty ?? "None")
-            LabeledContent("Volumes", value: config.volumes.joined(separator: ", ").nilIfEmpty ?? "None")
-        default:
-            Text("This typed result is part of the current refresh snapshot.")
-                .foregroundStyle(.secondary)
-        }
-    }
-
-    private func output(_ title: String, _ value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            ScrollView([.horizontal, .vertical]) {
-                Text(value.isEmpty ? "Empty" : value)
-                    .font(.system(.caption, design: .monospaced))
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .frame(maxHeight: 180)
-        }
-    }
-}
-
-private extension RemoteDockerReadOperation {
-    var label: String {
-        switch self {
-        case .containerLogs: "container logs"
-        case .containerInspect: "container inspect"
-        case .containerPorts: "container ports"
-        case .composeConfig: "Compose config"
-        default: "Docker state"
-        }
-    }
-}
-
-private extension RemoteDockerReadPayload {
-    var title: String {
-        switch self {
-        case .logs: "Container Logs"
-        case .inspect: "Container Inspect"
-        case .ports: "Container Ports"
-        case .composeConfig: "Compose Config Summary"
-        default: "Docker Read Result"
-        }
-    }
-}
-
-private extension String {
-    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

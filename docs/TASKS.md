@@ -70,14 +70,22 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 - [x] Paste safety、large output/backpressure、keepalive/watchdog。
 - [x] Capsule 内交互式终端 UI；Open in Terminal 作为辅助 handoff。
 
+## 当前任务：Gate 4 Remote Docker 与 Compose Mutations
+
+状态：Completed / Verified / Not Archived
+Trellis parent task：`.trellis/tasks/07-11-gate4-remote-docker-compose-mutations/`
+
+- [x] Container start/stop/restart/kill/remove/non-interactive exec。
+- [x] Image pull/tag/remove/prune。
+- [x] Compose pull/up/down/start/stop/restart/logs。
+- [x] Host/resource/capability/dependency immutable impact confirmation、drift revalidation、post-action refresh 与 unknown outcome。
+- [x] Final clean build/full regression/package/codesign/launch、双版本 CLI parity 与 packaged UI evidence。
+- [x] Requirements、roadmap、architecture、decision、安全、QA 与 Gate 4 evidence 一致标记 Verified。
+- [x] 最终清理无 run-scoped Docker fixture、测试镜像或 Capsule app process。
+
+按用户要求未执行 `git add`、commit、task archive 或 push。
+
 ## 后续 Backlog
-
-### Gate 4：Remote Docker 与 Compose Mutations
-
-- [ ] Container start/stop/restart/kill/remove/exec。
-- [ ] Image pull/tag/remove/prune。
-- [ ] Compose pull/up/down/start/stop/restart/logs。
-- [ ] Host/resource/command/dependency impact confirmation 与 post-action refresh。
 
 ### Gate 5：Apple container Discovery 与 Version Management
 
@@ -101,8 +109,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-10-gate2-interactive-ss
 
 ## Review
 
-完成情况：Gate 0–3 均已验证并归档；Gate 3 read-only 实现、clean build、全量回归、真实 SSH/Docker/Compose、packaged UI、package/codesign/launch 与证据复核均已完成。
+完成情况：Gate 0–3 已验证并归档；Gate 4 typed mutation、双版本 destructive fixture、packaged UI parity 与完整 release gate 已验证。
 
-遗留问题：Gate 4–7 未实现。Remote Docker/Compose mutation 与 Apple `container` 更新仍不能写成当前能力。
+遗留问题：Gate 5–7 未实现；Gate 4 Trellis tasks 尚未归档，等待用户明确批准。
 
-完成门：Gate 3 实现与验证全部通过；工作提交与 Trellis archive 已获用户授权并完成，未 push。
+完成门：Gate 4 evidence 已完整；未经用户明确批准不 stage、commit、archive 或 push。

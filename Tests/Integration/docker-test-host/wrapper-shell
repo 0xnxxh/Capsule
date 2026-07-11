@@ -2,6 +2,8 @@
 set -eu
 
 command=${2:-}
+run_id=$(cat /run/capsule-docker-run-id)
+prefix="capsule-$run_id"
 case "$(id -un)" in
   oldversion)
     if [ "$command" = "docker --version" ]; then
@@ -33,6 +35,58 @@ case "$(id -un)" in
     ;;
   slow)
     sleep 30
+    ;;
+  resultloss)
+    target_id=$(docker container inspect --format '{{.Id}}' \
+      "$prefix-result-loss" 2>/dev/null || true)
+    case "$command" in
+      *"$target_id"*)
+        [ -n "$target_id" ] || exec /bin/sh "$@"
+        /bin/sh "$@"
+        sleep 30
+        exit 0
+        ;;
+    esac
+    ;;
+  refreshfail)
+    marker="/tmp/capsule-mutation-$run_id-refresh-fail"
+    if [ -f "$marker" ]; then
+      echo "Cannot connect to the Docker daemon" >&2
+      exit 1
+    fi
+    target_id=$(docker container inspect --format '{{.Id}}' \
+      "$prefix-refresh-fail" 2>/dev/null || true)
+    case "$command" in
+      *"$target_id"*)
+        [ -n "$target_id" ] || exec /bin/sh "$@"
+        /bin/sh "$@"
+        status=$?
+        touch "$marker"
+        exit "$status"
+        ;;
+    esac
+    ;;
+  postmalformed)
+    marker="/tmp/capsule-mutation-$run_id-post-malformed"
+    if [ -f "$marker" ]; then
+      case "$command" in
+        "docker image ls --all --no-trunc --format "*)
+          printf '%s\n' '{"Repository":"missing-id"'
+          exit 0
+          ;;
+      esac
+    fi
+    target_id=$(docker container inspect --format '{{.Id}}' \
+      "$prefix-post-malformed" 2>/dev/null || true)
+    case "$command" in
+      *"$target_id"*)
+        [ -n "$target_id" ] || exec /bin/sh "$@"
+        /bin/sh "$@"
+        status=$?
+        touch "$marker"
+        exit "$status"
+        ;;
+    esac
     ;;
 esac
 

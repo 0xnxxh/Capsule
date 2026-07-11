@@ -1,6 +1,6 @@
 # Capsule 安全与隐私策略
 
-状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read Path Verified
+状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read/Mutation Verified
 最后更新：2026-07-11
 
 ## 核心原则
@@ -90,16 +90,19 @@
 
 ## Remote Docker 与 Compose
 
-状态：Gate 3 Read `Verified`；Gate 4 Mutation `Planned`
+状态：Gate 3 Read `Verified`；Gate 4 Mutation `Verified`
 
 - 通过已验证的 Host SSH transport 执行，不默认暴露或连接 Docker TCP API。
 - capability detection 分开报告 binary missing、daemon unavailable、permission denied、Engine/Compose version unsupported。
 - UI 只能触发 adapter 生成的 typed Docker/Compose action，不能自行拼接 shell string。
 - 每次 action 必须携带 Host ID 和 resource identity，避免跨 Host 误操作。
+- image mutation identity 包含 exact repository reference；同 digest aliases 不合并为一个 destructive target，remove 发送并验证所确认的 `repository:tag`。
 - 每个 sampled result/resource 携带 `sampledAt` 与 capability schema/version；UI 始终显示当前 Host identity。
 - 只读 snapshot 仅保存在内存，failure 保留 Last-Known 但显式标记 stale/error；空成功不能冒充 failure，failure 不能冒充空成功。
 - 所有 read 都有 timeout、cancellation、output bound 与 tracked-resource cleanup；failure taxonomy 区分 Docker domain 与 SSH trust/credential/transport outcome。
-- Container exec 若进入交互模式，按独立 PTY/session 合同处理，不能伪装成有限 Remote Command。
+- mutation preview、confirmation 与执行绑定同一 immutable typed request/impact；发送前重新验证 Host/credential/known-host/capability/target/dependencies/config/rendered command，drift 必须阻止。
+- mutation 后禁止 optimistic cache write；重新查询 CLI truth，并分开报告 not dispatched、verified、executed but unconfirmed 与 outcome unknown。
+- cancellation 不宣称 rollback；可能已 dispatch 时尝试安全 refresh。Container exec 只支持 non-interactive executable + argv；interactive 模式仍按独立 PTY/session 合同处理。
 - Compose `down`、remove volumes、recreate、prune 和 force remove 必须展示 project、services、containers、networks、volumes 与数据丢失风险。
 - 禁止自动安装 Docker/Compose、修改 socket permission、加入 `docker` group 或使用 `sudo` fallback。
 
@@ -152,8 +155,9 @@ delete、prune、kill、Compose down、system stop 和 runtime update 等操作�
 ## Audit 与 Command History
 
 - Audit 面向安全和用户操作追溯；Command History 面向本地 CLI 调试，两者不能默认记录同一敏感 payload。
-- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Command Snippet CRUD、Remote Command、Interactive Terminal 与 Remote Docker read terminal outcome。
-- 未来记录 Remote Docker/Compose mutation、local runtime mutation、runtime update、diagnostics export、registry action 和 file action，但只保存非秘密标识、结果和 redacted summary。
+- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Command Snippet CRUD、Remote Command、Interactive Terminal，以及 Remote Docker read/mutation prepared/confirmed/blocked/start/terminal outcome。
+- Docker mutation Audit 只保存 allowlisted request/Host/action/count/flag/result code，不保存 raw output、exec argv、Compose config、path、secret 或完整资源 payload。
+- 未来记录 local runtime mutation、runtime update、diagnostics export、registry action 和 file action，但只保存非秘密标识、结果和 redacted summary。
 - retention、export 和 deletion 在对外发布前必须可配置或明确文档化。
 
 ## 隐私与遥测

@@ -13,7 +13,7 @@
 
 ## 已完成：MVP-0 Safe Host Visibility
 
-状态：`Verified`
+状态：`Implemented / Verification in progress`
 
 范围：SwiftUI app、Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、只读 Linux probe、Host Snapshot、Last-Known View、Audit、Settings、package/launch。
 
@@ -71,12 +71,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 4：Remote Docker 与 Compose Mutations
 
-状态：`Planned`
+状态：`Verified`
 目标：在明确影响范围后操作远端容器资源和 Compose project。
 
 范围：container start/stop/restart/kill/remove/exec；image pull/tag/remove/prune；Compose pull/up/down/start/stop/restart/logs。
 
 出口：preview 与实际远端命令同源；每次操作绑定 Host；Compose `down`、prune、force remove 等动作展示 project、services、volumes 和不可逆影响；成功后重新查询远端 truth。
+
+已验证：immutable typed request/impact/confirmation、执行前 Host/capability/resource/dependency drift revalidation、verified/executed-unconfirmed/outcome-unknown/not-dispatched 四态结果、non-interactive exec，以及两条 Docker/Compose lane 的全部 action CLI parity、partial application、timeout/cancellation/large-output/cleanup。证据：`docs/qa/gate4-remote-docker-mutation-evidence.md`。
 
 ## Gate 5：Apple container Discovery 与 Version Management
 

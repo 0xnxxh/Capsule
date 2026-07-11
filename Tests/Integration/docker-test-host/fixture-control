@@ -1,0 +1,153 @@
+#!/bin/sh
+set -eu
+
+run_id=$(cat /run/capsule-docker-run-id)
+case "$run_id" in
+  ''|*[!a-z0-9-]*)
+    echo "invalid fixture run id" >&2
+    exit 2
+    ;;
+esac
+
+prefix="capsule-$run_id"
+label="capsule.fixture.run=$run_id"
+compose_dir="/opt/capsule-compose/$run_id"
+compose_file="$compose_dir/compose.yaml"
+project="$prefix-demo"
+
+cleanup_fixture() {
+  if [ -f "$compose_file" ]; then
+    docker compose --project-name "$project" --file "$compose_file" \
+      down --volumes --remove-orphans >/dev/null 2>&1 || true
+  fi
+  containers=$(docker container ls --all --quiet --filter "label=$label")
+  [ -z "$containers" ] || printf '%s\n' "$containers" \
+    | xargs docker container rm --force --volumes >/dev/null
+  images=$(docker image ls --all --quiet --filter "label=$label" | sort -u)
+  [ -z "$images" ] || printf '%s\n' "$images" \
+    | xargs docker image rm --force >/dev/null
+  volumes=$(docker volume ls --quiet --filter "label=$label")
+  [ -z "$volumes" ] || printf '%s\n' "$volumes" \
+    | xargs docker volume rm --force >/dev/null
+  networks=$(docker network ls --quiet --filter "label=$label")
+  [ -z "$networks" ] || printf '%s\n' "$networks" \
+    | xargs docker network rm >/dev/null
+  rm -rf "$compose_dir" /tmp/capsule-mutation-"$run_id"-*
+}
+
+import_image() {
+  role=$1
+  reference=$2
+  docker import \
+    --change "LABEL capsule.fixture.run=$run_id" \
+    --change "LABEL capsule.fixture.role=$role" \
+    /opt/capsule/rootfs.tar "$reference" >/dev/null
+}
+
+seed_fixture() {
+  cleanup_fixture
+  mkdir -p "$compose_dir"
+  main_image="$prefix-fixture:1"
+  import_image main "$main_image"
+  import_image remove "$prefix-remove:1"
+  import_image prune "$prefix-prune:1"
+
+  docker run -d --name "$prefix-running" --label "$label" \
+    --publish 127.0.0.1:18081:8081 \
+    "$main_image" sh -c 'while true; do sleep 3600; done' >/dev/null
+  docker create --name "$prefix-stopped" --label "$label" \
+    "$main_image" sh -c 'while true; do sleep 3600; done' >/dev/null
+  docker create --name "$prefix-remove-container" --label "$label" \
+    "$main_image" sh -c 'exit 0' >/dev/null
+  docker create --name "$prefix-result-loss" --label "$label" \
+    "$main_image" sh -c 'while true; do sleep 3600; done' >/dev/null
+  docker create --name "$prefix-refresh-fail" --label "$label" \
+    "$main_image" sh -c 'while true; do sleep 3600; done' >/dev/null
+  docker create --name "$prefix-post-malformed" --label "$label" \
+    "$main_image" sh -c 'while true; do sleep 3600; done' >/dev/null
+  docker run -d --name "$prefix-log" --label "$label" \
+    "$main_image" sh -c \
+    "echo $prefix-log-stdout; echo $prefix-log-stderr >&2" >/dev/null
+  docker wait "$prefix-log" >/dev/null
+  docker run -d --name "$prefix-large-log" --label "$label" \
+    "$main_image" sh -c \
+    "/bin/busybox awk 'BEGIN { for (j = 0; j < 1024; j++) line = line \"x\"; for (i = 0; i < 10000; i++) print line }'" >/dev/null
+  docker wait "$prefix-large-log" >/dev/null
+
+  cat > "$compose_file" <<EOF
+name: $project
+services:
+  web:
+    image: $main_image
+    pull_policy: never
+    command: ["sh", "-c", "echo $prefix-compose-web; while true; do /bin/busybox sleep 3600; done"]
+    labels:
+      capsule.fixture.run: "$run_id"
+    ports:
+      - "127.0.0.1:18080:8080"
+    volumes:
+      - data:/data
+    networks:
+      - default
+  worker:
+    image: $main_image
+    pull_policy: never
+    command: ["sh", "-c", "while true; do /bin/busybox sleep 3600; done"]
+    labels:
+      capsule.fixture.run: "$run_id"
+    networks:
+      - default
+  broken:
+    image: $main_image
+    pull_policy: never
+    command: ["sh", "-c", "while true; do /bin/busybox sleep 3600; done"]
+    labels:
+      capsule.fixture.run: "$run_id"
+    ports:
+      - "127.0.0.1:18080:8080"
+    networks:
+      - default
+volumes:
+  data:
+    name: $prefix-data
+    labels:
+      capsule.fixture.run: "$run_id"
+networks:
+  default:
+    name: $prefix-network
+    labels:
+      capsule.fixture.run: "$run_id"
+EOF
+  docker compose --project-name "$project" --file "$compose_file" \
+    up --detach web worker >/dev/null
+  docker exec "$project-web-1" sh -c \
+    "printf '%s' '$run_id' > /data/run-marker"
+}
+
+inventory_fixture() {
+  docker container ls --all --format 'container {{.ID}} {{.Names}}' \
+    --filter "label=$label"
+  docker image ls --all --no-trunc --format 'image {{.ID}} {{.Repository}}:{{.Tag}}' \
+    --filter "label=$label"
+  docker volume ls --format 'volume {{.Name}}' --filter "label=$label"
+  docker network ls --format 'network {{.Name}}' --filter "label=$label"
+  docker compose ls --all --format json | grep -F "$project" || true
+}
+
+assert_empty() {
+  inventory=$(inventory_fixture)
+  if [ -n "$inventory" ]; then
+    printf '%s\n' "$inventory" >&2
+    echo "run-scoped Docker fixture resources remain" >&2
+    exit 1
+  fi
+}
+
+case "${1:-}" in
+  seed|reset) seed_fixture ;;
+  cleanup) cleanup_fixture ;;
+  inventory) inventory_fixture ;;
+  assert-empty) assert_empty ;;
+  prefix) printf '%s\n' "$prefix" ;;
+  *) echo "usage: fixture-control seed|reset|cleanup|inventory|assert-empty|prefix" >&2; exit 2 ;;
+esac

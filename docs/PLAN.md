@@ -23,6 +23,7 @@
 - Gate 1 Remote Command 与 Command Snippets：immutable preview/execution request、bounded one-shot SSH exec、typed Snippet CRUD、risk/environment confirmation、redacted Audit、最小 UI 闭环。
 - Gate 2 Interactive SSH Terminal：immutable PTY request/state machine、bounded byte stream、离线 xterm.js adapter、paste safety、单前台 SwiftUI loop 和 privacy-safe Audit；实现与 release gate 已通过。
 - Gate 3 Remote Docker Read Path：独立 typed adapter、Docker/Compose discovery、images/containers/stats、typed logs/ports/inspect/config、runtime-only stale/Last-Known state、Host-bound UI 与受控多版本 CLI parity；实现与 release gate 已通过。
+- Gate 4 Remote Docker 与 Compose Mutations：typed container/image/Compose actions、immutable impact/confirmation、执行前 drift revalidation、post-action CLI truth 与 explicit unknown outcome；双版本 destructive fixture、packaged UI parity 与完整 release gate 已通过。
 - Audit、Settings、build/test/integration/package/launch 证据。
 - Capsule package、bundle、runtime data 与文档身份迁移。
 
@@ -73,10 +74,14 @@
 
 ### Gate 4：Remote Docker 与 Compose Mutations
 
+- 状态：Verified；Trellis parent/child tasks 已完成但保持未归档，等待用户明确批准。
 - Container start/stop/restart/kill/remove/exec。
 - Image pull/tag/remove/prune。
 - Compose pull/up/down/start/stop/restart/logs 与 project impact preview。
-- 高风险动作必须展示 Host、资源、渲染命令、依赖与影响范围。
+- preview/confirmation/实际命令绑定同一 immutable typed plan；UI 不接触 shell string。
+- destructive review 展示 Host、对象/ID/状态、affected count、dependencies、force/volume/recreate、不可逆与恢复方式；成功后重新读取 CLI truth。
+- cancellation 不声明 rollback；无法确认远端结果时显示 outcome unknown，并尝试安全 refresh。
+- Docker 24.0.9 / Compose 2.24.7 与 Docker 27.5.1 / Compose 2.32.4 的完整证据记录于 `docs/qa/gate4-remote-docker-mutation-evidence.md`。
 
 ### Gate 5：Apple container Discovery 与 Version Management
 
@@ -116,6 +121,6 @@
 - 当前基座：build、unit、controlled SSH integration、secret scan、package、launch。
 - Remote Command：preview/执行一致、exit status、timeout、cancellation、redaction、Audit。
 - SSH Terminal：PTY lifecycle、resize、paste、disconnect、credential/trust failure。
-- Remote Docker/Compose：Gate 3 多版本 read fixture/parity 已验证；Gate 4 mutation impact 与 post-action refresh 仍为 Planned。
+- Remote Docker/Compose：Gate 3 read 与 Gate 4 mutation 的双版本 fixture、CLI parity、impact、drift、post-action refresh 和 unknown outcome 已验证。
 - Apple `container`：discovery、version/update fixture、CLI parity、service/resource smoke path。
 - 文档：六项用户目标均有需求、路线、架构、安全和 QA 映射，且状态标签一致。

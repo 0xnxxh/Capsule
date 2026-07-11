@@ -134,6 +134,7 @@ try await store.saveProbeFailure(...)
 - Validate Host, known-host ownership, credential/passphrase, command `1...16 KiB`, command control characters, timeout `1...900`, allowed environment and output limits before registering an operation.
 - Capture stdout and stderr separately. Default limits are 1 MiB per stream and 2 MiB combined; configured limits are at most 8 MiB per stream and 16 MiB combined.
 - Do not use Citadel `executeCommandPair`: its current streams use unbounded buffering. Consume NIOSSH frames directly into bounded accumulators.
+- When an inbound frame exceeds an output bound, stop accumulating that stream, remember the exact overflow failure and discard later bytes until the channel reaches its normal terminal state. Publish the failure from handler removal; timeout/cancellation remains the bounded mechanism for a remote producer that never terminates. Do not close a NIOSSH child channel from the read callback or an adjacent read-complete callback because parent-level buffered packets may still require receive-window bookkeeping.
 - Success requires an explicit exit status `0`. A non-zero exit is an error carrying the structured stdout/stderr/status/duration result.
 - Active operation state owns both the `SSHConnectionBox` and the exactly-once race. Targeted cancel must close resources and resolve that race; removing the channel alone does not cancel the caller.
 - Cancellation starts child-session and transport close concurrently, then awaits both. Waiting for child close before starting transport close can block until a remote descendant releases its output descriptors.
@@ -147,7 +148,7 @@ try await store.saveProbeFailure(...)
 - invalid stream/combined limit -> `invalidRemoteCommandOutputPolicy`.
 - Host environment outside immutable allowlist -> `remoteCommandEnvironmentBlocked`.
 - TCP/handshake/trust/auth failure -> existing explicit SSH error.
-- stdout/stderr/combined overflow -> `remoteCommandOutputLimitExceeded(stream)` and immediate session/transport cleanup.
+- stdout/stderr/combined overflow -> `remoteCommandOutputLimitExceeded(stream)` after the remote channel terminates; memory remains capped and timeout/cancellation still guarantees bounded cleanup.
 - invalid UTF-8 -> `remoteCommandInvalidEncoding(stream)`.
 - no exit status -> `remoteCommandMissingExitStatus`.
 - non-zero -> `remoteCommandRemoteExit(result)` with both streams, status and duration.
@@ -159,10 +160,11 @@ try await store.saveProbeFailure(...)
 - Base: a command exits non-zero and the UI can still show its captured stdout/stderr/status/duration.
 - Bad: `cancel(requestID:)` closes/removes a channel but never resolves the execution race, allowing a later remote exit to appear successful.
 - Bad: cancellation awaits child close before starting transport close, so `sleep 30` or an APT hook delays cancel for 30 seconds.
+- Bad: an output handler publishes failure and closes the child from `channelRead` or child `channelReadComplete`; NIOSSH may still deliver parent-buffered packets whose receive-window update requires an active child state.
 
 ### 6. Tests Required
 
-- Unit: immutable preview equality; command/timeout/environment/policy validation; separate streams; missing/duplicate exit; independent/combined limits; per-stream UTF-8; immediate cancellation allocates no resources.
+- Unit: immutable preview equality; command/timeout/environment/policy validation; separate streams; missing/duplicate exit; independent/combined limits; output-limit failure is deferred until handler removal without further accumulation; per-stream UTF-8; immediate cancellation allocates no resources.
 - Controlled SSH: trust/auth/transport failure, both streams, non-zero result, invalid encoding, large output, blackhole timeout and active `sleep` cancellation; assert zero resources after every terminal state.
 - Controlled APT: actual `apt update` success, non-zero using an invalid local source, and active cancellation using an APT pre-invoke sleep. No developer server, sudo fallback or mock apt binary.
 - Coordinator: start Audit failure blocks the executor; terminal Audit failure preserves the remote outcome; cancel waits until terminal Audit completes.
@@ -278,6 +280,81 @@ if readingStarted {
 
 ```swift
 configuration.maximumPacketSize = 128 * 1_024
+```
+
+## Scenario: Typed Remote Docker and Compose mutation lifecycle
+
+### 1. Scope / Trigger
+
+- Trigger: any container, image, or Compose action sent through the selected Host SSH transport.
+
+### 2. Signatures
+
+- `RemoteDockerCoordinator.prepare(intent:sampledAt:unsavedPassphrase:)`
+- `RemoteDockerCoordinator.mutate(plan:confirmation:revalidationSampledAt:verificationSampledAt:unsavedPassphrase:)`
+- `RemoteDockerAdapter.render(_ request: RemoteDockerMutationRequest)`
+- `RemoteDockerExecuting.execute(request:credential:unsavedPassphrase:knownHost:)`
+- Controlled matrix env: `CAPSULE_DOCKER_LANE`, `CAPSULE_DOCKER_RUN_ID`, `CAPSULE_DOCKER_SSH_PORT`, `CAPSULE_DOCKER_EXPECTED_VERSION`, `CAPSULE_COMPOSE_EXPECTED_VERSION`.
+
+### 3. Contracts
+
+- `RemoteDockerMutationIntent` binds request ID, complete Host value, typed action and bounded timeout. Preparation samples fresh CLI truth and produces one immutable `RemoteDockerMutationPlan` containing request, capability version, baseline `sampledAt`, exact targets/dependencies and risk flags.
+- `RemoteDockerMutationConfirmation` binds the plan ID, request ID and complete request/impact value. The coordinator revalidates Host, credential, known-host, capability, target state, dependencies and rendered command before dispatch.
+- `RemoteDockerAdapter` is the only owner of Docker/Compose mutation command rendering, version differences, required `--help` probes and parser/capability mapping. UI, AppModel, coordinator and service never build mutation shell strings.
+- Image list identity and image-remove dispatch bind the exact Host + image ID + repository reference. Multiple tags sharing one digest remain distinct UI rows; remove renders the confirmed `repository:tag`, and post-action verification requires that exact reference to disappear without treating a surviving alias as the selected target.
+- Mutation execution never performs optimistic snapshot edits. A terminal result is one of `notDispatched`, `verified(freshSnapshot)`, `executedUnconfirmed`, or `outcomeUnknown(optionalFreshSnapshot, failure)`.
+- Cancellation closes tracked SSH resources but never claims rollback. If dispatch may have happened, the coordinator attempts a safe refresh and publishes `outcomeUnknown` even when the refreshed truth is available.
+- Container exec is non-interactive argv execution only: no PTY, stdin stream, environment injection or shell textarea.
+- Docker TCP, automatic installation, sudo fallback, socket permission changes and docker-group changes remain prohibited.
+
+### 4. Validation & Error Matrix
+
+- Host/action identity mismatch -> `hostMismatch` before dispatch.
+- Timeout/token/service/reference bounds fail -> `invalidRequest`.
+- Capability absent -> `unsupportedCapability`.
+- Exact inspect/config impact unavailable -> `impactUnavailable`; no weak preview.
+- Confirmation does not equal the prepared binding -> `confirmationMismatch` / `confirmationRequired`.
+- Host, capability, target, dependency, config or rendered command changed -> `stateDrift`; user must prepare again.
+- Remote command not dispatched -> `notDispatched(failure)`.
+- Remote exit/result received but refresh or postcondition fails -> `executedUnconfirmed(failure)`.
+- Timeout/cancellation/transport loss after possible dispatch -> `outcomeUnknown`; safe refresh is attempted.
+- Parser, output limit or encoding failure is explicit; empty output is never converted to success unless that typed operation permits it.
+
+### 5. Good/Base/Bad Cases
+
+- Good: one typed intent becomes one plan, one exact confirmation and one adapter-rendered command; fresh CLI truth confirms the result.
+- Base: remote exit 0 followed by unavailable refresh is shown as executed but unconfirmed.
+- Bad: UI assembles `docker compose down`, coordinator rebuilds the request after confirmation, cache state changes optimistically, or cancellation is labelled rolled back.
+
+### 6. Tests Required
+
+- Unit: every typed rendering/validation/capability branch, canonical impact, confirmation binding, drift, postcondition, malformed output and all four outcomes.
+- Integration: Docker 24.0.9/Compose 2.24.7 and Docker 27.5.1/Compose 2.32.4 through real SSH; every mutation action, non-zero/partial application, timeout, cancellation, large output and zero tracked resources.
+- Fixture resources must use `capsule-g4-*` run labels/names and refuse non-loopback or unknown lane configuration. Cleanup asserts an empty run-scoped inventory.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+let command = "docker container rm --force \(container.id)"
+await remoteCommand.execute(command)
+snapshot.containers.removeAll { $0.id == container.id }
+```
+
+#### Correct
+
+```swift
+let plan = try await coordinator.prepare(intent: typedIntent)
+let confirmation = RemoteDockerMutationConfirmation(
+    plan: plan,
+    previewConfirmed: true,
+    elevatedConfirmed: true
+)
+let outcome = try await coordinator.mutate(
+    plan: plan,
+    confirmation: confirmation
+)
 ```
 
 > How errors are handled in this project.

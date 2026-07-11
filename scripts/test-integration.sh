@@ -5,6 +5,7 @@ root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-integration.XXXXXX")
 run_id=$$
+docker_run_id=g4-$run_id
 mode=${1:-}
 ssh_container=capsule-product-ssh-test-$run_id
 blackhole_container=capsule-product-ssh-blackhole-$run_id
@@ -172,6 +173,24 @@ wait_for_port() {
   done
 }
 
+wait_for_docker_fixture() {
+  fixture_name=$1
+  fixture_port=$2
+  wait_for_port "$fixture_name" "$fixture_port"
+  attempt=0
+  until container exec "$fixture_name" docker info >/dev/null 2>&1; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 300 ]; then
+      container logs "$fixture_name" >&2 || true
+      container exec "$fixture_name" \
+        tail -n 100 /var/log/capsule-dockerd.log >&2 || true
+      echo "Docker fixture $fixture_name lost daemon readiness" >&2
+      exit 1
+    fi
+    sleep 0.1
+  done
+}
+
 run_docker_lane() {
   lane=$1
   docker_version=$2
@@ -196,6 +215,7 @@ run_docker_lane() {
   container run --detach \
     --name "$docker_container" \
     --cap-add ALL \
+    --env "CAPSULE_DOCKER_RUN_ID=$docker_run_id" \
     --publish "127.0.0.1:${docker_port}:22" \
     --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
     "$docker_image" >/dev/null
@@ -205,6 +225,7 @@ run_docker_lane() {
     --name "$stopped_container" \
     --cap-add ALL \
     --env CAPSULE_DOCKER_START_DAEMON=no \
+    --env "CAPSULE_DOCKER_RUN_ID=$docker_run_id" \
     --publish "127.0.0.1:${stopped_port}:22" \
     --mount "type=bind,source=$fixture/container-input,target=/run/capsule,readonly" \
     "$docker_image" >/dev/null
@@ -232,19 +253,80 @@ run_docker_lane() {
     echo "expected Compose $compose_version, got $actual_compose" >&2
     exit 1
   fi
+  capability_evidence="$fixture/state/docker-capability-$lane.txt"
+  {
+    container exec "$docker_container" docker --version
+    container exec "$docker_container" docker version --format '{{json .Server}}'
+    container exec "$docker_container" docker compose version --format json
+    for command in \
+      'docker container start --help' \
+      'docker container stop --help' \
+      'docker container restart --help' \
+      'docker container kill --help' \
+      'docker container rm --help' \
+      'docker container exec --help' \
+      'docker image pull --help' \
+      'docker image tag --help' \
+      'docker image rm --help' \
+      'docker image prune --help' \
+      'docker compose pull --help' \
+      'docker compose up --help' \
+      'docker compose down --help' \
+      'docker compose start --help' \
+      'docker compose stop --help' \
+      'docker compose restart --help' \
+      'docker compose logs --help'
+    do
+      printf '\n## %s\n' "$command"
+      container exec "$docker_container" sh -c "$command"
+    done
+  } > "$capability_evidence"
+  test -s "$capability_evidence"
+  prefix=$(container exec "$docker_container" /opt/capsule/fixture-control prefix)
+  if [ "$prefix" != "capsule-$docker_run_id" ]; then
+    echo "Docker fixture prefix mismatch: $prefix" >&2
+    exit 1
+  fi
+  if ! container exec "$docker_container" /opt/capsule/fixture-control inventory \
+    | grep -F "$prefix" >/dev/null; then
+    echo "Docker fixture has no run-scoped inventory" >&2
+    exit 1
+  fi
 
   CAPSULE_DOCKER_LANE=$lane \
+  CAPSULE_DOCKER_RUN_ID=$docker_run_id \
   CAPSULE_DOCKER_SSH_PORT=$docker_port \
   CAPSULE_DOCKER_STOPPED_SSH_PORT=$stopped_port \
   CAPSULE_DOCKER_EXPECTED_VERSION=$docker_version \
   CAPSULE_COMPOSE_EXPECTED_VERSION=$compose_version \
     run_test RemoteDockerIntegrationTests
   CAPSULE_DOCKER_LANE=$lane \
+  CAPSULE_DOCKER_RUN_ID=$docker_run_id \
   CAPSULE_DOCKER_SSH_PORT=$docker_port \
   CAPSULE_DOCKER_STOPPED_SSH_PORT=$stopped_port \
   CAPSULE_DOCKER_EXPECTED_VERSION=$docker_version \
   CAPSULE_COMPOSE_EXPECTED_VERSION=$compose_version \
     run_test RemoteDockerAppIntegrationTests
+  for mutation_test in \
+    testCancellationReportsUnknownAndRefreshesTruth \
+    testComposeMutationParityLogsAndVolumeLoss \
+    testContainerMutationParityAndPostRefreshTruth \
+    testImageMutationParityAndPruneImpact \
+    testPostRefreshFailureAndMalformedOutputStayUnconfirmed \
+    testTimeoutAndLargeOutputAreUnknownWithSafeRefresh
+  do
+    container exec "$docker_container" /opt/capsule/fixture-control reset
+    wait_for_docker_fixture "$docker_container" "$docker_port"
+    CAPSULE_DOCKER_LANE=$lane \
+    CAPSULE_DOCKER_RUN_ID=$docker_run_id \
+    CAPSULE_DOCKER_SSH_PORT=$docker_port \
+    CAPSULE_DOCKER_STOPPED_SSH_PORT=$stopped_port \
+    CAPSULE_DOCKER_EXPECTED_VERSION=$docker_version \
+    CAPSULE_COMPOSE_EXPECTED_VERSION=$compose_version \
+      run_test "RemoteDockerMutationIntegrationTests/$mutation_test"
+  done
+  container exec "$docker_container" /opt/capsule/fixture-control cleanup
+  container exec "$docker_container" /opt/capsule/fixture-control assert-empty
 
   cleanup_container "$docker_container"
   cleanup_container "$stopped_container"

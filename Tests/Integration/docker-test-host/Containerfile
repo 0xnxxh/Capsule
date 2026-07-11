@@ -15,6 +15,12 @@ RUN apk add --no-cache --upgrade \
     && adduser -D -s /opt/capsule/wrapper-shell malformed \
     && adduser -D -s /opt/capsule/wrapper-shell nocompose \
     && adduser -D -s /opt/capsule/wrapper-shell slow \
+    && adduser -D -s /opt/capsule/wrapper-shell resultloss \
+    && addgroup resultloss docker \
+    && adduser -D -s /opt/capsule/wrapper-shell refreshfail \
+    && addgroup refreshfail docker \
+    && adduser -D -s /opt/capsule/wrapper-shell postmalformed \
+    && addgroup postmalformed docker \
     && mkdir -p /run/sshd /opt/capsule \
     && wget -q -O /tmp/docker-compose \
         "https://github.com/docker/compose/releases/download/v${COMPOSE_VERSION}/docker-compose-linux-aarch64" \
@@ -27,9 +33,11 @@ RUN apk add --no-cache --upgrade \
     && rm -f /etc/ssh/ssh_host_*
 
 COPY wrapper-shell /opt/capsule/wrapper-shell
+COPY fixture-control /opt/capsule/fixture-control
 COPY entrypoint.sh /entrypoint.sh
 
 RUN chmod 755 /entrypoint.sh /opt/capsule/wrapper-shell \
+        /opt/capsule/fixture-control \
     && printf '%s\n' /opt/capsule/wrapper-shell >> /etc/shells
 
 EXPOSE 22

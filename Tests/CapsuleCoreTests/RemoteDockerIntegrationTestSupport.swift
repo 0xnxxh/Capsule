@@ -60,6 +60,7 @@ extension RemoteDockerIntegrationTests {
 
 struct RemoteDockerIntegrationEnvironment {
     let lane: String
+    let runID: String
     let hostname: String
     let basePort: Int
     let dockerPort: Int
@@ -74,6 +75,7 @@ struct RemoteDockerIntegrationEnvironment {
     static func load() throws -> Self {
         let values = ProcessInfo.processInfo.environment
         guard let lane = values["CAPSULE_DOCKER_LANE"],
+              let runID = values["CAPSULE_DOCKER_RUN_ID"],
               let hostname = values["CAPSULE_SSH_HOST"],
               let basePort = values["CAPSULE_SSH_PORT"].flatMap(Int.init),
               let dockerPort = values["CAPSULE_DOCKER_SSH_PORT"].flatMap(Int.init),
@@ -86,8 +88,16 @@ struct RemoteDockerIntegrationEnvironment {
               let composeVersion = values["CAPSULE_COMPOSE_EXPECTED_VERSION"] else {
             throw XCTSkip("Controlled Docker integration environment is not active")
         }
+        guard hostname == "127.0.0.1",
+              ["docker-24-compose-2.24", "docker-27-compose-2.32"]
+                .contains(lane),
+              runID.hasPrefix("g4-"),
+              runID.dropFirst(3).allSatisfy(\.isNumber) else {
+            throw RemoteDockerFailure.invalidRequest
+        }
         return Self(
             lane: lane,
+            runID: runID,
             hostname: hostname,
             basePort: basePort,
             dockerPort: dockerPort,
@@ -100,6 +110,9 @@ struct RemoteDockerIntegrationEnvironment {
             expectedComposeVersion: try RemoteDockerSemanticVersion.parse(composeVersion)
         )
     }
+
+    var prefix: String { "capsule-\(runID)" }
+    var projectName: String { "\(prefix)-demo" }
 
     func host(
         username: String,

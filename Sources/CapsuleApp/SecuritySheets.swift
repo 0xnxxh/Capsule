@@ -249,6 +249,18 @@ struct PassphraseSheet: View {
                         model.terminalPresentation = nil
                         model.terminalSecurityPrompt = nil
                     }
+                    switch model.pendingPassphrase {
+                    case .remoteDockerMutationPreparation(let intent):
+                        model.dismissRemoteDockerMutation(
+                            hostID: intent.host.id
+                        )
+                    case .remoteDockerMutationExecution(let execution):
+                        model.dismissRemoteDockerMutation(
+                            hostID: execution.plan.request.hostID
+                        )
+                    default:
+                        break
+                    }
                     model.pendingPassphrase = nil
                 }
                 Spacer()
@@ -293,6 +305,22 @@ struct PassphraseSheet: View {
                         Task {
                             await model.readRemoteDocker(
                                 request: request,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    case .remoteDockerMutationPreparation(let intent):
+                        model.pendingPassphrase = nil
+                        Task {
+                            await model.prepareRemoteDockerMutation(
+                                intent: intent,
+                                unsavedPassphrase: submittedPassphrase
+                            )
+                        }
+                    case .remoteDockerMutationExecution(let execution):
+                        model.pendingPassphrase = nil
+                        Task {
+                            await model.executeRemoteDockerMutation(
+                                execution: execution,
                                 unsavedPassphrase: submittedPassphrase
                             )
                         }

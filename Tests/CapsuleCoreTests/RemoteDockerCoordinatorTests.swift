@@ -77,6 +77,40 @@ final class RemoteDockerCoordinatorTests: XCTestCase {
         })
     }
 
+    func testUnsupportedMutationCapabilityDoesNotBreakReadSnapshot() async throws {
+        let fixture = try await RemoteDockerCoordinatorFixture()
+        let executor = SuccessfulRemoteDockerExecutor(hostID: fixture.host.id)
+        await executor.setFailure(
+            .unsupportedOutput,
+            operation: .capabilityProbe(.containerMutations)
+        )
+        let coordinator = RemoteDockerCoordinator(
+            store: fixture.store,
+            vault: fixture.vault,
+            executor: executor
+        )
+
+        let outcome = try await coordinator.refresh(
+            request: RemoteDockerRefreshRequest(
+                host: fixture.host,
+                sampledAt: Date(timeIntervalSince1970: 650),
+                timeoutSeconds: 30
+            )
+        )
+
+        let snapshot = try XCTUnwrap(outcome.state.lastSuccess)
+        XCTAssertEqual(snapshot.images.count, 1)
+        XCTAssertEqual(snapshot.containers.count, 1)
+        XCTAssertFalse(
+            snapshot.capabilityVersion.capabilities.contains(
+                .containerMutations
+            )
+        )
+        XCTAssertTrue(
+            snapshot.capabilityVersion.capabilities.contains(.containerJSON)
+        )
+    }
+
     func testHostDriftBlocksBeforeCredentialAuditOrExecution() async throws {
         let fixture = try await RemoteDockerCoordinatorFixture()
         let executor = SuccessfulRemoteDockerExecutor(hostID: fixture.host.id)

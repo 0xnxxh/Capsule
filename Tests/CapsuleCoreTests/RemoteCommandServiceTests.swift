@@ -1,10 +1,45 @@
 import Foundation
 import NIOCore
 import NIOEmbedded
+@preconcurrency import NIOSSH
 import XCTest
 @testable import CapsuleCore
 
 final class RemoteCommandServiceTests: XCTestCase {
+    func testOutputLimitDefersFailureUntilChannelRemoval() throws {
+        let loop = EmbeddedEventLoop()
+        let channel = EmbeddedChannel(loop: loop)
+        let handler = RemoteCommandOutputHandler(
+            eventLoop: loop,
+            policy: try RemoteCommandOutputPolicy(
+                maximumStandardOutputBytes: 1,
+                maximumStandardErrorBytes: 1,
+                maximumCombinedOutputBytes: 2
+            )
+        )
+        try channel.pipeline.syncOperations.addHandler(handler)
+
+        XCTAssertNoThrow(
+            try channel.writeInbound(
+                SSHChannelData(
+                    type: .channel,
+                    data: .byteBuffer(ByteBuffer(bytes: Data("too large".utf8)))
+                )
+            )
+        )
+        channel.close(promise: nil)
+        loop.run()
+        XCTAssertThrowsError(try handler.result.wait()) {
+            XCTAssertEqual(
+                $0 as? CapsuleError,
+                .remoteCommandOutputLimitExceeded(.standardOutput)
+            )
+        }
+
+        XCTAssertFalse(channel.isActive)
+        _ = try? channel.finish()
+    }
+
     func testHandshakeHandlerRemovalFailsPendingAuthentication() throws {
         let channel = EmbeddedChannel()
         let handler = SSHHandshakeHandler(eventLoop: channel.eventLoop)

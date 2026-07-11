@@ -64,7 +64,9 @@ final class RemoteDockerIntegrationTests: XCTestCase {
         XCTAssertEqual(Set(snapshot.composeProjects.map(\.name)), cliProjects)
 
         let logContainer = try XCTUnwrap(
-            snapshot.containers.first { $0.name == "capsule-log" }
+            snapshot.containers.first {
+                $0.name == "\(environment.prefix)-log"
+            }
         )
         guard case .logs(let logs) = try await readPayload(
             .containerLogs(logContainer.identity, tail: 100),
@@ -75,11 +77,17 @@ final class RemoteDockerIntegrationTests: XCTestCase {
             XCTFail("Expected container logs")
             return
         }
-        XCTAssertTrue(logs.standardOutput.contains("capsule-log-stdout"))
-        XCTAssertTrue(logs.standardError.contains("capsule-log-stderr"))
+        XCTAssertTrue(
+            logs.standardOutput.contains("\(environment.prefix)-log-stdout")
+        )
+        XCTAssertTrue(
+            logs.standardError.contains("\(environment.prefix)-log-stderr")
+        )
 
         let running = try XCTUnwrap(
-            snapshot.containers.first { $0.name == "capsule-running" }
+            snapshot.containers.first {
+                $0.name == "\(environment.prefix)-running"
+            }
         )
         guard case .inspect(let inspect) = try await readPayload(
             .containerInspect(running.identity),
@@ -106,7 +114,9 @@ final class RemoteDockerIntegrationTests: XCTestCase {
         XCTAssertTrue(ports.contains { $0.containerPort == 8081 })
 
         let project = try XCTUnwrap(
-            snapshot.composeProjects.first { $0.name == "capsule-demo" }
+            snapshot.composeProjects.first {
+                $0.name == environment.projectName
+            }
         )
         guard case .composeConfig(let config) = try await readPayload(
             .composeConfig(project.identity),
@@ -117,8 +127,8 @@ final class RemoteDockerIntegrationTests: XCTestCase {
             XCTFail("Expected Compose config")
             return
         }
-        XCTAssertEqual(config.projectName, "capsule-demo")
-        XCTAssertEqual(Set(config.services), ["web", "worker"])
+        XCTAssertEqual(config.projectName, environment.projectName)
+        XCTAssertEqual(Set(config.services), ["web", "worker", "broken"])
         XCTAssertFalse(snapshot.stats.isEmpty)
         let coordinatorActivity = await coordinator.activity()
         XCTAssertEqual(coordinatorActivity.activeOperations, 0)
@@ -255,8 +265,8 @@ final class RemoteDockerIntegrationTests: XCTestCase {
             hostID: host.id,
             sampledAt: Date(),
             capabilityVersion: .undetected,
-            id: "capsule-large-log",
-            name: "capsule-large-log"
+            id: "\(environment.prefix)-large-log",
+            name: "\(environment.prefix)-large-log"
         )
         await assertFailure(
             .ssh(.remoteCommandOutputLimitExceeded(.standardOutput)),

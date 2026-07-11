@@ -3,6 +3,103 @@ import XCTest
 @testable import CapsuleCore
 
 final class RemoteDockerServiceTests: XCTestCase {
+    func testMutationServiceUsesAdapterCommandAndPreservesRemoteResult() async throws {
+        let executor = RecordingRemoteCommandExecutor()
+        let service = RemoteDockerService(executor: executor)
+        let fixture = try MutationServiceFixture()
+        let request = try fixture.request(.containerStart(fixture.container))
+        await executor.setResult(
+            RemoteCommandResult(
+                requestID: request.id,
+                standardOutput: "abc123\n",
+                standardError: "warning",
+                exitStatus: 0,
+                durationMilliseconds: 3
+            )
+        )
+
+        let result = try await service.execute(
+            request: request,
+            credential: .password(Data("password".utf8)),
+            knownHost: nil
+        )
+
+        XCTAssertEqual(result.requestID, request.id)
+        XCTAssertEqual(result.hostID, fixture.host.id)
+        XCTAssertEqual(result.exitStatus, 0)
+        XCTAssertEqual(result.standardOutput, "abc123\n")
+        let recorded = await executor.lastRequest()
+        let executed = try XCTUnwrap(recorded)
+        XCTAssertEqual(executed.command, "docker container start 'abc123'")
+        XCTAssertEqual(executed.displayCommand, executed.command)
+        XCTAssertEqual(executed.outputPolicy, request.outputPolicy)
+    }
+
+    func testMutationServicePreservesNonZeroAndMapsNoResultFailure() async throws {
+        let executor = RecordingRemoteCommandExecutor()
+        let service = RemoteDockerService(executor: executor)
+        let fixture = try MutationServiceFixture()
+        let request = try fixture.request(.containerStart(fixture.container))
+        await executor.setError(
+            .remoteCommandRemoteExit(
+                RemoteCommandResult(
+                    requestID: request.id,
+                    standardOutput: "partial",
+                    standardError: "failed",
+                    exitStatus: 1,
+                    durationMilliseconds: 4
+                )
+            )
+        )
+
+        let result = try await service.execute(
+            request: request,
+            credential: .password(Data("password".utf8)),
+            knownHost: nil
+        )
+        XCTAssertEqual(result.exitStatus, 1)
+        XCTAssertEqual(result.standardOutput, "partial")
+        XCTAssertEqual(result.standardError, "failed")
+
+        await executor.setError(.operationTimedOut)
+        do {
+            _ = try await service.execute(
+                request: request,
+                credential: .password(Data("password".utf8)),
+                knownHost: nil
+            )
+            XCTFail("Expected mutation execution failure")
+        } catch let error as RemoteDockerMutationExecutionFailure {
+            XCTAssertEqual(error.failure, .ssh(.operationTimedOut))
+            XCTAssertEqual(error.dispatchState, .outcomeUnknown)
+        }
+    }
+
+    func testMutationServiceCancelledBeforeExecutorIsNotDispatched() async throws {
+        let executor = RecordingRemoteCommandExecutor()
+        let service = RemoteDockerService(executor: executor)
+        let fixture = try MutationServiceFixture()
+        let request = try fixture.request(.containerStart(fixture.container))
+
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await service.execute(
+                request: request,
+                credential: .password(Data("password".utf8)),
+                knownHost: nil
+            )
+        }
+        do {
+            _ = try await task.value
+            XCTFail("Expected pre-dispatch cancellation")
+        } catch let error as RemoteDockerMutationExecutionFailure {
+            XCTAssertEqual(error.failure, .ssh(.operationCancelled))
+            XCTAssertEqual(error.dispatchState, .notDispatched)
+        }
+        let recorded = await executor.lastRequest()
+        XCTAssertNil(recorded)
+    }
+
     func testServiceUsesAdapterRenderedRequestAndProjectsActivity() async throws {
         let executor = RecordingRemoteCommandExecutor()
         let service = RemoteDockerService(executor: executor)
@@ -116,6 +213,49 @@ final class RemoteDockerServiceTests: XCTestCase {
             username: "capsule",
             credentialReferenceID: UUID(),
             environment: .development
+        )
+    }
+}
+
+private struct MutationServiceFixture {
+    let host: CapsuleCore.Host
+    let sampledAt = Date(timeIntervalSince1970: 500)
+    let capability: RemoteDockerCapabilityVersion
+    let container: RemoteDockerContainerIdentity
+
+    init() throws {
+        host = CapsuleCore.Host(
+            name: "Docker Host",
+            hostname: "127.0.0.1",
+            username: "capsule",
+            credentialReferenceID: UUID(),
+            environment: .development
+        )
+        capability = RemoteDockerCapabilityVersion(
+            dockerCLI: try .parse("24.0.9"),
+            engine: try .parse("24.0.9"),
+            apiVersion: "1.43",
+            compose: try .parse("2.24.7"),
+            capabilities: Set(RemoteDockerCapability.allCases)
+        )
+        container = RemoteDockerContainerIdentity(
+            hostID: host.id,
+            sampledAt: sampledAt,
+            capabilityVersion: capability,
+            id: "abc123",
+            name: "web"
+        )
+    }
+
+    func request(
+        _ action: RemoteDockerMutationAction
+    ) throws -> RemoteDockerMutationRequest {
+        try RemoteDockerMutationRequest(
+            host: host,
+            action: action,
+            capabilityVersion: capability,
+            baselineSampledAt: sampledAt,
+            timeoutSeconds: 30
         )
     }
 }

@@ -1,6 +1,6 @@
 # Capsule 工程架构
 
-状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read Path Verified
+状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read/Mutation Verified
 最后更新：2026-07-11
 
 ## 当前仓库事实
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal 与 read-only Remote Docker/Compose adapter；不包含 Gate 4 Docker mutation 或 Apple `container` product adapter/version manager。
+- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal，以及 typed Remote Docker/Compose read + mutation adapter；不包含 Apple `container` product adapter/version manager。
 
 ## 当前模块与数据流
 
@@ -58,12 +58,13 @@ flowchart LR
 - `CommandSnippet` / `RemoteCommandRequestFactory`：typed variable validation、deterministic POSIX token rendering、risk/environment/confirmation 与 actual/redacted request pair。
 - `RemoteCommandCoordinator`：current Host/Vault/Known Host revalidation、start/terminal redacted Audit、cancel-waits-for-Audit lifecycle。
 - `RemoteCommandService`：共享 Gate 0 SSH connection runtime 的 bounded one-shot exec；stdout/stderr/status/duration 结构化返回。
+- 共享 NIOSSH bounded-output handler 超限后停止累积并丢弃后续字节，等待 channel 正常终态再发布明确 failure；timeout/cancellation 负责不终止 producer 的主动清理，避免在 read callback 内关闭 child channel 与 receive-window bookkeeping 竞争。
 - `SSHTerminalCoordinator`：immutable Host/credential revalidation、Trust/passphrase resume、privacy-safe start/terminal Audit 和 cancel-waits-for-Audit lifecycle。
 - `SSHTerminalService`：独立、单会话、bounded SSH PTY byte stream；显式 PTY/shell reply、input、resize、watchdog、close/cancel 和 zero-resource outcome。
 - `TerminalEmulatorAdapter`：承载离线 xterm.js 6.0.0 的 ephemeral locked-down WebKit boundary；checksum、message schema、parser acknowledgement、bounded scrollback、paste interception 和 navigation/network denial。
-- `RemoteDockerAdapter`：typed read command rendering、Docker/Compose version detection、required flag probes、parser 与 capability mapping 的唯一 owner。
-- `RemoteDockerCoordinator`：current Host/Vault/Known Host revalidation、runtime-only sampled/Last-Known state、start/terminal Audit、Host/resource identity validation 与 cancel-waits-for-cleanup lifecycle。
-- `RemoteDockerService`：把 adapter 生成的固定 read command 交给共享 SSH exec transport；每个 operation 使用 timeout 与 4/1/5 MiB 或 detail 8/1/9 MiB stdout/stderr/combined bound。
+- `RemoteDockerAdapter`：typed read/mutation command rendering、Docker/Compose version detection、required flag probes、parser 与 capability mapping 的唯一 owner。
+- `RemoteDockerCoordinator`：current Host/Vault/Known Host revalidation、runtime-only sampled/Last-Known state、immutable mutation plan/confirmation、state drift、post-action truth、Audit 与 cancel-waits-for-cleanup lifecycle。
+- `RemoteDockerService`：把 adapter 生成的 typed command 交给共享 SSH exec transport；read 与 mutation 各自使用 bounded output policy、timeout、dispatch-state mapping 和 tracked cleanup。
 
 ## 当前 SSH runtime 边界
 
@@ -126,6 +127,10 @@ flowchart TB
 - 不接受 UI 拼接的任意 Docker shell string，不默认使用 Docker TCP API。
 - Docker resources 和 Compose projects 使用远端专属 domain model，必须携带 Host ID、sampledAt 和 capability version。
 - 主刷新采集 discovery、images、all containers、one-shot stats 与 Compose project/container summaries；logs、ports、inspect、Compose config 是 typed on-demand read。
+- mutation 分为 typed intent → fresh impact plan → bound confirmation → execution → CLI truth verification；adapter 之外不得存在 Docker mutation shell rendering。
+- container/image/Compose identity 与计划绑定 Host ID、baseline `sampledAt` 和 capability version；发送前重新采样并比较 target、dependency、config 与最终 rendered command。
+- 禁止 optimistic cache mutation。结果明确区分 not dispatched、verified、executed but unconfirmed 与 outcome unknown；cancellation 不代表 rollback。
+- exec 只支持 non-interactive executable + argv；interactive PTY 仍属于独立 Terminal 边界。
 - 当前最低验证 lane 是 Docker 24.0.9 + Compose 2.24.7，代表性新 lane 是 Docker 27.5.1 + Compose 2.32.4；版本与 required `--help` capability probe 必须同时满足。
 
 ### `AppleContainerAdapter`
@@ -159,7 +164,7 @@ flowchart TB
 | Remote Command | Implemented | shell semantics、secret/output leak、wrong Host | `RemoteCommandCoordinator` / `RemoteCommandService` |
 | Interactive SSH PTY | Verified | paste injection、session leak、unbounded stream、untrusted emulator output | `SSHTerminalCoordinator` / `SSHTerminalService` / `TerminalEmulatorAdapter` |
 | Remote Docker/Compose read | Verified | wrong Host/resource、version drift、unbounded/partial output | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
-| Remote Docker/Compose mutation | Planned | destructive dependency、stale impact、wrong target | future Gate 4 typed action owner |
+| Remote Docker/Compose mutation | Verified | destructive dependency、stale impact、wrong target、unknown remote outcome | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
 | Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |
 | Apple runtime update | Planned | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
 | Registry credentials | Planned | secret in argv/history/logs | future credential policy |
@@ -170,7 +175,7 @@ flowchart TB
 - Controlled SSH integration：三种 auth、trust、changed-key、timeout、cancellation、snapshot preservation。
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
 - SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
-- Remote Docker/Compose integration：多版本 Linux fixtures、read parity、failure taxonomy、timeout/cancellation、large output 与 cleanup；mutation impact/post-action refresh 留给 Gate 4。
+- Remote Docker/Compose integration：多版本 Linux fixtures、read + mutation CLI parity、impact/confirmation/drift、partial application、timeout/cancellation、large output、post-action refresh 与 cleanup。
 - Local Apple `container` integration：discovery、resource/action parity、version/update fixtures；不得在无隔离和明确用户确认的测试中修改开发机 runtime。
 - App release：package、codesign、plist、launch with isolated data directory。
 

@@ -346,3 +346,80 @@
 
 - 引入新依赖、Docker TCP API、持久化资源 schema、跨 workspace 通用 runner、
   legacy Compose fallback，或 Gate 4 mutation 复用后形成不可逆跨模块合同。
+
+## D-20260711-gate4-remote-docker-mutation-contract
+
+状态：Accepted
+
+背景：
+
+- Gate 4 在 Gate 3 已验证的 Host SSH transport、runtime-only CLI truth 和
+  `RemoteDockerAdapter` boundary 上增加 container/image/Compose mutation。
+- Docker 官方 CLI reference 定义了 container stop/restart timeout、kill signal、
+  remove force/volume、exec argv；image remove/prune；Compose up/down/stop/restart/
+  logs 等 flag。官方文档同时说明 image prune 默认只移除 dangling images，
+  `--all` 才扩展为所有未被 container 引用的 images；Compose down 默认移除
+  project containers/networks，`--volumes` 才移除声明的 named/anonymous volumes。
+- 仅凭 CLI/Compose version 不能证明某个安装具有全部 required flags；同一 Host
+  的 target/dependency/config 也可能在 preview 与 dispatch 之间变化。
+- SSH timeout/cancellation 可能发生在远端已经收到命令之后，不能宣称 rollback。
+
+选择：
+
+- `RemoteDockerAdapter` 继续作为 typed mutation rendering、required `--help`
+  probe、version/capability mapping 和 parser 的唯一 owner；UI、AppModel、
+  coordinator/service 不持有 mutation shell string。
+- Capability matrix 由版本 floor 与实际 Host `--help` 同时判定：
+
+| Capability | Required surface | 24.0.9 / 2.24.7 | 27.5.1 / 2.32.4 |
+| --- | --- | --- | --- |
+| container mutations | start；stop/restart `--time`；kill `--signal`；rm `--force --volumes` | Verified | Verified |
+| non-interactive exec | `CONTAINER COMMAND [ARG...]`；不发送 `-i/-t` | Verified | Verified |
+| image mutations | pull；tag source/target；rm `--force --no-prune` | Verified | Verified |
+| image prune | `--force` 与可选 `--all` | Verified | Verified |
+| Compose mutations | pull/up/down/start/stop/restart；detach/recreate/orphan/volume/timeout flags | Verified | Verified |
+| Compose logs | bounded `--tail`，不使用 `--follow` | Verified | Verified |
+
+- UI 只创建 `RemoteDockerMutationAction`。`prepare` 重新采样 CLI truth、rebind
+  identity 并生成 immutable request + impact；confirmation 绑定整个 request/impact。
+  `mutate` 在 dispatch 前再次验证 Host、credential、known-host、capability、target、
+  dependencies、Compose config 和最终 rendered command，任何变化返回 `stateDrift`。
+- destructive impact fail closed：缺少 exact container inspect 或 Compose config 时
+  不提供弱 preview。image prune default 与 `--all` 计算不同候选集；可回收字节在
+  CLI 不能预先可靠提供时显示 unknown，实际 Docker reclaimed output 只作为结果。
+- image list/presentation 与 remove request 绑定 exact Host + image ID + repository
+  reference；同 digest 的多个 tags 是不同 UI rows。`image rm` 渲染确认过的
+  `repository:tag`，postcondition 只要求该 reference 消失，不能把仍存在的 alias
+  误判为目标仍在或误删整个 digest。
+- mutation 后不修改缓存，而是重新读取 Host CLI truth并验证 typed postcondition。
+  terminal outcome 为 `notDispatched`、`verified`、`executedUnconfirmed` 或
+  `outcomeUnknown`；remote exit 0 不自动等于 verified。
+- Container exec 只提供 non-interactive executable + argv。interactive PTY/stdin
+  是新的跨模块 Terminal 设计，Gate 4 不实现，也不需要新增 ADR。
+- Integration 只对 loopback、run-scoped `capsule-g4-*` Docker-in-Docker fixture
+  destructive resources 执行；每个 test reset，最终 inventory/transport activity 为 0。
+- 共享 NIOSSH output accumulator 超限后停止保留新字节，等待远端 channel 正常终态
+  再返回 output-limit failure；timeout/cancellation 处理不终止输出。禁止在 child
+  `channelRead`/`channelReadComplete` 内主动 close，因为 parent-buffered packet 的
+  window-adjust 仍可能到达并触发 invalid child state。
+
+影响：
+
+- Trust/passphrase resume 必须保留同一 intent 或 plan/confirmation；Host selection、
+  edit/delete、Vault lock、restore 与 shutdown 会清除 pending state、cancel 并等待 cleanup。
+- cancellation 只能表明本地等待终止；若可能 dispatch，UI 显示 outcome unknown 并
+  尝试安全 refresh，不展示 rollback success。
+- Compose down/remove volumes/recreate、kill/remove/prune 等 elevated action 需要
+  structured impact + 第二确认；confirmation 后 drift 要求重新 preview。
+- 不新增依赖，不使用 Docker TCP API、legacy Compose、sudo/permission/group workaround。
+
+官方依据：
+
+- Docker CLI reference：`container/{start,stop,restart,kill,rm,exec}`、
+  `image/{pull,tag,rm,prune}`、`compose/{pull,up,down,start,stop,restart,logs}`，
+  2026-07-11 重新核对，所有页面返回 HTTP 200。
+
+升级 ADR 条件：
+
+- interactive exec/PTTY 与 Terminal 跨模块复用、Docker TCP/API transport、registry
+  credential flow、持久化 mutation queue/history 或通用跨 runtime mutation engine。

@@ -9,12 +9,12 @@ public protocol RemoteDockerMetadataStoring: Sendable {
 extension MetadataStore: RemoteDockerMetadataStoring {}
 
 public actor RemoteDockerCoordinator {
-    private let store: any RemoteDockerMetadataStoring
-    private let vault: EncryptedCredentialVault
-    private let executor: any RemoteDockerExecuting
-    private var states: [UUID: RemoteDockerRuntimeState] = [:]
-    private var activeRequestIDs: Set<UUID> = []
-    private var activeCapabilities: [UUID: RemoteDockerCapabilityVersion] = [:]
+    let store: any RemoteDockerMetadataStoring
+    let vault: EncryptedCredentialVault
+    let executor: any RemoteDockerExecuting
+    var states: [UUID: RemoteDockerRuntimeState] = [:]
+    var activeRequestIDs: Set<UUID> = []
+    var activeCapabilities: [UUID: RemoteDockerCapabilityVersion] = [:]
     private var completionWaiters: [UUID: [CheckedContinuation<Void, Never>]] = [:]
 
     public init(
@@ -187,7 +187,7 @@ public actor RemoteDockerCoordinator {
         await executor.activity()
     }
 
-    private func sample(
+    func sample(
         request: RemoteDockerRefreshRequest,
         context: (CredentialSecret, KnownHostRecord?),
         unsavedPassphrase: Data?
@@ -208,7 +208,8 @@ public actor RemoteDockerCoordinator {
             unsavedPassphrase
         ).capabilityVersion
 
-        for value in RemoteDockerCapability.allCases where !value.isCompose {
+        for value in RemoteDockerCapability.allCases
+            where !value.isCompose && !value.isMutation {
             capability = try await execute(
                 .capabilityProbe(value),
                 request,
@@ -216,6 +217,16 @@ public actor RemoteDockerCoordinator {
                 context,
                 unsavedPassphrase
             ).capabilityVersion
+        }
+        for value in RemoteDockerCapability.allCases
+            where !value.isCompose && value.isMutation {
+            capability = try await probeOptionalCapability(
+                value,
+                request,
+                capability,
+                context,
+                unsavedPassphrase
+            )
         }
 
         let composeAvailability: RemoteDockerSnapshot.ComposeAvailability
@@ -227,7 +238,8 @@ public actor RemoteDockerCoordinator {
                 context,
                 unsavedPassphrase
             ).capabilityVersion
-            for value in RemoteDockerCapability.allCases where value.isCompose {
+            for value in RemoteDockerCapability.allCases
+                where value.isCompose && !value.isMutation {
                 capability = try await execute(
                     .capabilityProbe(value),
                     request,
@@ -235,6 +247,16 @@ public actor RemoteDockerCoordinator {
                     context,
                     unsavedPassphrase
                 ).capabilityVersion
+            }
+            for value in RemoteDockerCapability.allCases
+                where value.isCompose && value.isMutation {
+                capability = try await probeOptionalCapability(
+                    value,
+                    request,
+                    capability,
+                    context,
+                    unsavedPassphrase
+                )
             }
             guard let version = capability.compose else {
                 throw RemoteDockerFailure.parserFailure(.discovery)
@@ -327,7 +349,7 @@ public actor RemoteDockerCoordinator {
         )
     }
 
-    private func execute(
+    func execute(
         _ operation: RemoteDockerReadOperation,
         _ root: RemoteDockerRefreshRequest,
         _ capability: RemoteDockerCapabilityVersion,
@@ -356,9 +378,8 @@ public actor RemoteDockerCoordinator {
         }
         activeCapabilities[root.id] = result.capabilityVersion
         return result
-    }
-
-    private func loadContext(
+        }
+    func loadContext(
         request: RemoteDockerRefreshRequest,
         unsavedPassphrase: Data?
     ) async throws -> (CredentialSecret, KnownHostRecord?) {
@@ -366,9 +387,8 @@ public actor RemoteDockerCoordinator {
             host: request.host,
             unsavedPassphrase: unsavedPassphrase
         )
-    }
-
-    private func loadContext(
+        }
+    func loadContext(
         host requestedHost: Host,
         unsavedPassphrase: Data?
     ) async throws -> (CredentialSecret, KnownHostRecord?) {
@@ -399,7 +419,7 @@ public actor RemoteDockerCoordinator {
         }
     }
 
-    private func finish(_ requestID: UUID) {
+    func finish(_ requestID: UUID) {
         activeRequestIDs.remove(requestID)
         activeCapabilities.removeValue(forKey: requestID)
         let waiters = completionWaiters.removeValue(forKey: requestID) ?? []
@@ -464,12 +484,6 @@ public actor RemoteDockerCoordinator {
         default:
             throw RemoteDockerFailure.invalidRequest
         }
-    }
-}
-
-private extension RemoteDockerCapability {
-    var isCompose: Bool {
-        self == .composeJSON || self == .composeConfigJSON
     }
 }
 

@@ -206,7 +206,7 @@ public struct RemoteDockerAdapter: Sendable {
         _ capabilityValue: RemoteDockerCapability,
         _ output: String
     ) throws -> (RemoteDockerCapabilityVersion, RemoteDockerReadPayload) {
-        guard capabilityRequirements(capabilityValue).allSatisfy(output.contains) else {
+        guard supports(capabilityValue, output: output) else {
             throw RemoteDockerFailure.unsupportedOutput
         }
         var capability = request.capabilityVersion
@@ -352,6 +352,7 @@ public struct RemoteDockerAdapter: Sendable {
             id: id,
             name: (string(object, keys: ["Name"]) ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/")),
             image: string(config, keys: ["Image"]) ?? "",
+            imageID: string(object, keys: ["Image"]) ?? "",
             state: string(state, keys: ["Status"]) ?? "",
             running: state["Running"] as? Bool ?? false,
             networkMode: string(hostConfig, keys: ["NetworkMode"]) ?? "",
@@ -416,7 +417,7 @@ public struct RemoteDockerAdapter: Sendable {
         )
     }
 
-    private func composePrefix(_ project: RemoteDockerComposeProjectIdentity) -> String {
+    func composePrefix(_ project: RemoteDockerComposeProjectIdentity) -> String {
         var values = ["docker compose", "--project-name", quote(project.name)]
         for file in project.configFiles {
             values.append(contentsOf: ["--file", quote(file)])
@@ -424,7 +425,7 @@ public struct RemoteDockerAdapter: Sendable {
         return values.joined(separator: " ")
     }
 
-    private func quote(_ value: String) -> String {
+    func quote(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\"'\"'") + "'"
     }
 
@@ -444,30 +445,6 @@ public struct RemoteDockerAdapter: Sendable {
                 maximumStandardErrorBytes: 1 * 1_024 * 1_024,
                 maximumCombinedOutputBytes: 5 * 1_024 * 1_024
             )
-        }
-    }
-
-    private func capabilityProbeCommand(_ capability: RemoteDockerCapability) -> String {
-        switch capability {
-        case .imageJSON: "docker image ls --help"
-        case .containerJSON: "docker container ls --help"
-        case .statsJSON: "docker container stats --help"
-        case .inspectJSON: "docker container inspect --help"
-        case .composeJSON: "docker compose ls --help"
-        case .composeConfigJSON: "docker compose config --help"
-        }
-    }
-
-    private func capabilityRequirements(_ capability: RemoteDockerCapability) -> [String] {
-        switch capability {
-        case .imageJSON, .containerJSON, .inspectJSON:
-            ["--format"]
-        case .statsJSON:
-            ["--format", "--no-stream"]
-        case .composeJSON:
-            ["--format", "json"]
-        case .composeConfigJSON:
-            ["--format", "json"]
         }
     }
 

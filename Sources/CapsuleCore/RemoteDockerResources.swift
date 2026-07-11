@@ -28,6 +28,18 @@ public struct RemoteDockerImage: Equatable, Sendable {
     public let digest: String
     public let createdAt: String
     public let size: String
+
+    public var identity: RemoteDockerImageIdentity {
+        RemoteDockerImageIdentity(
+            hostID: hostID,
+            sampledAt: sampledAt,
+            capabilityVersion: capabilityVersion,
+            id: id,
+            reference: repository == "<none>" || tag == "<none>"
+                ? id
+                : "\(repository):\(tag)"
+        )
+    }
 }
 
 public struct RemoteDockerContainer: Equatable, Sendable {
@@ -115,11 +127,40 @@ public struct RemoteDockerInspect: Equatable, Sendable {
     public let id: String
     public let name: String
     public let image: String
+    public let imageID: String
     public let state: String
     public let running: Bool
     public let networkMode: String
     public let labels: [String: String]
     public let mounts: [RemoteDockerMount]
+
+    public init(
+        hostID: UUID,
+        sampledAt: Date,
+        capabilityVersion: RemoteDockerCapabilityVersion,
+        id: String,
+        name: String,
+        image: String,
+        imageID: String = "",
+        state: String,
+        running: Bool,
+        networkMode: String,
+        labels: [String: String],
+        mounts: [RemoteDockerMount]
+    ) {
+        self.hostID = hostID
+        self.sampledAt = sampledAt
+        self.capabilityVersion = capabilityVersion
+        self.id = id
+        self.name = name
+        self.image = image
+        self.imageID = imageID
+        self.state = state
+        self.running = running
+        self.networkMode = networkMode
+        self.labels = labels
+        self.mounts = mounts
+    }
 }
 
 public struct RemoteDockerPortBinding: Equatable, Sendable {

@@ -30,10 +30,23 @@ if rg -n "SFTP|Embedded Terminal" Sources; then
   exit 1
 fi
 
+mutation_hits=$(rg -l \
+  "docker (container )?(start|stop|restart|rm|remove|kill|exec|run|create|pull|push)|docker image (rm|remove|pull|push|tag|prune)|docker compose (up|down|start|stop|restart|rm|run|exec|pull|push|build|logs)" \
+  Sources || true)
+if [ -n "$mutation_hits" ]; then
+  unexpected=$(printf '%s\n' "$mutation_hits" | rg -v \
+    "Sources/CapsuleCore/RemoteDockerMutationAdapter\.swift" || true)
+  if [ -n "$unexpected" ]; then
+    printf '%s\n' "$unexpected" >&2
+    echo "Docker mutation escaped the typed adapter path" >&2
+    exit 1
+  fi
+fi
+
 if rg -n \
-  "docker (container )?(start|stop|restart|rm|remove|kill|exec|run|create|pull|push)|docker image (rm|remove|pull|push)|docker compose (up|down|start|stop|restart|rm|run|exec|pull|push|build)|DOCKER_HOST|tcp://|sudo docker|chmod .*docker\.sock|usermod .*docker" \
+  "DOCKER_HOST|tcp://|sudo docker|chmod .*docker\.sock|usermod .*docker" \
   Sources; then
-  echo "Gate 4 Docker mutation or prohibited transport found in product source" >&2
+  echo "Prohibited Docker transport or permission workaround found" >&2
   exit 1
 fi
 

@@ -382,6 +382,9 @@ final class AppModel: ObservableObject {
             let terminalRequest = pendingTrust.terminalRequest
             let dockerRefreshRequest = pendingTrust.remoteDockerRefreshRequest
             let dockerReadRequest = pendingTrust.remoteDockerReadRequest
+            let dockerMutationIntent = pendingTrust.remoteDockerMutationIntent
+            let dockerMutationExecution = pendingTrust
+                .remoteDockerMutationExecution
             self.pendingTrust = nil
             await reload()
             if let terminalRequest {
@@ -399,6 +402,16 @@ final class AppModel: ObservableObject {
             } else if let dockerReadRequest {
                 await readRemoteDocker(
                     request: dockerReadRequest,
+                    unsavedPassphrase: nil
+                )
+            } else if let dockerMutationIntent {
+                await prepareRemoteDockerMutation(
+                    intent: dockerMutationIntent,
+                    unsavedPassphrase: nil
+                )
+            } else if let dockerMutationExecution {
+                await executeRemoteDockerMutation(
+                    execution: dockerMutationExecution,
                     unsavedPassphrase: nil
                 )
             } else {
@@ -426,6 +439,10 @@ final class AppModel: ObservableObject {
                terminalPresentation?.request.id == terminalRequest.id {
                 terminalPresentation = nil
                 terminalSecurityPrompt = nil
+            }
+            if pendingTrust.remoteDockerMutationIntent != nil
+                || pendingTrust.remoteDockerMutationExecution != nil {
+                dismissRemoteDockerMutation(hostID: pendingTrust.hostID)
             }
             await reload()
         } catch {

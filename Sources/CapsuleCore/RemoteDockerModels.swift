@@ -45,6 +45,12 @@ public enum RemoteDockerCapability: String, CaseIterable, Equatable, Sendable {
     case inspectJSON
     case composeJSON
     case composeConfigJSON
+    case containerMutations
+    case containerExec
+    case imageMutations
+    case imagePrune
+    case composeMutations
+    case composeLogs
 }
 
 public struct RemoteDockerCapabilityVersion: Equatable, Sendable {
@@ -104,7 +110,13 @@ public enum RemoteDockerFailure: Error, Equatable, Sendable {
     case permissionDenied
     case composeUnavailable
     case unsupportedVersion
+    case unsupportedCapability(RemoteDockerCapability)
     case unsupportedOutput
+    case postActionVerificationFailed
+    case impactUnavailable
+    case confirmationRequired
+    case confirmationMismatch
+    case stateDrift
     case parserFailure(RemoteDockerParser)
     case ssh(CapsuleError)
 }

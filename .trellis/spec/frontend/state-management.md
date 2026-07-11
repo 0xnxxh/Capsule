@@ -285,6 +285,74 @@ await model.prepareForTermination()
 NSApp.terminate(nil)
 ```
 
+## Scenario: Remote Docker mutation preview, confirmation and result state
+
+### 1. Scope / Trigger
+
+- Trigger: a user selects a container, image, prune, or Compose action in the selected Host Docker workspace.
+
+### 2. Signatures
+
+- `AppModel.prepareRemoteDockerMutation(_:hostID:)`
+- `AppModel.prepareRemoteDockerMutation(intent:unsavedPassphrase:)`
+- `AppModel.executeRemoteDockerMutation(plan:elevatedConfirmed:)`
+- `AppModel.executeRemoteDockerMutation(execution:unsavedPassphrase:)`
+- `RemoteDockerPresentation.Mutation`: idle, preparing, reviewing, executing, finished, failed.
+
+### 3. Contracts
+
+- View-local forms produce `RemoteDockerMutationAction` values only. Exec arguments are one argv value per line; Compose services are a typed list. No UI state contains a rendered mutation command.
+- The Host name, username/address/port, environment and Host ID remain visible through review and result. Review shows targets, IDs, states, affected count, dependencies, force/remove/recreate flags, irreversibility, data-loss risk and recovery guidance.
+- AppModel retains the exact intent for preparation trust/passphrase resume and the exact plan/confirmation pair for execution resume. It never rebuilds either from mutable form state.
+- Elevated plans require a second explicit checkbox. `stateDrift` invalidates the old review and execution is blocked.
+- Result presentation separates remote exit/output/duration from post-action verification. Unknown and executed-unconfirmed outcomes remain visible; cancellation does not discard them.
+- Rejecting trust or cancelling passphrase clears the pending mutation view. Host selection/edit/delete, Vault lock, restore and shutdown cancel/wait before cross-Host publication.
+- Output is bounded by Core policy, memory-only and never written to history, Audit details or logs.
+
+### 4. Validation & Error Matrix
+
+- Locked Vault or stale Host -> visible failure; no operation starts.
+- Second foreground Docker operation -> visible wait/cancel message; no hidden queue.
+- Missing passphrase/trust -> pending state keeps the same intent or plan/confirmation.
+- Elevated confirmation absent -> execute button disabled and Core still returns `confirmationRequired` if bypassed.
+- Drift -> failed review message; prepare again.
+- Cancellation after possible dispatch -> `outcomeUnknown`, optional refreshed truth and explicit no-rollback warning.
+
+### 5. Good/Base/Bad Cases
+
+- Good: review and execute use one immutable plan and result displays fresh same-Host CLI truth.
+- Base: command returned but refresh failed; the UI distinguishes execution from unconfirmed current truth.
+- Bad: rebuilding on Trust acceptance, showing only a green exit code, hiding Host identity, or offering interactive exec in the bounded Remote Command UI.
+
+### 6. Tests Required
+
+- AppModel: prepare/review/execute, trust and one-time passphrase resume, exact IDs, Host binding, verified refresh, unknown outcome and cancellation cleanup.
+- Controlled SSH App integration: start/stop through AppModel and compare presentation snapshot/result with direct CLI for the same container and Host.
+- Source policy: Docker mutation literals occur only in `RemoteDockerMutationAdapter.swift`; retain Docker TCP/sudo/socket/group and secret scans.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+Button("Confirm") {
+    Task { await model.prepareRemoteDockerMutation(currentForm.action) }
+}
+```
+
+#### Correct
+
+```swift
+Button("Confirm") {
+    Task {
+        await model.executeRemoteDockerMutation(
+            plan: reviewedPlan,
+            elevatedConfirmed: elevatedConfirmed
+        )
+    }
+}
+```
+
 > How state is managed in this project.
 
 ---
