@@ -241,3 +241,36 @@ Implemented and verified the Host-bound read-only Remote Docker/Compose path, mu
 ### Next Steps
 
 - None - task complete
+
+
+## Session 8: Gate 4 Remote Docker Mutations
+
+**Date**: 2026-07-11
+**Task**: Gate 4 Remote Docker Mutations
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified typed Remote Docker/Compose mutations with immutable impact confirmation, dual-version destructive fixtures, packaged UI CLI parity, explicit unknown outcomes, full Gate 0-4 regression, and archived the Gate 4 parent plus four child tasks.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `83c23f6` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
