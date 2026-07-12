@@ -309,3 +309,37 @@ Implemented and verified typed Apple container discovery and signed version mana
 ### Next Steps
 
 - None - task complete
+
+
+## Session 10: Gate 6 Local Apple Container Core
+
+**Date**: 2026-07-12
+**Task**: Gate 6 Local Apple Container Core
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified typed Apple container system, container, and image core with immutable drift-bound actions, bounded streaming, fail-closed registry handling, controlled real CLI fixtures, AppModel/SwiftUI, full regression, packaging, cleanup evidence, and archived the Gate 6 parent plus four child tasks.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9c7bd8e` | (see git log) |
+| `e3b7fdc` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
