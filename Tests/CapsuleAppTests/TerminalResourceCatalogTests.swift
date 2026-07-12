@@ -65,5 +65,7 @@ final class TerminalResourceCatalogTests: XCTestCase {
         XCTAssertTrue(bridge.contains("registerOscHandler(52"))
         XCTAssertTrue(bridge.contains("registerOscHandler(777"))
         XCTAssertTrue(bridge.contains("registerOscHandler(1337"))
+        XCTAssertTrue(bridge.contains("applyTheme(theme)"))
+        XCTAssertTrue(bridge.contains("terminal.options.theme = normalized"))
     }
 }

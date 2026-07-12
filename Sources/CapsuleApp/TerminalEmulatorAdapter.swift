@@ -25,6 +25,7 @@ final class TerminalEmulatorAdapter: NSObject {
 
     let webView: WKWebView
     private(set) var isScrollbackTruncated = false
+    private(set) var appliedTheme: TerminalTheme
 
     private let sessionID: UUID
     private let initialSize: TerminalSize
@@ -42,11 +43,13 @@ final class TerminalEmulatorAdapter: NSObject {
         sessionID: UUID,
         initialSize: TerminalSize,
         maximumChunkBytes: Int,
+        theme: TerminalTheme = .dark,
         onEvent: @escaping @Sendable (Event) -> Void
     ) throws {
         self.sessionID = sessionID
         self.initialSize = initialSize
         self.maximumChunkBytes = maximumChunkBytes
+        appliedTheme = theme
         self.onEvent = onEvent
         decoder = TerminalBridgeMessageDecoder(
             sessionID: sessionID,
@@ -130,6 +133,35 @@ final class TerminalEmulatorAdapter: NSObject {
         }
     }
 
+    func applyTheme(_ theme: TerminalTheme) async throws {
+        guard ready else {
+            appliedTheme = theme
+            return
+        }
+        do {
+            _ = try await webView.callAsyncJavaScript(
+                "CapsuleTerminal.applyTheme(theme)",
+                arguments: ["theme": theme.payload.bridgeValue],
+                contentWorld: .page
+            )
+            appliedTheme = theme
+        } catch {
+            throw CapsuleError.terminalEmulatorFailed
+        }
+    }
+
+    func currentTheme() async throws -> TerminalTheme {
+        let value = try await webView.callAsyncJavaScript(
+            "return CapsuleTerminal.currentTheme()",
+            contentWorld: .page
+        )
+        guard let rawValue = value as? String,
+              let theme = TerminalTheme(rawValue: rawValue) else {
+            throw CapsuleError.terminalEmulatorFailed
+        }
+        return theme
+    }
+
     func metrics() async throws -> Metrics {
         let value = try await webView.callAsyncJavaScript(
             "return CapsuleTerminal.metrics()",
@@ -179,7 +211,8 @@ final class TerminalEmulatorAdapter: NSObject {
                     "configuration": [
                         "sessionID": sessionID.uuidString,
                         "columns": initialSize.columns,
-                        "rows": initialSize.rows
+                        "rows": initialSize.rows,
+                        "theme": appliedTheme.payload.bridgeValue
                     ]
                 ],
                 contentWorld: .page

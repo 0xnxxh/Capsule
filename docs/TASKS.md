@@ -2,19 +2,37 @@
 
 最后更新：2026-07-12
 
-## 当前任务：Precision Workbench UI/UX Redesign Baseline
+## 当前任务：Gate 8 Precision Workbench UI/UX Redesign
 
-状态：Documentation completed / Native redesign planned
-Trellis task：`.trellis/tasks/archive/2026-07/07-12-ui-ux-design-docs/`（本轮提交后归档）
+状态：In progress / Responsive Shell next
+Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
+当前 child：`.trellis/tasks/07-12-gate8-design-foundation/`
+
+- [x] 建立 Gate 8 parent 与 8 个有序 child tasks，并为每个任务写入 `prd.md`、`design.md`、`implement.md`。
+- [x] 使用隔离 `CAPSULE_DATA_DIR` 启动当前原生应用，捕获 1220×760 empty workspace 与 Settings 基线；未连接真实 Host 或修改 runtime。
+- [x] 在 1220×760 验证 prototype 的 Dark/English 与 Light/简体中文 Settings 即时切换，确认无 document-level overflow。
+- [x] 完成原生与 prototype 同尺寸基线审计：当前原生仍为固定三栏、dark-only Boolean、无 locale/String Catalog、系统默认 visible controls；不能按 cosmetic-only restyle 处理。
+- [x] Child 1 — Design Foundation：quality gate、focused/full unit、build、secret/package/sign/launch、原生 theme/locale/size/200% text proof 与 task archive 已完成。
+- [ ] Child 2 — Responsive Shell。
+- [ ] Child 3 — Hosts & Security。
+- [ ] Child 4 — Commands & Terminal。
+- [ ] Child 5 — Remote Docker/Compose。
+- [ ] Child 6 — Local Runtime。
+- [ ] Child 7 — Tools & Settings。
+- [ ] Child 8 — Integration & Release QA；完成最终主题/语言/尺寸/状态/accessibility/release 矩阵与 parent 验收。
+
+约束：Gate 8 当前仍未验证；不得把设计目标或 child planning 写成 `Implemented`/`Verified`。默认不新增依赖、不修改 metadata schema、不执行真实远端或生产 runtime mutation。
+
+## 已完成：Precision Workbench UI/UX Redesign Baseline
+
+状态：Documentation completed / Archived
+Trellis task：`.trellis/tasks/archive/2026-07/07-12-ui-ux-design-docs/`
 
 - [x] 审计当前 docs、SwiftUI component usage、theme/i18n、响应式与可访问性风险。
 - [x] 通过 Computer Use 验证当前应用主要页面和交互状态。
 - [x] 选择 Precision Workbench 视觉方向并完成 Dark/Light、English/简体中文、760–1440px HTML/CSS 交互原型。
 - [x] 使用独立 subagent 审计，并由第二个独立 subagent 复核；所有原型 P0/P1/P2 已关闭。
-- [x] 将正式目标规范写入 `docs/design/00-design-system.md`。
-- [x] 将可运行参考原型和精选证据写入 `docs/design/prototype/`。
-- [x] 新增 `docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`，用于新 session 持续完成完整 SwiftUI 改造。
-- [ ] 原生 SwiftUI Gate 8 实现、测试、发布 QA 与状态收敛；留给新 session。
+- [x] 将正式目标规范、可运行 prototype、精选证据与完整 Goal Prompt 写入 `docs/design/`。
 
 ## 已完成：Gate 3 Remote Docker Read Path
 

@@ -1,0 +1,361 @@
+import SwiftUI
+
+enum CapsuleStatusKind: CaseIterable {
+    case healthy
+    case warning
+    case danger
+    case info
+    case neutral
+}
+
+struct StatusPill: View {
+    @Environment(\.capsuleTheme) private var theme
+    let text: String
+    let kind: CapsuleStatusKind
+
+    var body: some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(text).font(CapsuleTypography.caption)
+        }
+        .foregroundStyle(theme.palette.primaryText.color)
+        .padding(.horizontal, CapsuleSpacing.xs)
+        .frame(minHeight: 24)
+        .background(
+            color.opacity(0.12),
+            in: Capsule()
+        )
+        .overlay { Capsule().stroke(color.opacity(0.5)) }
+    }
+
+    private var color: Color {
+        switch kind {
+        case .healthy: theme.palette.accent.color
+        case .warning: theme.palette.warning.color
+        case .danger: theme.palette.danger.color
+        case .info: theme.palette.info.color
+        case .neutral: theme.palette.secondaryText.color
+        }
+    }
+}
+
+struct SurfacePanel<Content: View>: View {
+    @Environment(\.capsuleTheme) private var theme
+    let padding: CGFloat
+    @ViewBuilder let content: () -> Content
+
+    init(
+        padding: CGFloat = CapsuleSpacing.md,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.padding = padding
+        self.content = content
+    }
+
+    var body: some View {
+        content()
+            .padding(padding)
+            .background(
+                theme.palette.panelBackground.color,
+                in: RoundedRectangle(cornerRadius: CapsuleRadius.panel)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: CapsuleRadius.panel)
+                    .stroke(theme.palette.subtleBorder.color)
+            }
+    }
+}
+
+struct CapsuleSectionHeader<Action: View>: View {
+    @Environment(\.capsuleTheme) private var theme
+    let title: String
+    let detail: String?
+    @ViewBuilder let action: () -> Action
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: CapsuleSpacing.md) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(title)
+                    .font(CapsuleTypography.sectionTitle)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                if let detail {
+                    Text(detail)
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                }
+            }
+            Spacer(minLength: CapsuleSpacing.sm)
+            action()
+        }
+    }
+}
+
+extension CapsuleSectionHeader where Action == EmptyView {
+    init(title: String, detail: String? = nil) {
+        self.title = title
+        self.detail = detail
+        action = { EmptyView() }
+    }
+}
+
+struct CapsuleEmptyState: View {
+    @Environment(\.capsuleTheme) private var theme
+    let symbol: String
+    let title: String
+    let detail: String
+    let actionTitle: String?
+    let action: (() -> Void)?
+
+    var body: some View {
+        VStack(spacing: CapsuleSpacing.sm) {
+            Image(systemName: symbol)
+                .font(.system(size: 28))
+                .foregroundStyle(theme.palette.secondaryText.color)
+            Text(title)
+                .font(CapsuleTypography.sectionTitle)
+                .foregroundStyle(theme.palette.primaryText.color)
+            Text(detail)
+                .font(CapsuleTypography.body)
+                .foregroundStyle(theme.palette.secondaryText.color)
+                .multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .buttonStyle(.capsuleSecondary)
+            }
+        }
+        .frame(maxWidth: 420)
+        .padding(CapsuleSpacing.xl)
+    }
+}
+
+struct FailurePanel: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+    let category: String
+    let summary: String
+    let evidence: String?
+    let recovery: String?
+    let retry: (() -> Void)?
+
+    var body: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                Label(category, systemImage: "exclamationmark.triangle.fill")
+                    .font(CapsuleTypography.sectionTitle)
+                    .foregroundStyle(theme.palette.danger.color)
+                Text(summary)
+                    .font(CapsuleTypography.body)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                if let evidence {
+                    Text(evidence)
+                        .font(CapsuleTypography.mono)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                        .textSelection(.enabled)
+                }
+                if let recovery {
+                    Text(recovery)
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                }
+                if let retry {
+                    Button(
+                        CapsuleCopy.localized("common.retry", locale: locale),
+                        action: retry
+                    )
+                        .buttonStyle(.capsuleSecondary)
+                }
+            }
+        }
+    }
+}
+
+struct CapsuleDataTable<Row: Identifiable, Header: View, RowContent: View>: View
+where Row.ID: Hashable {
+    @Environment(\.capsuleTheme) private var theme
+
+    let rows: [Row]
+    @Binding var selection: Row.ID?
+    let minimumWidth: CGFloat
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let rowContent: (Row) -> RowContent
+
+    init(
+        rows: [Row],
+        selection: Binding<Row.ID?>,
+        minimumWidth: CGFloat = 640,
+        @ViewBuilder header: @escaping () -> Header,
+        @ViewBuilder rowContent: @escaping (Row) -> RowContent
+    ) {
+        self.rows = rows
+        _selection = selection
+        self.minimumWidth = minimumWidth
+        self.header = header
+        self.rowContent = rowContent
+    }
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
+                Section {
+                    ForEach(rows) { row in
+                        Button {
+                            selection = row.id
+                        } label: {
+                            rowContent(row)
+                                .frame(
+                                    minHeight: CapsuleSize.tableRowHeight,
+                                    alignment: .leading
+                                )
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .background(
+                            selection == row.id
+                                ? theme.palette.selection.color
+                                : .clear
+                        )
+                        .accessibilityAddTraits(
+                            selection == row.id ? .isSelected : []
+                        )
+                        Divider().overlay(theme.palette.subtleBorder.color)
+                    }
+                } header: {
+                    header()
+                        .frame(
+                            minHeight: CapsuleSize.tableRowHeight,
+                            alignment: .leading
+                        )
+                        .background(theme.palette.raisedBackground.color)
+                        .overlay(alignment: .bottom) {
+                            Divider().overlay(theme.palette.defaultBorder.color)
+                        }
+                }
+            }
+            .frame(minWidth: minimumWidth)
+        }
+        .background(theme.palette.panelBackground.color)
+        .clipShape(RoundedRectangle(cornerRadius: CapsuleRadius.panel))
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.panel)
+                .stroke(theme.palette.subtleBorder.color)
+        }
+    }
+}
+
+struct ResourceInspector<Content: View, Actions: View>: View {
+    @Environment(\.capsuleTheme) private var theme
+    let title: String
+    let identity: String
+    @ViewBuilder let content: () -> Content
+    @ViewBuilder let actions: () -> Actions
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(title)
+                    .font(CapsuleTypography.sectionTitle)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                Text(identity)
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                    .textSelection(.enabled)
+            }
+            .padding(CapsuleSpacing.md)
+            Divider().overlay(theme.palette.subtleBorder.color)
+            ScrollView {
+                content()
+                    .padding(CapsuleSpacing.md)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider().overlay(theme.palette.subtleBorder.color)
+            actions()
+                .padding(CapsuleSpacing.md)
+        }
+        .background(theme.palette.panelBackground.color)
+        .overlay(alignment: .leading) {
+            Rectangle()
+                .fill(theme.palette.defaultBorder.color)
+                .frame(width: 1)
+        }
+    }
+}
+
+struct CapsuleModal<Header: View, Body: View, Footer: View>: View {
+    @Environment(\.capsuleTheme) private var theme
+    @ViewBuilder let header: () -> Header
+    @ViewBuilder let bodyContent: () -> Body
+    @ViewBuilder let footer: () -> Footer
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header()
+                .padding(CapsuleSpacing.lg)
+            Divider().overlay(theme.palette.subtleBorder.color)
+            ScrollView {
+                bodyContent()
+                    .padding(CapsuleSpacing.lg)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            Divider().overlay(theme.palette.subtleBorder.color)
+            footer()
+                .padding(CapsuleSpacing.md)
+        }
+        .background(theme.palette.mainBackground.color)
+        .clipShape(RoundedRectangle(cornerRadius: CapsuleRadius.overlay))
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.overlay)
+                .stroke(theme.palette.defaultBorder.color)
+        }
+    }
+}
+
+struct ReviewToggle: View {
+    @Binding var isConfirmed: Bool
+    let requestID: UUID
+    let label: String
+    @State private var confirmedRequestID: UUID?
+
+    var body: some View {
+        CapsuleToggle(isOn: confirmation, label: label, detail: nil)
+            .onChange(of: requestID) { _, _ in
+                isConfirmed = false
+                confirmedRequestID = nil
+            }
+    }
+
+    private var confirmation: Binding<Bool> {
+        Binding(
+            get: { isConfirmed && confirmedRequestID == requestID },
+            set: { value in
+                isConfirmed = value
+                confirmedRequestID = value ? requestID : nil
+            }
+        )
+    }
+}
+
+struct CapsuleToast: View {
+    @Environment(\.capsuleTheme) private var theme
+    let message: String
+    let kind: CapsuleStatusKind
+
+    var body: some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Image(systemName: kind == .danger ? "exclamationmark.circle" : "checkmark.circle")
+            Text(message).font(CapsuleTypography.body)
+        }
+        .foregroundStyle(theme.palette.primaryText.color)
+        .padding(.horizontal, CapsuleSpacing.md)
+        .frame(minHeight: CapsuleSize.controlHeight)
+        .background(
+            theme.palette.panelBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.panel)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.panel)
+                .stroke(theme.palette.defaultBorder.color)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isStaticText)
+    }
+}

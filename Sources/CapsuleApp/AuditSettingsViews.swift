@@ -71,72 +71,47 @@ struct AuditLogView: View {
 struct SettingsView: View {
     @ObservedObject var model: AppModel
     @Binding var showingVault: Bool
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+    @AppStorage(AppPreferenceKeys.appearanceMode)
+    private var appearanceRawValue = AppearanceMode.system.rawValue
+    @AppStorage(AppPreferenceKeys.language)
+    private var languageRawValue = AppLanguage.system.rawValue
     @State private var timeout = 12
-    @State private var preferDark = true
     @State private var metadataDocument = BackupFileDocument()
     @State private var showingMetadataExporter = false
     @State private var showingMetadataImporter = false
     @State private var pendingMetadataRestore: Data?
+    @State private var showingGallery = false
 
     var body: some View {
-        Form {
-            Section("Credential Storage") {
-                LabeledContent("Provider", value: "Capsule Encrypted Credential Vault")
-                LabeledContent("State", value: vaultState)
-                LabeledContent("Location", value: model.paths.vaultURL.path)
-                Button("Manage Vault") { showingVault = true }
-                Text("Capsule does not use Apple Keychain. The master password is never persisted and cannot be recovered.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Section("Remote Probe") {
-                Stepper("Timeout: \(timeout) seconds", value: $timeout, in: 5...60)
-                Text("Only Capsule's built-in read-only Linux probe is allowed. Raw output is not retained.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Section("Appearance") {
-                Toggle("Prefer dark appearance", isOn: $preferDark)
-            }
-            Section("Local Data") {
-                LabeledContent("Directory", value: model.paths.dataDirectory.path)
-                HStack {
-                    Button("Export Metadata Backup") {
-                        Task {
-                            guard let data = await model.exportMetadataBackup() else { return }
-                            metadataDocument = BackupFileDocument(data: data)
-                            showingMetadataExporter = true
-                        }
-                    }
-                    Button("Restore Metadata Backup") {
-                        showingMetadataImporter = true
-                    }
+        VStack(spacing: 0) {
+            settingsHeader
+            Divider().overlay(theme.palette.subtleBorder.color)
+            ScrollView {
+                VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+                    appearancePanel
+                    languagePanel
+                    credentialPanel
+                    probePanel
+                    localDataPanel
                 }
-                Text("Metadata backup includes Hosts, credential references, trusted keys, snapshots, settings, and Audit Records. It never includes credential secrets or Vault ciphertext.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Spacer()
-                Button("Save Settings") {
-                    Task {
-                        await model.saveSettings(
-                            AppSettings(
-                                probeTimeoutSeconds: timeout,
-                                preferDarkAppearance: preferDark
-                            )
-                        )
-                    }
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
+                .padding(CapsuleSpacing.lg)
+                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
-        .formStyle(.grouped)
-        .navigationTitle("Settings")
+        .background(theme.palette.mainBackground.color)
+        .navigationTitle(copy("settings.title"))
         .onAppear {
             timeout = model.document.settings.probeTimeoutSeconds
-            preferDark = model.document.settings.preferDarkAppearance
+        }
+        .sheet(isPresented: $showingGallery) {
+            CapsuleThemeHost {
+                ComponentGallery()
+                    .environment(\.locale, locale)
+                    .frame(minWidth: 760, minHeight: 600)
+            }
         }
         .fileExporter(
             isPresented: $showingMetadataExporter,
@@ -176,14 +151,243 @@ struct SettingsView: View {
         } message: {
             Text("Restore is atomic and requires an unlocked Vault containing every referenced credential. No missing credential will be skipped or created automatically.")
         }
-        .background(Theme.canvas)
+    }
+
+    private var settingsHeader: some View {
+        HStack(alignment: .center, spacing: CapsuleSpacing.md) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(copy("settings.title"))
+                    .font(CapsuleTypography.pageTitle)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                Text(copy("settings.detail"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+            Spacer()
+            if showsGalleryControl {
+                Button(copy("gallery.title")) {
+                    showingGallery = true
+                }
+                .buttonStyle(.capsuleSecondary)
+            }
+            Button(copy("common.save")) {
+                saveMetadataSettings()
+            }
+            .buttonStyle(.capsulePrimary)
+        }
+        .padding(.horizontal, CapsuleSpacing.lg)
+        .frame(minHeight: 72)
+    }
+
+    private var appearancePanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("appearance.title"),
+                    detail: copy("appearance.detail")
+                )
+                CapsuleSegmentedControl(selection: appearanceMode) { value in
+                    switch value {
+                    case .system: copy("appearance.system")
+                    case .light: copy("appearance.light")
+                    case .dark: copy("appearance.dark")
+                    }
+                } symbol: { value in
+                    switch value {
+                    case .system: "display"
+                    case .light: "sun.max"
+                    case .dark: "moon"
+                    }
+                }
+                .accessibilityIdentifier("settings.appearance")
+            }
+        }
+    }
+
+    private var languagePanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("language.title"),
+                    detail: copy("language.detail")
+                )
+                CapsuleSegmentedControl(selection: language) { value in
+                    switch value {
+                    case .system: copy("language.system")
+                    case .english: copy("language.english")
+                    case .simplifiedChinese:
+                        copy("language.simplifiedChinese")
+                    }
+                } symbol: { _ in "globe" }
+                .accessibilityIdentifier("settings.language")
+            }
+        }
+    }
+
+    private var credentialPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("settings.credential.title")
+                )
+                settingsValueRow(
+                    copy("settings.credential.provider"),
+                    copy("settings.credential.provider.value")
+                )
+                settingsValueRow(
+                    copy("settings.credential.state"),
+                    vaultState
+                )
+                settingsValueRow(
+                    copy("settings.credential.location"),
+                    model.paths.vaultURL.path,
+                    monospaced: true
+                )
+                Button(copy("settings.credential.manage")) {
+                    showingVault = true
+                }
+                .buttonStyle(.capsuleSecondary)
+                Text(copy("settings.credential.detail"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        }
+    }
+
+    private var probePanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("settings.probe.title"),
+                    detail: copy("settings.probe.detail")
+                )
+                HStack(spacing: CapsuleSpacing.sm) {
+                    Text(
+                        CapsuleCopy.formatted(
+                            "settings.probe.timeout",
+                            locale: locale,
+                            Int64(timeout)
+                        )
+                    )
+                    .font(CapsuleTypography.body)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                    Spacer()
+                    CapsuleIconButton(
+                        symbol: "minus",
+                        label: copy("settings.probe.decrease"),
+                        help: copy("settings.probe.decrease"),
+                        identifier: "settings.probe.decrease",
+                        action: { timeout = max(5, timeout - 1) }
+                    )
+                    .disabled(timeout <= 5)
+                    CapsuleIconButton(
+                        symbol: "plus",
+                        label: copy("settings.probe.increase"),
+                        help: copy("settings.probe.increase"),
+                        identifier: "settings.probe.increase",
+                        action: { timeout = min(60, timeout + 1) }
+                    )
+                    .disabled(timeout >= 60)
+                }
+            }
+        }
+    }
+
+    private var localDataPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("settings.localData.title")
+                )
+                settingsValueRow(
+                    copy("settings.localData.directory"),
+                    model.paths.dataDirectory.path,
+                    monospaced: true
+                )
+                HStack {
+                    Button(copy("settings.localData.export")) {
+                        exportMetadata()
+                    }
+                    .buttonStyle(.capsuleSecondary)
+                    Button(copy("settings.localData.restore")) {
+                        showingMetadataImporter = true
+                    }
+                    .buttonStyle(.capsuleSecondary)
+                }
+                Text(copy("settings.localData.detail"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        }
+    }
+
+    private func settingsValueRow(
+        _ label: String,
+        _ value: String,
+        monospaced: Bool = false
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: CapsuleSpacing.md) {
+            Text(label)
+                .font(CapsuleTypography.label)
+                .foregroundStyle(theme.palette.secondaryText.color)
+            Spacer(minLength: CapsuleSpacing.md)
+            Text(value)
+                .font(monospaced ? CapsuleTypography.mono : CapsuleTypography.body)
+                .foregroundStyle(theme.palette.primaryText.color)
+                .textSelection(.enabled)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    private var appearanceMode: Binding<AppearanceMode> {
+        Binding(
+            get: { AppearanceMode(storedValue: appearanceRawValue) },
+            set: { appearanceRawValue = $0.rawValue }
+        )
+    }
+
+    private var language: Binding<AppLanguage> {
+        Binding(
+            get: { AppLanguage(storedValue: languageRawValue) },
+            set: { languageRawValue = $0.rawValue }
+        )
+    }
+
+    private var showsGalleryControl: Bool {
+        ProcessInfo.processInfo.environment[
+            "CAPSULE_SHOW_DESIGN_SYSTEM_GALLERY"
+        ] == "1"
+    }
+
+    private func saveMetadataSettings() {
+        Task {
+            await model.saveSettings(
+                AppSettings(
+                    probeTimeoutSeconds: timeout,
+                    preferDarkAppearance:
+                        model.document.settings.preferDarkAppearance
+                )
+            )
+        }
+    }
+
+    private func exportMetadata() {
+        Task {
+            guard let data = await model.exportMetadataBackup() else { return }
+            metadataDocument = BackupFileDocument(data: data)
+            showingMetadataExporter = true
+        }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 
     private var vaultState: String {
         switch model.vaultState {
-        case .missing: "Not created"
-        case .locked: "Locked"
-        case .unlocked: "Unlocked"
+        case .missing: copy("vault.missing")
+        case .locked: copy("vault.locked")
+        case .unlocked: copy("vault.unlocked")
         }
     }
 }

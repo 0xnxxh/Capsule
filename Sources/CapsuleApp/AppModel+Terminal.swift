@@ -234,6 +234,10 @@ extension AppModel {
         await refreshCoordinator.cancelAll()
     }
 
+    func failTerminalPresentation(_ error: CapsuleError) async {
+        await failTerminal(error)
+    }
+
     private func makeTerminalAdapter(
         for request: SSHTerminalSessionRequest
     ) throws -> TerminalEmulatorAdapter {

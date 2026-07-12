@@ -1,0 +1,177 @@
+import Foundation
+import SwiftUI
+import XCTest
+@testable import CapsuleApp
+
+final class DesignSystemTests: XCTestCase {
+    func testAppearanceModeProjectionAndInvalidStoredValue() {
+        XCTAssertNil(AppearanceMode.system.preferredColorScheme)
+        XCTAssertEqual(AppearanceMode.light.preferredColorScheme, .light)
+        XCTAssertEqual(AppearanceMode.dark.preferredColorScheme, .dark)
+        XCTAssertEqual(AppearanceMode(storedValue: "future-value"), .system)
+    }
+
+    func testLanguageProjectionAndInvalidStoredValue() {
+        XCTAssertNil(AppLanguage.system.localeOverride)
+        XCTAssertEqual(AppLanguage.english.localeOverride?.identifier, "en_US")
+        XCTAssertEqual(
+            AppLanguage.simplifiedChinese.localeOverride?
+                .language.languageCode?.identifier,
+            "zh"
+        )
+        XCTAssertEqual(
+            AppLanguage.simplifiedChinese.localeOverride?
+                .language.script?.identifier,
+            "Hans"
+        )
+        XCTAssertEqual(AppLanguage(storedValue: "future-value"), .system)
+    }
+
+    func testPreferenceStoreIsIndependentFromMetadata() {
+        let suiteName = "DesignSystemTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let store = AppPreferenceStore(defaults: defaults)
+
+        XCTAssertEqual(store.appearanceMode, .system)
+        XCTAssertEqual(store.language, .system)
+
+        store.appearanceMode = .dark
+        store.language = .simplifiedChinese
+
+        let reloaded = AppPreferenceStore(defaults: defaults)
+        XCTAssertEqual(reloaded.appearanceMode, .dark)
+        XCTAssertEqual(reloaded.language, .simplifiedChinese)
+        XCTAssertNil(defaults.object(forKey: "preferDarkAppearance"))
+    }
+
+    func testSemanticPalettesCoverRequiredRoles() {
+        let dark = CapsulePalette.dark
+        let light = CapsulePalette.light
+
+        XCTAssertNotEqual(dark.appBackground, light.appBackground)
+        XCTAssertNotEqual(dark.primaryText, light.primaryText)
+        XCTAssertNotEqual(dark.focus, dark.accent)
+        XCTAssertNotEqual(light.disabledText, light.secondaryText)
+        XCTAssertNotEqual(dark.warning, dark.danger)
+        XCTAssertNotEqual(light.info, light.accent)
+    }
+
+    func testTerminalThemesKeepANSIRolesDistinct() {
+        for theme in [TerminalTheme.dark, .light] {
+            let payload = theme.payload
+            let ansiColors = [
+                payload.black, payload.red, payload.green, payload.yellow,
+                payload.blue, payload.magenta, payload.cyan, payload.white,
+                payload.brightBlack, payload.brightRed, payload.brightGreen,
+                payload.brightYellow, payload.brightBlue,
+                payload.brightMagenta, payload.brightCyan,
+                payload.brightWhite
+            ]
+
+            XCTAssertEqual(Set(ansiColors).count, ansiColors.count)
+            XCTAssertNotEqual(payload.background, payload.foreground)
+            XCTAssertNotEqual(payload.cursor, payload.selectionBackground)
+        }
+    }
+
+    func testGalleryFixtureSupportsNarrowAndAccessibilityProofModes() {
+        let fixture = DesignSystemGalleryFixture(environment: [
+            "CAPSULE_DESIGN_SYSTEM_GALLERY_FIXTURE": "1",
+            "CAPSULE_DESIGN_SYSTEM_GALLERY_WIDTH": "720",
+            "CAPSULE_DESIGN_SYSTEM_GALLERY_HEIGHT": "420",
+            "CAPSULE_DESIGN_SYSTEM_GALLERY_TEXT_SCALE": "200"
+        ])
+
+        XCTAssertTrue(fixture.isEnabled)
+        XCTAssertEqual(fixture.defaultWidth, 760)
+        XCTAssertEqual(fixture.defaultHeight, 480)
+        XCTAssertEqual(fixture.dynamicTypeSize, .accessibility1)
+    }
+
+    func testSharedCopyResolvesEnglishAndSimplifiedChinese() {
+        XCTAssertEqual(
+            CapsuleCopy.localized("settings.title", locale: .init(identifier: "en")),
+            "Settings"
+        )
+        XCTAssertEqual(
+            CapsuleCopy.localized(
+                "settings.title",
+                locale: .init(identifier: "zh-Hans")
+            ),
+            "设置"
+        )
+        XCTAssertEqual(
+            CapsuleCopy.localized(
+                "appearance.system",
+                locale: .init(identifier: "zh-Hans")
+            ),
+            "跟随系统"
+        )
+    }
+
+    func testStringCatalogHasCompleteEnglishAndSimplifiedChineseValues() throws {
+        let root = repositoryRoot
+        let url = root.appendingPathComponent(
+            "Sources/CapsuleApp/Resources/Localizable.xcstrings"
+        )
+        let data = try Data(contentsOf: url)
+        let catalog = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+        let strings = try XCTUnwrap(catalog["strings"] as? [String: Any])
+
+        XCTAssertFalse(strings.isEmpty)
+        for (key, rawEntry) in strings {
+            let entry = try XCTUnwrap(rawEntry as? [String: Any], key)
+            let localizations = try XCTUnwrap(
+                entry["localizations"] as? [String: Any],
+                key
+            )
+            for language in ["en", "zh-Hans"] {
+                let localization = try XCTUnwrap(
+                    localizations[language] as? [String: Any],
+                    "\(key): \(language)"
+                )
+                let stringUnit = try XCTUnwrap(
+                    localization["stringUnit"] as? [String: Any],
+                    "\(key): \(language)"
+                )
+                let value = try XCTUnwrap(
+                    stringUnit["value"] as? String,
+                    "\(key): \(language)"
+                )
+                XCTAssertFalse(value.isEmpty, "\(key): \(language)")
+            }
+        }
+    }
+
+    func testFoundationSourceDoesNotExposeDefaultVisibleStyles() throws {
+        let root = repositoryRoot
+        let foundationURLs = try FileManager.default.contentsOfDirectory(
+            at: root.appendingPathComponent("Sources/CapsuleApp/DesignSystem"),
+            includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == "swift" }
+        let source = try foundationURLs.map {
+            try String(contentsOf: $0, encoding: .utf8)
+        }.joined(separator: "\n")
+
+        for forbidden in [
+            ".borderedProminent",
+            ".roundedBorder",
+            ".formStyle(",
+            "ContentUnavailableView(",
+            ".toggleStyle(.switch)",
+            "try?"
+        ] {
+            XCTAssertFalse(source.contains(forbidden), forbidden)
+        }
+    }
+
+    private var repositoryRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+}

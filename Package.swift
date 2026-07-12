@@ -4,6 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "Capsule",
+    defaultLocalization: "en",
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "CapsuleCore", targets: ["CapsuleCore"]),
@@ -37,7 +38,10 @@ let package = Package(
         .executableTarget(
             name: "CapsuleApp",
             dependencies: ["CapsuleCore"],
-            resources: [.copy("Resources/Terminal")]
+            resources: [
+                .copy("Resources/Terminal"),
+                .process("Resources/Localizable.xcstrings")
+            ]
         ),
         .executableTarget(
             name: "CapsuleAppleRuntimeFixture",

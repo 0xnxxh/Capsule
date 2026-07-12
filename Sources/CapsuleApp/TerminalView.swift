@@ -19,6 +19,7 @@ struct TerminalView: View {
 
 private struct TerminalSessionView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.colorScheme) private var colorScheme
     let presentation: TerminalPresentation
 
     var body: some View {
@@ -115,7 +116,15 @@ private struct TerminalSessionView: View {
             if let adapter = model.terminalAdapter,
                presentation.outcome == nil {
                 GeometryReader { geometry in
-                    TerminalWebView(adapter: adapter)
+                    TerminalWebView(
+                        adapter: adapter,
+                        theme: TerminalTheme(colorScheme: colorScheme),
+                        onThemeFailure: {
+                            await model.failTerminalPresentation(
+                                .terminalEmulatorFailed
+                            )
+                        }
+                    )
                         .onAppear {
                             Task {
                                 await model.resizeTerminalViewport(
@@ -222,12 +231,28 @@ private struct TerminalSessionView: View {
 @MainActor
 private struct TerminalWebView: NSViewRepresentable {
     let adapter: TerminalEmulatorAdapter
+    let theme: TerminalTheme
+    let onThemeFailure: @MainActor () async -> Void
 
     func makeNSView(context: Context) -> WKWebView {
-        adapter.webView
+        applyTheme()
+        return adapter.webView
     }
 
-    func updateNSView(_ webView: WKWebView, context: Context) {}
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        guard adapter.appliedTheme != theme else { return }
+        applyTheme()
+    }
+
+    private func applyTheme() {
+        Task { @MainActor in
+            do {
+                try await adapter.applyTheme(theme)
+            } catch {
+                await onThemeFailure()
+            }
+        }
+    }
 }
 
 private struct TerminalOutcomeView: View {

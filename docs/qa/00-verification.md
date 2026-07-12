@@ -140,6 +140,20 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 
 Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`。
 
+## Gate 8 Design Foundation
+
+状态：`Verified / Archived`
+
+- semantic Dark/Light tokens、app-target appearance/language preferences、English/简体中文
+  String Catalog 与 shared Capsule-visible primitives 已实现；未修改 metadata schema。
+- Settings proof surface 可在运行中即时切换 theme/locale；Terminal theme 可在不替换
+  SSH request、WebView 或 session 的条件下 live update。
+- 当前已通过 foundation/Terminal focused tests、全量 unit（Core 363 / App 63）、debug
+  build、secret scan、release package、plist、codesign、isolated launch 与原生 Computer
+  Use proof；证据已收敛，child 已归档。
+
+完整证据：`docs/qa/gate8-design-foundation-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。

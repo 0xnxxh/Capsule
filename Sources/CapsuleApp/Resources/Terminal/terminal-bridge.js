@@ -6,6 +6,14 @@
   let sessionID = null;
   let terminal = null;
   let truncationSent = false;
+  let themeMode = null;
+
+  const themeKeys = [
+    'background', 'foreground', 'cursor', 'selectionBackground',
+    'black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white',
+    'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue',
+    'brightMagenta', 'brightCyan', 'brightWhite'
+  ];
 
   function post(message) {
     bridge.postMessage(Object.assign({ sessionID }, message));
@@ -37,12 +45,29 @@
     }, true);
   }
 
+  function normalizeTheme(theme) {
+    if (!theme || (theme.mode !== 'light' && theme.mode !== 'dark')) {
+      throw new Error('invalid-theme');
+    }
+    const normalized = {};
+    for (const key of themeKeys) {
+      const value = theme[key];
+      if (typeof value !== 'string' || !/^#[0-9A-Fa-f]{6}$/.test(value)) {
+        throw new Error('invalid-theme');
+      }
+      normalized[key] = value;
+    }
+    themeMode = theme.mode;
+    return normalized;
+  }
+
   window.CapsuleTerminal = {
     start(configuration) {
       if (terminal || !configuration || typeof configuration.sessionID !== 'string') {
         throw new Error('invalid-start');
       }
       sessionID = configuration.sessionID;
+      const normalizedTheme = normalizeTheme(configuration.theme);
       terminal = new Terminal({
         cols: configuration.columns,
         rows: configuration.rows,
@@ -54,13 +79,10 @@
         windowOptions: {},
         rightClickSelectsWord: false,
         macOptionClickForcesSelection: true,
-        theme: {
-          background: '#111318',
-          foreground: '#E6E9EF',
-          cursor: '#8AB4F8',
-          selectionBackground: '#34527A'
-        }
+        theme: normalizedTheme
       });
+      document.documentElement.style.backgroundColor = normalizedTheme.background;
+      document.body.style.backgroundColor = normalizedTheme.background;
       terminal.parser.registerOscHandler(52, () => true);
       terminal.parser.registerOscHandler(777, () => true);
       terminal.parser.registerOscHandler(1337, () => true);
@@ -98,6 +120,19 @@
       terminal.resize(columns, rows);
     },
 
+    applyTheme(theme) {
+      if (!terminal) { throw new Error('not-ready'); }
+      const normalized = normalizeTheme(theme);
+      terminal.options.theme = normalized;
+      document.documentElement.style.backgroundColor = normalized.background;
+      document.body.style.backgroundColor = normalized.background;
+    },
+
+    currentTheme() {
+      if (!terminal || !themeMode) { throw new Error('not-ready'); }
+      return themeMode;
+    },
+
     metrics() {
       if (!terminal) { throw new Error('not-ready'); }
       const buffer = terminal.buffer.active;
@@ -120,6 +155,7 @@
       if (terminal) { terminal.dispose(); }
       terminal = null;
       sessionID = null;
+      themeMode = null;
     }
   };
 })();

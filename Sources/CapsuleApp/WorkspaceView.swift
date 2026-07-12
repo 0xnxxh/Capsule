@@ -381,15 +381,3 @@ private struct HostRow: View {
         }
     }
 }
-
-enum Theme {
-    static let canvas = Color(red: 0.043, green: 0.051, blue: 0.063)
-    static let sidebar = Color(red: 0.063, green: 0.075, blue: 0.094)
-    static let panel = Color(red: 0.082, green: 0.098, blue: 0.133)
-    static let elevated = Color(red: 0.106, green: 0.125, blue: 0.165)
-    static let border = Color(red: 0.145, green: 0.169, blue: 0.212)
-    static let primaryText = Color(red: 0.949, green: 0.961, blue: 0.973)
-    static let accent = Color(red: 0.4, green: 0.89, blue: 0.71)
-    static let warning = Color(red: 0.965, green: 0.776, blue: 0.357)
-    static let danger = Color(red: 1.0, green: 0.42, blue: 0.42)
-}

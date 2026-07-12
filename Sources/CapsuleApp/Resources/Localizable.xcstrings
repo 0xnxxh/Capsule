@@ -1,0 +1,408 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "appearance.dark" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dark" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "深色" } }
+      }
+    },
+    "appearance.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Choose a stable theme or follow the macOS appearance." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择固定主题，或跟随 macOS 外观。" } }
+      }
+    },
+    "appearance.light" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Light" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "浅色" } }
+      }
+    },
+    "appearance.system" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟随系统" } }
+      }
+    },
+    "appearance.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "外观" } }
+      }
+    },
+    "common.cancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消" } }
+      }
+    },
+    "common.delete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除" } }
+      }
+    },
+    "common.more" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "More actions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更多操作" } }
+      }
+    },
+    "common.more.help" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show more actions" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示更多操作" } }
+      }
+    },
+    "common.off" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Off" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭" } }
+      }
+    },
+    "common.on" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "On" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开启" } }
+      }
+    },
+    "common.retry" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Try again" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重试" } }
+      }
+    },
+    "common.save" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save changes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存更改" } }
+      }
+    },
+    "gallery.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shared controls and state surfaces." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "共享控件与状态界面。" } }
+      }
+    },
+    "gallery.empty.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create item" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建项目" } }
+      }
+    },
+    "gallery.empty.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The query succeeded and returned no items." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查询成功，但没有返回项目。" } }
+      }
+    },
+    "gallery.empty.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No items" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无项目" } }
+      }
+    },
+    "gallery.failure.category" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接失败" } }
+      }
+    },
+    "gallery.failure.evidence" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "transport timeout after 12 seconds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "传输在 12 秒后超时" } }
+      }
+    },
+    "gallery.failure.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Check the target and try again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查目标后重试。" } }
+      }
+    },
+    "gallery.failure.summary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current data was not refreshed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前数据未刷新。" } }
+      }
+    },
+    "gallery.field.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A complete, localized hint." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "完整且可本地化的提示。" } }
+      }
+    },
+    "gallery.field.label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Field label" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "字段标签" } }
+      }
+    },
+    "gallery.field.placeholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter a value" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输入值" } }
+      }
+    },
+    "gallery.review.label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I reviewed this exact request" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我已核对这个确切请求" } }
+      }
+    },
+    "gallery.select.label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance menu" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "外观菜单" } }
+      }
+    },
+    "gallery.table.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Name" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "名称" } }
+      }
+    },
+    "gallery.table.state" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "State" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } }
+      }
+    },
+    "gallery.inspector.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resource inspector" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资源检查器" } }
+      }
+    },
+    "gallery.inspector.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Identity, facts, usage, logs, and actions keep a stable order." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标识、事实、用量、日志和操作保持稳定顺序。" } }
+      }
+    },
+    "gallery.modal.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Modal title" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模态窗口标题" } }
+      }
+    },
+    "gallery.modal.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Header, body, and footer remain reachable at short heights." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在较矮窗口中，标题、正文和底部操作仍可访问。" } }
+      }
+    },
+    "gallery.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Design system gallery" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设计系统组件库" } }
+      }
+    },
+    "gallery.toast" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Changes saved" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改已保存" } }
+      }
+    },
+    "gallery.toggle.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The entire row is interactive." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "整行均可交互。" } }
+      }
+    },
+    "gallery.toggle.label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Example toggle" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "示例开关" } }
+      }
+    },
+    "language.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "UI language changes immediately. Dates, numbers, and units use the same locale." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "界面语言立即切换；日期、数字与单位使用相同地区设置。" } }
+      }
+    },
+    "language.english" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "English" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "English" } }
+      }
+    },
+    "language.simplifiedChinese" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Simplified Chinese" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "简体中文" } }
+      }
+    },
+    "language.system" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Follow System" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "跟随系统" } }
+      }
+    },
+    "language.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Language" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语言" } }
+      }
+    },
+    "settings.credential.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule does not use Apple Keychain. The master password is never persisted and cannot be recovered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 不使用 Apple 钥匙串。主密码不会持久化，也无法恢复。" } }
+      }
+    },
+    "settings.credential.location" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Location" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "位置" } }
+      }
+    },
+    "settings.credential.manage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Manage Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "管理凭据库" } }
+      }
+    },
+    "settings.credential.provider" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Provider" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "提供方" } }
+      }
+    },
+    "settings.credential.provider.value" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule Encrypted Credential Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 加密凭据库" } }
+      }
+    },
+    "settings.credential.state" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "State" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } }
+      }
+    },
+    "settings.credential.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credential storage" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据存储" } }
+      }
+    },
+    "settings.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Appearance, language, security, and local data preferences." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "管理外观、语言、安全与本地数据偏好。" } }
+      }
+    },
+    "settings.localData.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Metadata backup includes Hosts, credential references, trusted keys, snapshots, settings, and Audit Records. It never includes credential secrets or Vault ciphertext." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "元数据备份包含主机、凭据引用、受信任密钥、快照、设置和审计记录；不包含凭据秘密或凭据库密文。" } }
+      }
+    },
+    "settings.localData.directory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Directory" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目录" } }
+      }
+    },
+    "settings.localData.export" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export metadata backup" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出元数据备份" } }
+      }
+    },
+    "settings.localData.restore" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore metadata backup" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复元数据备份" } }
+      }
+    },
+    "settings.localData.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local data" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地数据" } }
+      }
+    },
+    "settings.probe.decrease" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Decrease timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "减少超时时间" } }
+      }
+    },
+    "settings.probe.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Only Capsule's built-in read-only Linux probe is allowed. Raw output is not retained." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅允许 Capsule 内置的只读 Linux 探测；原始输出不会保留。" } }
+      }
+    },
+    "settings.probe.increase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Increase timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "增加超时时间" } }
+      }
+    },
+    "settings.probe.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timeout: %lld seconds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超时：%lld 秒" } }
+      }
+    },
+    "settings.probe.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote probe" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程探测" } }
+      }
+    },
+    "settings.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Settings" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "设置" } }
+      }
+    },
+    "status.failure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failure" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "status.healthy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Healthy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "健康" } }
+      }
+    },
+    "status.info" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Information" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "信息" } }
+      }
+    },
+    "status.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已过期" } }
+      }
+    },
+    "vault.locked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Locked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已锁定" } }
+      }
+    },
+    "vault.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not created" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未创建" } }
+      }
+    },
+    "vault.unlocked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlocked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已解锁" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

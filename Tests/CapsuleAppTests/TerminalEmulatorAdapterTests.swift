@@ -191,6 +191,51 @@ final class TerminalEmulatorAdapterTests: XCTestCase {
         try await recorder.waitForAcknowledgements([1])
     }
 
+    func testThemeChangesWithoutReplacingTerminalContentsOrSession() async throws {
+        let recorder = TerminalAdapterEventRecorder()
+        let adapter = try TerminalEmulatorAdapter(
+            sessionID: UUID(),
+            initialSize: TerminalSize(columns: 80, rows: 24),
+            maximumChunkBytes: 16 * 1_024,
+            theme: .dark,
+            onEvent: { event in Task { await recorder.record(event) } }
+        )
+        try await adapter.load()
+        try await recorder.waitForReady()
+        try await adapter.write(token: 1, bytes: Data("before".utf8))
+        let before = try await adapter.metrics()
+
+        try await adapter.applyTheme(.light)
+        try await adapter.write(token: 2, bytes: Data("-after".utf8))
+        try await recorder.waitForAcknowledgements([1, 2])
+        let after = try await adapter.metrics()
+        let theme = try await adapter.currentTheme()
+
+        XCTAssertEqual(before.cursorX, 6)
+        XCTAssertEqual(after.cursorX, 12)
+        XCTAssertEqual(theme, .light)
+        XCTAssertEqual(adapter.appliedTheme, .light)
+    }
+
+    func testThemeSelectedBeforeLoadBecomesInitialTheme() async throws {
+        let recorder = TerminalAdapterEventRecorder()
+        let adapter = try TerminalEmulatorAdapter(
+            sessionID: UUID(),
+            initialSize: TerminalSize(columns: 80, rows: 24),
+            maximumChunkBytes: 16 * 1_024,
+            theme: .dark,
+            onEvent: { event in Task { await recorder.record(event) } }
+        )
+
+        try await adapter.applyTheme(.light)
+        try await adapter.load()
+        try await recorder.waitForReady()
+
+        let theme = try await adapter.currentTheme()
+        XCTAssertEqual(theme, .light)
+        XCTAssertEqual(adapter.appliedTheme, .light)
+    }
+
 }
 
 private actor TerminalAdapterEventRecorder {
