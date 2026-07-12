@@ -1,12 +1,12 @@
 # Apple Container GUI 文档集
 
-本目录把 Apple `container` GUI 的产品、竞品、交互和技术落地方案整理成一组可执行文档。当前目标不是复刻 Docker Desktop，而是做一个 macOS-first、轻量、透明、可信的 Apple Container 控制台。
+本目录记录早期 Apple `container` 单一产品方向的来源材料。它不是当前 UI/UX source of truth；正式目标以 `docs/design/00-design-system.md` 为准，当前产品边界以 `docs/` 顶层产品、工程、安全和 QA 文档为准。
 
 ## 阅读顺序
 
 1. [产品策略](product-strategy.md): 定位、用户、范围、成功指标和风险边界。
 2. [竞品分析](competitive-analysis.md): Apple Container 专属 GUI 与主流 container GUI 的功能对照。
-3. [UX 规格](ux-spec.md): 信息架构、核心页面、关键流程、视觉语言和状态设计。
+3. [UX 规格](ux-spec.md): 早期 Apple `container` 方向的信息架构与视觉来源；不得覆盖当前 Precision Workbench 规范。
 4. [技术架构](technical-architecture.md): CLI 封装、数据模型、命令执行、安全和测试策略。
 5. [路线图](roadmap.md): MVP、Alpha、Beta、1.0 的交付拆分和验收标准。
 

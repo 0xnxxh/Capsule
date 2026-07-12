@@ -38,11 +38,13 @@ Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `
 2. `docs/product/00-product-brief.md`：定位、目标用户和非目标。
 3. `docs/product/01-roadmap.md`：已交付基座和后续 Gates。
 4. `docs/product/02-requirements.md`：六项目标对应的需求与验收。
-5. `docs/design/00-design-system.md`：当前 UI source of truth 和未来工作流扩展规则。
-6. `docs/engineering/00-architecture.md`：当前架构与三类执行边界。
-7. `docs/security/00-security-policy.md`：SSH、Remote Docker/Compose、Local Apple Container 和版本更新安全合同。
-8. `docs/qa/00-verification.md`：验证矩阵与发布证据入口。
-9. `docs/PLAN.md`、`docs/TASKS.md`：总体计划和当前执行状态。
+5. `docs/design/00-design-system.md`：Precision Workbench 目标设计 source of truth；原生改造状态为 `Planned`，HTML prototype 已验证。
+6. `docs/design/prototype/README.md`：可运行 HTML/CSS 参考原型与精选证据。
+7. `docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`：在新 Codex session 启动完整 SwiftUI 改造的 `/goal` prompt。
+8. `docs/engineering/00-architecture.md`：当前架构与四类执行边界。
+9. `docs/security/00-security-policy.md`：SSH、Remote Docker/Compose、Local Apple Container 和版本更新安全合同。
+10. `docs/qa/00-verification.md`：验证矩阵与发布证据入口。
+11. `docs/PLAN.md`、`docs/TASKS.md`：总体计划和当前执行状态。
 
 ## 来源材料
 
@@ -56,3 +58,4 @@ Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `
 - 产品事实写入 `docs/product/`；工程选择写入 decision log，跨模块不可逆决策升级 ADR。
 - 新 Gate 开发前同时具备需求、设计状态、安全合同、工程边界和 QA 位置。
 - 当前进度写入 `docs/TASKS.md`；长期顺序写入 `docs/PLAN.md` 和 roadmap。
+- UI/UX 目标、component contracts 与响应式矩阵写入 `docs/design/00-design-system.md`；prototype 只作设计参考，不作为生产依赖或实现状态证据。

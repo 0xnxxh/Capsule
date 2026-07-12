@@ -2,7 +2,21 @@
 
 最后更新：2026-07-12
 
-## 当前任务：Gate 3 Remote Docker Read Path
+## 当前任务：Precision Workbench UI/UX Redesign Baseline
+
+状态：Documentation completed / Native redesign planned
+Trellis task：`.trellis/tasks/archive/2026-07/07-12-ui-ux-design-docs/`（本轮提交后归档）
+
+- [x] 审计当前 docs、SwiftUI component usage、theme/i18n、响应式与可访问性风险。
+- [x] 通过 Computer Use 验证当前应用主要页面和交互状态。
+- [x] 选择 Precision Workbench 视觉方向并完成 Dark/Light、English/简体中文、760–1440px HTML/CSS 交互原型。
+- [x] 使用独立 subagent 审计，并由第二个独立 subagent 复核；所有原型 P0/P1/P2 已关闭。
+- [x] 将正式目标规范写入 `docs/design/00-design-system.md`。
+- [x] 将可运行参考原型和精选证据写入 `docs/design/prototype/`。
+- [x] 新增 `docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`，用于新 session 持续完成完整 SwiftUI 改造。
+- [ ] 原生 SwiftUI Gate 8 实现、测试、发布 QA 与状态收敛；留给新 session。
+
+## 已完成：Gate 3 Remote Docker Read Path
 
 状态：Completed / Verified / Archived
 Trellis parent task：`.trellis/tasks/archive/2026-07/07-11-gate3-remote-docker-read-path/`

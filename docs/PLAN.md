@@ -37,6 +37,16 @@
 
 ## 交付顺序
 
+### Gate 8：Precision Workbench UI/UX Redesign
+
+- 状态：`Planned`；目标规范、HTML/CSS 参考原型与新会话启动 Prompt 已写入 `docs/design/`，原生 SwiftUI 尚未开始改造。
+- 建立 semantic Dark/Light/System token、应用内 English/简体中文、统一自定义 visible components、统一状态/错误/复核交互和响应式窗口 shell。
+- 分阶段覆盖 Hosts/Security、Commands/Terminal、Remote Docker/Compose、Local Runtime、Snippets/Audit/Settings，再执行完整集成与发布 QA。
+- 保留 Gate 0–7 已验证的 domain、security、runtime truth、immutable request、drift、Audit/redaction、timeout/cancel/cleanup 与执行边界。
+- 详细目标与验收：`docs/design/00-design-system.md`；完整新 Session Prompt：`docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`。
+
+以下 Gate 0–7 为当前已验证产品基线；Gate 8 只能在完整实现与证据通过后标记 `Verified`。
+
 ### Gate 0：现有 SSH 基座加固
 
 - 状态：Verified；clean build、全量测试、真实 SSH、secret scan、package、launch 结果记录于 `docs/qa/gate0-ssh-foundation-evidence.md`。

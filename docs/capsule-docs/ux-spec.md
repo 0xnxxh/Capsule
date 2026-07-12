@@ -105,6 +105,8 @@ components:
 
 # UX 规格
 
+> 状态：Historical source material。本文的系统控件、系统材料、980px 最小宽度和 Apple `container` 单一 IA 已被 `docs/design/00-design-system.md` 的 Precision Workbench 目标取代；保留本文仅用于追溯早期设计来源。
+
 ## Overview
 
 Capsule 是 Apple `container` 的 macOS 原生 GUI。它不是 Docker Desktop 克隆，也不是把 CLI 命令粗暴包装成按钮；它的核心体验是让用户在一个安静、紧凑、可扫读的本机工具里完成容器日常操作，并在每次 mutation 前看见真实命令、影响对象和失败证据。
