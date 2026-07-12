@@ -296,6 +296,7 @@ Implemented and verified typed Apple container discovery and signed version mana
 |------|---------|
 | `d87f26f` | (see git log) |
 | `f15f04b` | (see git log) |
+| `4d0cdf2` | (see git log) |
 
 ### Testing
 
