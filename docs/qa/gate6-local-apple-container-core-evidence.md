@@ -5,7 +5,7 @@
 任务起始基线：`main` / `53ae2d6378a2`
 最终验证 HEAD：`main` / `d20d8afe403a`（用户并行提交，仅修改 `AGENTS.md`）
 
-决策：Go / Verified。本文只记录已捕获结果；Trellis parent/children 保持未归档，Git changes 保持未暂存、未提交、未 push。
+决策：Go / Verified。实现提交为 `9c7bd8e`；Trellis parent/children 已归档至 `.trellis/tasks/archive/2026-07/`，未 push。
 
 ## 范围与边界
 
@@ -131,4 +131,4 @@ PASS gate6-real-controlled-integration
 - Push 没有独立 remote registry truth，因此 exit 0 仍为 `executedUnconfirmed`，不标 `verified`。
 - Authenticated registry、credentials、volumes、networks、Dashboard/history/Diagnostics/polish 仍为 Gate 7。
 - Real prune 在 clone 中发现非 run-ID / infrastructure candidates，按保护合同阻断，未执行 destructive prune；typed prune 的 exact candidate/post-truth 由 unit fixture 验证。
-- Gate 6 Trellis tasks 已满足验收并标记 completed，但按用户明确限制未 archive；Git changes 未 add/commit/push。
+- Gate 6 Trellis parent 与四个 child tasks 已归档；实现提交为 `9c7bd8e`，未 push。

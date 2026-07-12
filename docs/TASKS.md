@@ -120,8 +120,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-containe
 
 ## Review
 
-完成情况：Gate 0–6 已验证；Gate 6 parent 与四个 child tasks 已完成但按用户要求保持未归档。
+完成情况：Gate 0–6 已验证；Gate 6 parent 与四个 child tasks 已归档。
 
-遗留问题：Gate 7 未实现；Gate 6 Git changes 未暂存、提交或 push。
+遗留问题：Gate 7 未实现；Gate 6 未 push。
 
-完成门：Gate 6 evidence 与全部发布验证已完成；commit/archive/push 等待用户另行明确授权。
+完成门：Gate 6 evidence、全部发布验证、实现提交 `9c7bd8e` 与 task archive 已完成；未 push。

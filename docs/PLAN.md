@@ -95,7 +95,7 @@
 
 ### Gate 6：Local Apple Container Core
 
-- 状态：Verified；parent 与四个 child tasks 已完成但按用户要求保持未归档，Git changes 未暂存/提交/push。
+- 状态：Verified / Archived；parent 与四个 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`，实现提交为 `9c7bd8e`，未 push。
 - System service status/start/stop；start 固定 `--disable-kernel-install` 并要求本地 vminit/kernel readiness。
 - Containers list/detail/logs/stats/inspect/run/start/stop/kill/delete。
 - Images list/pull/build/inspect/tag/push/delete/prune；authenticated/unclassified registry workflow 在 Gate 7 credential contract 前 fail closed。
