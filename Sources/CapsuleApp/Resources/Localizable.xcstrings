@@ -55,6 +55,48 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示更多操作" } }
       }
     },
+    "common.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭" } }
+      }
+    },
+    "common.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Missing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺失" } }
+      }
+    },
+    "common.never" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Never" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从未" } }
+      }
+    },
+    "common.none" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "None" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无" } }
+      }
+    },
+    "common.notSet" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not set" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未设置" } }
+      }
+    },
+    "common.ok" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "OK" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确定" } }
+      }
+    },
+    "common.unknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未知" } }
+      }
+    },
     "common.off" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Off" } },
@@ -245,6 +287,816 @@
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Language" } },
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语言" } }
+      }
+    },
+    "host.action.delete" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除主机" } }
+      }
+    },
+    "host.action.edit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑主机" } }
+      }
+    },
+    "host.activity.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local, redacted Host events" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地脱敏主机事件" } }
+      }
+    },
+    "host.activity.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Host activity has been recorded yet." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未记录此主机的活动。" } }
+      }
+    },
+    "host.activity.outcome.blocked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Blocked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已阻止" } }
+      }
+    },
+    "host.activity.outcome.cancelled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancelled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已取消" } }
+      }
+    },
+    "host.activity.outcome.failure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "host.activity.outcome.success" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Success" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成功" } }
+      }
+    },
+    "host.activity.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recent Activity" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近活动" } }
+      }
+    },
+    "host.activity.viewAll" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "View all" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "查看全部" } }
+      }
+    },
+    "host.connection.address" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Address" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "地址" } }
+      }
+    },
+    "host.connection.credential" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credential" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据" } }
+      }
+    },
+    "host.connection.defaultPath" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Default remote path" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认远程路径" } }
+      }
+    },
+    "host.connection.knownHost" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Known Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已知主机" } }
+      }
+    },
+    "host.connection.notVerified" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not verified" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未验证" } }
+      }
+    },
+    "host.connection.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH trust and credential metadata" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 信任与凭据元数据" } }
+      }
+    },
+    "host.connection.port" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Port" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "端口" } }
+      }
+    },
+    "host.connection.tags" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tags" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } }
+      }
+    },
+    "host.connection.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接" } }
+      }
+    },
+    "host.connection.username" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Username" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "用户名" } }
+      }
+    },
+    "host.credential.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "密码" } }
+      }
+    },
+    "host.credential.privateKey" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Private Key" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "私钥" } }
+      }
+    },
+    "host.credential.privateKeyWithPassphrase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Private Key + Passphrase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "私钥 + 密语" } }
+      }
+    },
+    "host.delete.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除主机" } }
+      }
+    },
+    "host.delete.credential" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Also delete the credential entry" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "同时删除凭据条目" } }
+      }
+    },
+    "host.delete.credential.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Leave this off to keep the encrypted credential for another Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭此项可保留加密凭据，供其他主机使用。" } }
+      }
+    },
+    "host.delete.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Snapshots and the trusted host key for this Host will be deleted." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此主机的快照和已信任主机密钥将被删除。" } }
+      }
+    },
+    "host.delete.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete Host?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除主机？" } }
+      }
+    },
+    "host.editor.add.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加主机" } }
+      }
+    },
+    "host.editor.add.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credentials are saved only in the encrypted Vault." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据只会保存在加密凭据库中。" } }
+      }
+    },
+    "host.editor.add.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加主机" } }
+      }
+    },
+    "host.editor.credential.authentication" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "认证方式" } }
+      }
+    },
+    "host.editor.credential.current" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前" } }
+      }
+    },
+    "host.editor.credential.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Secret fields remain local to this modal until validation succeeds." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "秘密字段在校验成功前只保留在此窗口中。" } }
+      }
+    },
+    "host.editor.credential.displayName" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Display name" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示名称" } }
+      }
+    },
+    "host.editor.credential.passphrase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Private-key passphrase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "私钥密语" } }
+      }
+    },
+    "host.editor.credential.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 密码" } }
+      }
+    },
+    "host.editor.credential.privateKey" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "OpenSSH private key" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "OpenSSH 私钥" } }
+      }
+    },
+    "host.editor.credential.privateKey.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "OpenSSH Ed25519 private key only." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅支持 OpenSSH Ed25519 私钥。" } }
+      }
+    },
+    "host.editor.credential.replace" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace credential" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "替换凭据" } }
+      }
+    },
+    "host.editor.credential.replace.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Validate and atomically replace the existing Vault entry." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "校验后原子替换现有凭据库条目。" } }
+      }
+    },
+    "host.editor.credential.savePassphrase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Save passphrase in encrypted Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "将密语保存到加密凭据库" } }
+      }
+    },
+    "host.editor.credential.savePassphrase.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "When off, Capsule asks again before each connection after lock or restart." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭后，锁定或重启后每次连接都会再次询问。" } }
+      }
+    },
+    "host.editor.credential.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credential" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据" } }
+      }
+    },
+    "host.editor.defaultPath" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Default remote path" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "默认远程路径" } }
+      }
+    },
+    "host.editor.edit.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connection metadata only; credential replacement is a separate operation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这里只修改连接元数据；凭据替换是独立操作。" } }
+      }
+    },
+    "host.editor.edit.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Edit Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编辑主机" } }
+      }
+    },
+    "host.editor.environment" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Environment" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "环境" } }
+      }
+    },
+    "host.editor.group" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Group" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "分组" } }
+      }
+    },
+    "host.editor.host.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机" } }
+      }
+    },
+    "host.editor.hostname" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hostname or IP" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机名或 IP" } }
+      }
+    },
+    "host.editor.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Name" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "名称" } }
+      }
+    },
+    "host.editor.port" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Port" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "端口" } }
+      }
+    },
+    "host.editor.tags" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tags, comma separated" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签（逗号分隔）" } }
+      }
+    },
+    "host.editor.username" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Username" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "用户名" } }
+      }
+    },
+    "host.environment.development" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Development" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "开发" } }
+      }
+    },
+    "host.environment.homelab" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Homelab" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "家庭实验室" } }
+      }
+    },
+    "host.environment.production" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Production" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "生产" } }
+      }
+    },
+    "host.environment.staging" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Staging" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预发布" } }
+      }
+    },
+    "host.health.healthy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Healthy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "健康" } }
+      }
+    },
+    "host.health.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Offline" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离线" } }
+      }
+    },
+    "host.health.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已过期" } }
+      }
+    },
+    "host.health.unknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未知" } }
+      }
+    },
+    "host.health.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Warning" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "警告" } }
+      }
+    },
+    "host.metric.cpu" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } }
+      }
+    },
+    "host.metric.historical" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Historical" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "历史值" } }
+      }
+    },
+    "host.metric.latency" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Latency" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "延迟" } }
+      }
+    },
+    "host.metric.memory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Memory" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "内存" } }
+      }
+    },
+    "host.metric.rootDisk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Root Disk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "根磁盘" } }
+      }
+    },
+    "host.metric.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样时间" } }
+      }
+    },
+    "host.metric.uptime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Uptime" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行时间" } }
+      }
+    },
+    "host.overview.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Overview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "概览" } }
+      }
+    },
+    "host.snapshot.lastKnown.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The latest refresh failed. Historical values remain visible and are not live truth." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近一次刷新失败；显示的是历史值，不是实时状态。" } }
+      }
+    },
+    "host.snapshot.lastKnown.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last-Known Snapshot" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次已知快照" } }
+      }
+    },
+    "host.snapshot.fresh.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Read-only probe data is inside the current freshness window. Background refresh runs every five minutes while the Vault is unlocked." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只读探测数据处于当前新鲜度窗口内；凭据库解锁时每五分钟后台刷新一次。" } }
+      }
+    },
+    "host.snapshot.fresh.live" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Live" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "实时" } }
+      }
+    },
+    "host.snapshot.fresh.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current Host Truth" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前主机真值" } }
+      }
+    },
+    "host.snapshot.loading.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The read-only probe is collecting current Host truth." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只读探测正在收集主机的当前真实状态。" } }
+      }
+    },
+    "host.snapshot.loading.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refreshing Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在刷新主机" } }
+      }
+    },
+    "host.snapshot.never.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh this Host before treating its metrics as known." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先刷新此主机，再将其指标视为已知状态。" } }
+      }
+    },
+    "host.snapshot.never.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Never Refreshed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从未刷新" } }
+      }
+    },
+    "host.snapshot.offline.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The latest probe failed before a usable snapshot was collected." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近一次探测在取得可用快照前失败。" } }
+      }
+    },
+    "host.snapshot.offline.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review the typed failure, then retry after correcting the connection or trust condition." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查类型化失败信息，修正连接或信任条件后重试。" } }
+      }
+    },
+    "host.snapshot.offline.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host Offline" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机离线" } }
+      }
+    },
+    "host.snapshot.restored.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This snapshot came from a backup and is not live data. Refresh the Host to verify it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此快照来自备份，并非实时数据；请刷新主机进行验证。" } }
+      }
+    },
+    "host.snapshot.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Showing snapshot from %@." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在显示 %@ 的快照。" } }
+      }
+    },
+    "host.snapshot.stale.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This snapshot is outside the current 10-minute freshness window." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此快照已超出当前 10 分钟新鲜度窗口。" } }
+      }
+    },
+    "host.snapshot.stale.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale Snapshot" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已过期快照" } }
+      }
+    },
+    "passphrase.connect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接" } }
+      }
+    },
+    "passphrase.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This passphrase is used only for the current connection and is not saved." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此密语只用于当前连接，不会保存。" } }
+      }
+    },
+    "passphrase.field" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Passphrase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "密语" } }
+      }
+    },
+    "passphrase.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The field is cleared before the connection task starts." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接任务开始前，此字段会被清空。" } }
+      }
+    },
+    "passphrase.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Private-Key Passphrase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "私钥密语" } }
+      }
+    },
+    "security.error.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule could not complete the operation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 无法完成此操作" } }
+      }
+    },
+    "settings.restore.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore Metadata" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复元数据" } }
+      }
+    },
+    "settings.restore.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore is atomic and requires an unlocked Vault containing every referenced credential. Missing credentials are never skipped or created automatically." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复采用原子替换，并要求已解锁的凭据库包含所有被引用凭据；缺失凭据不会被跳过或自动创建。" } }
+      }
+    },
+    "settings.restore.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace Local Metadata?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "替换本地元数据？" } }
+      }
+    },
+    "trust.accept" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Accept and Connect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "接受并连接" } }
+      }
+    },
+    "trust.algorithm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Algorithm" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "算法" } }
+      }
+    },
+    "trust.changed.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The presented key does not match the previously accepted key. The connection is blocked by default." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前密钥与之前接受的密钥不一致；连接默认被阻止。" } }
+      }
+    },
+    "trust.changed.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH Host Key Changed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 主机密钥已更改" } }
+      }
+    },
+    "trust.presented" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Presented" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前提供" } }
+      }
+    },
+    "trust.previous" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Previously accepted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "之前接受" } }
+      }
+    },
+    "trust.reject" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reject" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拒绝" } }
+      }
+    },
+    "trust.replace" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace Key and Connect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "替换密钥并连接" } }
+      }
+    },
+    "trust.verify.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule has not connected to this Host before. Compare the fingerprint with a trusted source." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 尚未连接过此主机；请与可信来源核对指纹。" } }
+      }
+    },
+    "trust.verify.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify SSH Host Key" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "验证 SSH 主机密钥" } }
+      }
+    },
+    "vault.access.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The master password is never persisted and cannot be recovered." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主密码不会持久化，也无法恢复。" } }
+      }
+    },
+    "vault.access.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Access" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "访问" } }
+      }
+    },
+    "vault.backup.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Encrypted Vault backup is separate from metadata export and requires its original master password." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "加密凭据库备份与元数据导出相互独立，并需要原主密码。" } }
+      }
+    },
+    "vault.backup.export" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Export Encrypted Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出加密凭据库" } }
+      }
+    },
+    "vault.backup.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Backup master password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "备份主密码" } }
+      }
+    },
+    "vault.backup.restore" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore Encrypted Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复加密凭据库" } }
+      }
+    },
+    "vault.backup.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Backup and restore" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "备份与恢复" } }
+      }
+    },
+    "vault.change.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Change Master Password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改主密码" } }
+      }
+    },
+    "vault.change.apply" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Apply" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "应用" } }
+      }
+    },
+    "vault.change.cancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel Change" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消更改" } }
+      }
+    },
+    "vault.change.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New master password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新主密码" } }
+      }
+    },
+    "vault.create.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建凭据库" } }
+      }
+    },
+    "vault.create.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm master password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认主密码" } }
+      }
+    },
+    "vault.create.mismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Master passwords do not match." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "两次输入的主密码不一致。" } }
+      }
+    },
+    "vault.create.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create master password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建主密码" } }
+      }
+    },
+    "vault.create.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Losing this password makes saved credentials unrecoverable." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "遗失此密码将导致已保存凭据无法恢复。" } }
+      }
+    },
+    "vault.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule does not use Apple Keychain. Secrets remain inside this encrypted Vault." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 不使用 Apple 钥匙串；秘密仅保存在此加密凭据库中。" } }
+      }
+    },
+    "vault.lock.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lock Now" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "立即锁定" } }
+      }
+    },
+    "vault.restore.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restore Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复凭据库" } }
+      }
+    },
+    "vault.restore.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule validates the encrypted envelope, master password, and every credential referenced by current metadata before atomic replacement. Success returns the Vault to locked state." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 会在原子替换前校验加密信封、主密码及当前元数据引用的所有凭据；成功后凭据库恢复为锁定状态。" } }
+      }
+    },
+    "vault.restore.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Replace Encrypted Vault?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "替换加密凭据库？" } }
+      }
+    },
+    "vault.state.label" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "State" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } }
+      }
+    },
+    "vault.state.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault status" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据库状态" } }
+      }
+    },
+    "vault.storage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Storage" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "存储位置" } }
+      }
+    },
+    "vault.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Encrypted Credential Vault" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "加密凭据库" } }
+      }
+    },
+    "vault.unlock.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "解锁" } }
+      }
+    },
+    "vault.unlock.password" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Master password" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主密码" } }
+      }
+    },
+    "vault.unlocked.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credentials are available only to this running app process." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据仅对当前运行中的应用进程可用。" } }
       }
     },
     "shell.app.audit" : {

@@ -19,7 +19,6 @@ struct HostHealth {
     }
 
     let state: State
-    let reason: String
     let sortOrder: Int
     let freshness: SnapshotFreshness.State
 
@@ -29,28 +28,18 @@ struct HostHealth {
         switch projection.state {
         case .neverRefreshed:
             state = .unknown
-            reason = "Never refreshed"
             sortOrder = 2
             return
         case .unavailable:
             state = .offline
-            reason = projection.failure?.message ?? "Latest refresh failed"
             sortOrder = 0
             return
         case .lastKnown:
             state = .offline
-            reason = "Last-Known: \(projection.failure?.message ?? "latest refresh failed")"
             sortOrder = 0
             return
         case .stale:
             state = .stale
-            if projection.restoredAt != nil {
-                reason = "Restored snapshot — refresh required"
-            } else if projection.sampledAt.map({ $0 > now }) == true {
-                reason = "Snapshot time is ahead of this Mac — refresh required"
-            } else {
-                reason = "Stale snapshot — last sampled over 10 minutes ago"
-            }
             sortOrder = 1
             return
         case .fresh:
@@ -58,7 +47,6 @@ struct HostHealth {
         }
         guard let snapshot else {
             state = .unknown
-            reason = "Never refreshed"
             sortOrder = 2
             return
         }
@@ -67,15 +55,12 @@ struct HostHealth {
             .first { $0 >= 85 }
         if elevated != nil {
             state = .warning
-            reason = "A health metric is above 85%"
             sortOrder = 1
         } else if snapshot.fieldErrors.isEmpty {
             state = .healthy
-            reason = "Read-only probe succeeded"
             sortOrder = 3
         } else {
             state = .unknown
-            reason = snapshot.fieldErrors.values.sorted().first ?? "Some metrics are unknown"
             sortOrder = 2
         }
     }

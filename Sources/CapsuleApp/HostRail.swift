@@ -175,15 +175,13 @@ private struct HostRow: View {
     var body: some View {
         HStack(spacing: CapsuleSpacing.sm) {
             Circle().fill(statusColor).frame(width: 8, height: 8)
-                .accessibilityLabel(health.reason)
+                .accessibilityLabel(healthLabel)
             VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
                 HStack {
                     Text(host.name).font(CapsuleTypography.label).lineLimit(1)
                     Spacer()
                     if isRefreshing { ProgressView().controlSize(.small) }
-                    Text(latencyText)
-                        .font(CapsuleTypography.metadata.monospaced())
-                        .foregroundStyle(statusColor)
+                    StatusPill(text: healthLabel, kind: healthKind)
                 }
                 Text("\(host.username)@\(host.hostname):\(host.port)")
                     .font(CapsuleTypography.caption.monospaced())
@@ -191,9 +189,12 @@ private struct HostRow: View {
                     .lineLimit(1)
                     .help("\(host.username)@\(host.hostname):\(host.port)")
                 HStack {
-                    Text(host.environment.rawValue)
+                    Text(copy("host.environment.\(host.environment.rawValue)"))
                     if !host.group.isEmpty { Text("· \(host.group)") }
                     Spacer()
+                    Text(latencyText)
+                        .font(CapsuleTypography.metadata.monospaced())
+                        .foregroundStyle(statusColor)
                 }
                 .font(CapsuleTypography.metadata)
                 .foregroundStyle(theme.palette.tertiaryText.color)
@@ -212,7 +213,7 @@ private struct HostRow: View {
             Divider().overlay(theme.palette.subtleBorder.color)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(host.name), \(health.reason)")
+        .accessibilityLabel("\(host.name), \(healthLabel)")
     }
 
     private var latencyText: String {
@@ -232,6 +233,25 @@ private struct HostRow: View {
         case .warning, .stale: theme.palette.warning.color
         case .offline: theme.palette.danger.color
         case .unknown: theme.palette.secondaryText.color
+        }
+    }
+
+    private var healthLabel: String {
+        switch health.state {
+        case .healthy: copy("host.health.healthy")
+        case .warning: copy("host.health.warning")
+        case .stale: copy("host.health.stale")
+        case .offline: copy("host.health.offline")
+        case .unknown: copy("host.health.unknown")
+        }
+    }
+
+    private var healthKind: CapsuleStatusKind {
+        switch health.state {
+        case .healthy: .healthy
+        case .warning, .stale: .warning
+        case .offline: .danger
+        case .unknown: .neutral
         }
     }
 

@@ -118,37 +118,39 @@ struct WorkspaceView: View {
         ) {
             PassphraseSheet(model: model)
         }
-        .alert(
-            "Capsule",
-            isPresented: Binding(
-                get: { model.alertMessage != nil },
-                set: { if !$0 { model.alertMessage = nil } }
-            )
-        ) {
-            Button("OK") { model.alertMessage = nil }
-        } message: {
-            Text(model.alertMessage ?? "")
-        }
-        .confirmationDialog(
-            "Delete Host?",
-            isPresented: $showingDelete,
-            titleVisibility: .visible
-        ) {
-            Toggle("Also delete the credential entry", isOn: $deleteCredential)
-            Button("Delete Host", role: .destructive) {
-                guard let host = model.selectedHost else { return }
-                Task {
-                    await model.deleteHost(
-                        host,
-                        deleteCredential: deleteCredential
-                    )
+        .sheet(isPresented: $showingDelete) {
+            CapsuleModal {
+                CapsuleSectionHeader(
+                    title: copy("host.delete.title"),
+                    detail: copy("host.delete.detail")
+                )
+            } bodyContent: {
+                CapsuleToggle(
+                    isOn: $deleteCredential,
+                    label: copy("host.delete.credential"),
+                    detail: copy("host.delete.credential.detail")
+                )
+            } footer: {
+                HStack {
+                    Button(copy("common.cancel")) { showingDelete = false }
+                        .buttonStyle(.capsuleSecondary)
+                        .keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button(copy("host.delete.confirm")) {
+                        guard let host = model.selectedHost else { return }
+                        showingDelete = false
+                        Task {
+                            await model.deleteHost(
+                                host,
+                                deleteCredential: deleteCredential
+                            )
+                        }
+                    }
+                    .buttonStyle(.capsuleDanger)
+                    .keyboardShortcut(.defaultAction)
                 }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(
-                "Snapshots and the trusted host key for this Host will be deleted. Credential deletion is optional."
-            )
+            .frame(width: 560, height: 300)
         }
         .overlay {
             if let blocker = model.startupBlocker {
@@ -168,6 +170,7 @@ struct WorkspaceView: View {
                 }
             }
         }
+        .capsuleErrorOverlay(message: $model.alertMessage)
     }
 
     private var showsContextNavigation: Bool {

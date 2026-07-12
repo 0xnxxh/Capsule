@@ -1,5 +1,84 @@
 # Component Guidelines
 
+## Scenario: Host and security workbench surfaces
+
+### 1. Scope / Trigger
+
+- Trigger: changing Host rail/detail/editor, Vault, Known Host, passphrase, Host
+  deletion, or metadata/Vault restore presentation.
+
+### 2. Signatures
+
+- `HostHealth.init(snapshot:now:)`
+- `HostDetailView` / `HostEditorSheet` / `HostRail`
+- `VaultSheet` / `KnownHostSheet` / `PassphraseSheet`
+- `OneTimeSecretInput.take(_:)`
+- `CapsuleMessageModal` / `View.capsuleErrorOverlay(message:)`
+
+### 3. Contracts
+
+- Views project `SnapshotFreshness` and `HostHealth`; they do not create a
+  second freshness rule or optimistically mutate snapshots.
+- `loading`, `neverRefreshed`, `fresh`, `stale`, `lastKnown`, and `unavailable`
+  have distinct visible regions and stable identifiers. Historical metrics stay
+  visible only with an explicit stale/Last-Known label and sample time.
+- Typed probe failures retain stage, code, and message as selectable evidence.
+- Host editor and security flows use Capsule modal/field/select/toggle/status/
+  failure components. Owned flows must not expose default `Form`, alert, or
+  confirmation-dialog appearance.
+- Secret strings remain view-local. Submit paths synchronously copy and clear
+  one-time values with `OneTimeSecretInput.take` before creating an async task.
+- Restore and delete confirmation overlays hide background accessibility,
+  focus an action, support Escape cancellation, and keep the original staged
+  validation, Audit, and atomic replacement owners unchanged.
+- Static copy resolves through `CapsuleCopy` with English and `zh-Hans` values.
+
+### 4. Validation & Error Matrix
+
+- no snapshot -> `neverRefreshed`, never healthy or empty success.
+- failure without prior sample -> `unavailable` + typed FailurePanel.
+- failure with prior sample -> `lastKnown` + historical metrics + typed evidence.
+- restored or older-than-window sample -> `stale` + provenance/sample time.
+- Vault password mismatch -> inline validation; no create task.
+- wrong password, damaged backup, Known Host changed, or persistence failure ->
+  original error remains observable; no generic success or silent dismissal.
+- unsaved passphrase -> copy, clear field, then resume the exact pending request.
+
+### 5. Good/Base/Bad Cases
+
+- Good: an offline Host shows `[stage/code] message`, recovery guidance, and retry.
+- Base: an unlocked Vault exposes Host creation while all secret fields stay local.
+- Bad: `snapshot.failure == nil` is treated as healthy without checking age, or
+  `Task` reads a mutable `@State` secret after the field is cleared.
+
+### 6. Tests Required
+
+- HostHealth projection for never/fresh/warning/stale/Last-Known/unavailable.
+- Source policy for stable identifiers and forbidden system-default appearances.
+- one-time secret handoff assertion using the exact pre-clear value.
+- Core Vault/backup/Known Host tests for staged validation, atomic replacement,
+  failure preservation, trust blocking, Audit, and permissions.
+- Packaged Computer Use proof for dark/light, English/Chinese, narrow/short,
+  empty/filter-empty/stale/offline, Vault validation, and Host editor reachability.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+if snapshot?.failure == nil { Text("Healthy") }
+Task { await model.unlockVault(masterPassword: masterPassword) }
+masterPassword = ""
+```
+
+#### Correct
+
+```swift
+let freshness = SnapshotFreshness(snapshot: snapshot, now: model.freshnessNow)
+let submitted = OneTimeSecretInput.take(&masterPassword)
+Task { await model.unlockVault(masterPassword: submitted) }
+```
+
 ## Scenario: Responsive workspace shell and navigation
 
 ### 1. Scope / Trigger

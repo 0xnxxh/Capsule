@@ -4,7 +4,7 @@
 
 ## 当前任务：Gate 8 Precision Workbench UI/UX Redesign
 
-状态：In progress / Hosts & Security next
+状态：In progress / Commands & Terminal next
 Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
 当前 child：`.trellis/tasks/07-12-gate8-hosts-security/`
 
@@ -14,7 +14,7 @@ Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
 - [x] 完成原生与 prototype 同尺寸基线审计：当前原生仍为固定三栏、dark-only Boolean、无 locale/String Catalog、系统默认 visible controls；不能按 cosmetic-only restyle 处理。
 - [x] Child 1 — Design Foundation：quality gate、focused/full unit、build、secret/package/sign/launch、原生 theme/locale/size/200% text proof 与 task archive 已完成。
 - [x] Child 2 — Responsive Shell：adaptive shell、Host tabs、Local Runtime subnav、narrow drawers、keyboard/focus/AX、完整单测/build/secret/package/sign/isolated launch 与同尺寸 Design QA 已通过。
-- [ ] Child 3 — Hosts & Security。
+- [x] Child 3 — Hosts & Security：Host truth states、editor、Vault/trust/passphrase、restore/delete review、localized custom surfaces、security regressions、packaged UI 与同状态 Design QA 已通过。
 - [ ] Child 4 — Commands & Terminal。
 - [ ] Child 5 — Remote Docker/Compose。
 - [ ] Child 6 — Local Runtime。

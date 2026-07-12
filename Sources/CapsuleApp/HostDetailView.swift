@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HostDetailView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let compactHeader: Bool
@@ -12,6 +13,17 @@ struct HostDetailView: View {
     @State private var section = HostWorkspaceSection.overview
 
     private var snapshot: HostSnapshot? { model.snapshot(for: host.id) }
+    private var knownHost: KnownHostRecord? {
+        model.document.knownHosts.first { $0.hostID == host.id }
+    }
+    private var recentActivity: [AuditRecord] {
+        Array(
+            model.document.auditRecords
+                .filter { $0.hostID == host.id }
+                .sorted { $0.occurredAt > $1.occurredAt }
+                .prefix(4)
+        )
+    }
     private var health: HostHealth { model.health(for: host) }
     private var freshness: SnapshotFreshness {
         SnapshotFreshness(snapshot: snapshot, now: model.freshnessNow)
@@ -55,10 +67,21 @@ struct HostDetailView: View {
                 )
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(host.name).font(.title3.weight(.semibold))
-                Text("\(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack(spacing: CapsuleSpacing.sm) {
+                    Text(host.name)
+                        .font(CapsuleTypography.pageTitle)
+                        .foregroundStyle(theme.palette.primaryText.color)
+                    StatusPill(
+                        text: hostHealthLabel,
+                        kind: hostHealthKind
+                    )
+                }
+                Text("\(host.username)@\(host.hostname):\(host.port)")
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Text(hostContext)
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.tertiaryText.color)
             }
             Spacer()
             if compactHeader {
@@ -89,7 +112,7 @@ struct HostDetailView: View {
                 )
                 .disabled(model.activeProbeHostIDs.contains(host.id))
             } else {
-                Button("Terminal", systemImage: "terminal") {
+                Button(copy("shell.host.openTerminal"), systemImage: "terminal") {
                     Task { await model.openTerminal(for: host) }
                 }
                 .buttonStyle(.capsuleSecondary)
@@ -97,7 +120,7 @@ struct HostDetailView: View {
                     model.vaultState != .unlocked
                         || model.terminalPresentation != nil
                 )
-                Button("Refresh", systemImage: "arrow.clockwise") {
+                Button(copy("shell.host.refresh"), systemImage: "arrow.clockwise") {
                     Task {
                         await model.refresh(
                             hostID: host.id,
@@ -109,8 +132,13 @@ struct HostDetailView: View {
                 .disabled(model.activeProbeHostIDs.contains(host.id))
             }
             Menu {
-                Button("Edit Host", systemImage: "pencil", action: editAction)
-                Button("Delete Host", systemImage: "trash", role: .destructive, action: deleteAction)
+                Button(copy("host.action.edit"), systemImage: "pencil", action: editAction)
+                Button(
+                    copy("host.action.delete"),
+                    systemImage: "trash",
+                    role: .destructive,
+                    action: deleteAction
+                )
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -135,15 +163,83 @@ struct HostDetailView: View {
     private var overviewContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                if freshness.state == .lastKnown || freshness.state == .stale {
-                    SnapshotAgeBanner(freshness: freshness)
-                }
+                snapshotState
                 overview
-                connection
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 320), spacing: 16)],
+                    alignment: .leading,
+                    spacing: 16
+                ) {
+                    connection
+                    recentActivityPanel
+                }
             }
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    @ViewBuilder
+    private var snapshotState: some View {
+        if model.activeProbeHostIDs.contains(host.id) {
+            SurfacePanel {
+                HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                    ProgressView().controlSize(.small)
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                        Text(copy("host.snapshot.loading.title"))
+                            .font(CapsuleTypography.sectionTitle)
+                        Text(copy("host.snapshot.loading.detail"))
+                            .font(CapsuleTypography.caption)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                    }
+                }
+            }
+            .accessibilityIdentifier("host.snapshot.loading")
+        } else {
+            switch freshness.state {
+            case .neverRefreshed:
+                SurfacePanel {
+                    Label {
+                        VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                            Text(copy("host.snapshot.never.title"))
+                                .font(CapsuleTypography.sectionTitle)
+                            Text(copy("host.snapshot.never.detail"))
+                                .font(CapsuleTypography.caption)
+                                .foregroundStyle(theme.palette.secondaryText.color)
+                        }
+                    } icon: {
+                        Image(systemName: "questionmark.circle")
+                            .foregroundStyle(theme.palette.info.color)
+                    }
+                }
+                .accessibilityIdentifier("host.snapshot.never")
+            case .stale, .lastKnown:
+                SnapshotAgeBanner(freshness: freshness)
+            case .unavailable:
+                FailurePanel(
+                    category: copy("host.snapshot.offline.title"),
+                    summary: copy("host.snapshot.offline.detail"),
+                    evidence: failureEvidence,
+                    recovery: copy("host.snapshot.offline.recovery"),
+                    retry: {
+                        Task {
+                            await model.refresh(
+                                hostID: host.id,
+                                unsavedPassphrase: nil
+                            )
+                        }
+                    }
+                )
+                .accessibilityIdentifier("host.snapshot.offline")
+            case .fresh:
+                FreshSnapshotBanner(sampledAt: freshness.sampledAt)
+            }
+        }
+    }
+
+    private var failureEvidence: String? {
+        guard let failure = freshness.failure else { return nil }
+        return "[\(failure.stage.rawValue)/\(failure.code)] \(failure.message)"
     }
 
     private func featureContent<Content: View>(
@@ -158,27 +254,30 @@ struct HostDetailView: View {
 
     private var overview: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: "Overview", subtitle: health.reason)
+            CapsuleSectionHeader(
+                title: copy("host.overview.title"),
+                detail: hostHealthLabel
+            )
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 12)], spacing: 12) {
                 MetricView(
-                    title: "Latency",
-                    value: snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? "Unknown",
+                    title: copy("host.metric.latency"),
+                    value: snapshot?.latencyMilliseconds.map { "\(Int($0)) ms" } ?? copy("common.unknown"),
                     isHistorical: showsHistoricalMetrics
                 )
-                MetricView(title: "CPU", value: percent(snapshot?.cpuPercent), isHistorical: showsHistoricalMetrics)
-                MetricView(title: "Memory", value: percent(snapshot?.memoryPercent), isHistorical: showsHistoricalMetrics)
-                MetricView(title: "Root Disk", value: percent(snapshot?.diskPercent), isHistorical: showsHistoricalMetrics)
-                MetricView(title: "Uptime", value: uptime(snapshot?.uptimeSeconds), isHistorical: showsHistoricalMetrics)
+                MetricView(title: copy("host.metric.cpu"), value: percent(snapshot?.cpuPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: copy("host.metric.memory"), value: percent(snapshot?.memoryPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: copy("host.metric.rootDisk"), value: percent(snapshot?.diskPercent), isHistorical: showsHistoricalMetrics)
+                MetricView(title: copy("host.metric.uptime"), value: uptime(snapshot?.uptimeSeconds), isHistorical: showsHistoricalMetrics)
                 MetricView(
-                    title: "Sampled",
-                    value: snapshot?.sampledAt?.formatted(date: .abbreviated, time: .shortened) ?? "Never",
+                    title: copy("host.metric.sampled"),
+                    value: snapshot?.sampledAt?.formatted(date: .abbreviated, time: .shortened) ?? copy("common.never"),
                     isHistorical: showsHistoricalMetrics
                 )
             }
             if let errors = snapshot?.fieldErrors, !errors.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     ForEach(errors.keys.sorted(), id: \.self) { key in
-                        Label("\(key): \(errors[key] ?? "Unknown")", systemImage: "questionmark.circle")
+                        Label("\(key): \(errors[key] ?? copy("common.unknown"))", systemImage: "questionmark.circle")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -188,25 +287,163 @@ struct HostDetailView: View {
     }
 
     private var connection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(title: "Connection", subtitle: "SSH trust and credential metadata")
-            LabeledContent("Address", value: host.hostname)
-            LabeledContent("Port", value: String(host.port))
-            LabeledContent("Username", value: host.username)
-            LabeledContent("Credential", value: model.credentialReference(for: host)?.displayName ?? "Missing")
-            LabeledContent("Default remote path", value: host.defaultRemotePath.isEmpty ? "Not set" : host.defaultRemotePath)
-            LabeledContent("Tags", value: host.tags.isEmpty ? "None" : host.tags.joined(separator: ", "))
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("host.connection.title"),
+                    detail: copy("host.connection.detail")
+                )
+                connectionRow("host.connection.address", host.hostname)
+                connectionRow("host.connection.port", String(host.port))
+                connectionRow("host.connection.username", host.username)
+                connectionRow(
+                    "host.connection.credential",
+                    model.credentialReference(for: host)?.displayName
+                        ?? copy("common.missing")
+                )
+                connectionRow(
+                    "host.connection.knownHost",
+                    knownHost?.fingerprint ?? copy("host.connection.notVerified")
+                )
+                connectionRow(
+                    "host.connection.defaultPath",
+                    host.defaultRemotePath.isEmpty
+                        ? copy("common.notSet")
+                        : host.defaultRemotePath
+                )
+                connectionRow(
+                    "host.connection.tags",
+                    host.tags.isEmpty
+                        ? copy("common.none")
+                        : host.tags.joined(separator: ", ")
+                )
+            }
         }
-        .font(.system(size: 13))
+    }
+
+    private var recentActivityPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("host.activity.title"),
+                    detail: copy("host.activity.detail")
+                ) {
+                    Button(copy("host.activity.viewAll")) { section = .audit }
+                        .buttonStyle(.capsuleSecondary)
+                }
+                if recentActivity.isEmpty {
+                    Text(copy("host.activity.empty"))
+                        .font(CapsuleTypography.body)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                } else {
+                    ForEach(recentActivity) { record in
+                        HStack(alignment: .top, spacing: CapsuleSpacing.sm) {
+                            Image(systemName: auditSymbol(record.outcome))
+                                .foregroundStyle(auditColor(record.outcome))
+                                .frame(width: 20)
+                            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                                Text(record.summary)
+                                    .font(CapsuleTypography.label)
+                                    .foregroundStyle(theme.palette.primaryText.color)
+                                    .lineLimit(2)
+                                Text(
+                                    record.occurredAt.formatted(
+                                        date: .abbreviated,
+                                        time: .shortened
+                                    )
+                                )
+                                .font(CapsuleTypography.metadata)
+                                .foregroundStyle(theme.palette.tertiaryText.color)
+                            }
+                            Spacer(minLength: CapsuleSpacing.sm)
+                            StatusPill(
+                                text: auditOutcomeLabel(record.outcome),
+                                kind: auditStatusKind(record.outcome)
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private func percent(_ value: Double?) -> String {
-        value.map { "\(Int($0))%" } ?? "Unknown"
+        value.map { "\(Int($0))%" } ?? copy("common.unknown")
     }
 
     private func uptime(_ value: Double?) -> String {
-        guard let value else { return "Unknown" }
+        guard let value else { return copy("common.unknown") }
         return Duration.seconds(value).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated))
+    }
+
+    private var hostContext: String {
+        [copy("host.environment.\(host.environment.rawValue)"), host.group]
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+    }
+
+    private var hostHealthLabel: String {
+        switch health.state {
+        case .healthy: copy("host.health.healthy")
+        case .warning: copy("host.health.warning")
+        case .stale: copy("host.health.stale")
+        case .offline: copy("host.health.offline")
+        case .unknown: copy("host.health.unknown")
+        }
+    }
+
+    private var hostHealthKind: CapsuleStatusKind {
+        switch health.state {
+        case .healthy: .healthy
+        case .warning, .stale: .warning
+        case .offline: .danger
+        case .unknown: .neutral
+        }
+    }
+
+    private func connectionRow(_ key: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: CapsuleSpacing.md) {
+            Text(copy(key))
+                .font(CapsuleTypography.label)
+                .foregroundStyle(theme.palette.secondaryText.color)
+            Spacer()
+            Text(value)
+                .font(CapsuleTypography.mono)
+                .foregroundStyle(theme.palette.primaryText.color)
+                .textSelection(.enabled)
+                .multilineTextAlignment(.trailing)
+        }
+    }
+
+    private func auditOutcomeLabel(_ outcome: AuditOutcome) -> String {
+        copy("host.activity.outcome.\(outcome.rawValue)")
+    }
+
+    private func auditStatusKind(_ outcome: AuditOutcome) -> CapsuleStatusKind {
+        switch outcome {
+        case .success: .healthy
+        case .failure: .danger
+        case .cancelled: .neutral
+        case .blocked: .warning
+        }
+    }
+
+    private func auditColor(_ outcome: AuditOutcome) -> Color {
+        switch outcome {
+        case .success: theme.palette.accent.color
+        case .failure: theme.palette.danger.color
+        case .cancelled: theme.palette.secondaryText.color
+        case .blocked: theme.palette.warning.color
+        }
+    }
+
+    private func auditSymbol(_ outcome: AuditOutcome) -> String {
+        switch outcome {
+        case .success: "checkmark.circle"
+        case .failure: "xmark.circle"
+        case .cancelled: "minus.circle"
+        case .blocked: "hand.raised"
+        }
     }
 }
 
@@ -239,6 +476,7 @@ private struct HostTerminalLauncher: View {
 }
 
 private struct SnapshotAgeBanner: View {
+    @Environment(\.locale) private var locale
     let freshness: SnapshotFreshness
 
     var body: some View {
@@ -246,11 +484,32 @@ private struct SnapshotAgeBanner: View {
             Image(systemName: freshness.state == .lastKnown ? "wifi.slash" : "clock.badge.exclamationmark")
                 .foregroundStyle(freshness.state == .lastKnown ? Theme.danger : Theme.warning)
             VStack(alignment: .leading, spacing: 4) {
-                Text(freshness.state == .lastKnown ? "Last-Known Snapshot" : "Stale Snapshot")
+                Text(
+                    copy(
+                        freshness.state == .lastKnown
+                            ? "host.snapshot.lastKnown.title"
+                            : "host.snapshot.stale.title"
+                    )
+                )
                     .fontWeight(.semibold)
                 Text(message)
+                if let failure = freshness.failure {
+                    Text("[\(failure.stage.rawValue)/\(failure.code)] \(failure.message)")
+                        .font(CapsuleTypography.mono)
+                        .foregroundStyle(.secondary)
+                        .textSelection(.enabled)
+                }
                 if let sampledAt = freshness.sampledAt {
-                    Text("Showing snapshot from \(sampledAt.formatted(date: .abbreviated, time: .shortened)).")
+                    Text(
+                        CapsuleCopy.formatted(
+                            "host.snapshot.sampled",
+                            locale: locale,
+                            sampledAt.formatted(
+                                date: .abbreviated,
+                                time: .shortened
+                            )
+                        )
+                    )
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -263,19 +522,73 @@ private struct SnapshotAgeBanner: View {
     }
 
     private var message: String {
-        if let failure = freshness.failure { return failure.message }
-        if freshness.restoredAt != nil {
-            return "This snapshot came from a backup and is not live data. Refresh the Host to verify it."
+        if freshness.failure != nil {
+            return copy("host.snapshot.lastKnown.detail")
         }
-        return "This snapshot is outside the current 10-minute freshness window."
+        if freshness.restoredAt != nil {
+            return copy("host.snapshot.restored.detail")
+        }
+        return copy("host.snapshot.stale.detail")
     }
 
     private var bannerColor: Color {
         freshness.state == .lastKnown ? Theme.danger : Theme.warning
     }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
+}
+
+private struct FreshSnapshotBanner: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+    let sampledAt: Date?
+
+    var body: some View {
+        SurfacePanel {
+            HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(theme.palette.accent.color)
+                VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                    Text(copy("host.snapshot.fresh.title"))
+                        .font(CapsuleTypography.sectionTitle)
+                    Text(copy("host.snapshot.fresh.detail"))
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                    if let sampledAt {
+                        Text(
+                            CapsuleCopy.formatted(
+                                "host.snapshot.sampled",
+                                locale: locale,
+                                sampledAt.formatted(
+                                    date: .abbreviated,
+                                    time: .shortened
+                                )
+                            )
+                        )
+                        .font(CapsuleTypography.metadata)
+                        .foregroundStyle(theme.palette.tertiaryText.color)
+                    }
+                }
+                Spacer()
+                StatusPill(
+                    text: copy("host.snapshot.fresh.live"),
+                    kind: .healthy
+                )
+            }
+        }
+        .accessibilityIdentifier("host.snapshot.fresh")
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
 }
 
 private struct MetricView: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let title: String
     let value: String
     let isHistorical: Bool
@@ -285,11 +598,21 @@ private struct MetricView: View {
             Text(title).font(.caption).foregroundStyle(.secondary)
             Text(value).font(.system(size: 18, weight: .medium, design: .monospaced))
             if isHistorical {
-                Text("Historical").font(.caption2).foregroundStyle(Theme.warning)
+                Text(CapsuleCopy.localized("host.metric.historical", locale: locale))
+                    .font(.caption2)
+                    .foregroundStyle(Theme.warning)
             }
         }
-        .padding(.vertical, 8)
+        .padding(CapsuleSpacing.sm)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            theme.palette.panelBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                .stroke(theme.palette.subtleBorder.color)
+        }
     }
 }
 

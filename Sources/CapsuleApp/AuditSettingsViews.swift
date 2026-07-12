@@ -89,6 +89,7 @@ struct SettingsView: View {
     @State private var showingMetadataExporter = false
     @State private var showingMetadataImporter = false
     @State private var pendingMetadataRestore: Data?
+    @State private var showingMetadataRestoreReview = false
     @State private var showingGallery = false
 
     var body: some View {
@@ -138,26 +139,32 @@ struct SettingsView: View {
                 let accessing = url.startAccessingSecurityScopedResource()
                 defer { if accessing { url.stopAccessingSecurityScopedResource() } }
                 pendingMetadataRestore = try Data(contentsOf: url)
+                showingMetadataRestoreReview = true
             } catch {
                 model.show(error)
             }
         }
-        .confirmationDialog(
-            "Replace Local Metadata?",
-            isPresented: Binding(
-                get: { pendingMetadataRestore != nil },
-                set: { if !$0 { pendingMetadataRestore = nil } }
-            )
-        ) {
-            Button("Restore Metadata", role: .destructive) {
-                guard let data = pendingMetadataRestore else { return }
-                pendingMetadataRestore = nil
-                Task { _ = await model.restoreMetadataBackup(data) }
+        .accessibilityHidden(showingMetadataRestoreReview)
+        .overlay {
+            if showingMetadataRestoreReview {
+                ZStack {
+                    Color.black.opacity(0.58).ignoresSafeArea()
+                    CapsuleMessageModal(
+                        symbol: "externaldrive.badge.timemachine",
+                        title: copy("settings.restore.title"),
+                        detail: copy("settings.restore.detail"),
+                        confirmTitle: copy("settings.restore.action"),
+                        confirmRole: .danger,
+                        cancelTitle: copy("common.cancel"),
+                        confirm: restoreMetadata,
+                        cancel: cancelMetadataRestore
+                    )
+                    .padding(CapsuleSpacing.lg)
+                }
+                .accessibilityIdentifier("settings.metadata-restore.review")
             }
-            Button("Cancel", role: .cancel) { pendingMetadataRestore = nil }
-        } message: {
-            Text("Restore is atomic and requires an unlocked Vault containing every referenced credential. No missing credential will be skipped or created automatically.")
         }
+        .capsuleErrorOverlay(message: $model.alertMessage)
     }
 
     private var settingsHeader: some View {
@@ -384,6 +391,18 @@ struct SettingsView: View {
             metadataDocument = BackupFileDocument(data: data)
             showingMetadataExporter = true
         }
+    }
+
+    private func restoreMetadata() {
+        guard let data = pendingMetadataRestore else { return }
+        pendingMetadataRestore = nil
+        showingMetadataRestoreReview = false
+        Task { _ = await model.restoreMetadataBackup(data) }
+    }
+
+    private func cancelMetadataRestore() {
+        pendingMetadataRestore = nil
+        showingMetadataRestoreReview = false
     }
 
     private func copy(_ key: String) -> String {

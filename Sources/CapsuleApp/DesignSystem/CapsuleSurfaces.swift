@@ -309,6 +309,113 @@ struct CapsuleModal<Header: View, Body: View, Footer: View>: View {
     }
 }
 
+struct CapsuleMessageModal: View {
+    @Environment(\.capsuleTheme) private var theme
+    let symbol: String
+    let title: String
+    let detail: String
+    let confirmTitle: String
+    let confirmRole: CapsuleButtonRole
+    let cancelTitle: String?
+    let confirm: () -> Void
+    let cancel: () -> Void
+    @FocusState private var confirmFocused: Bool
+
+    var body: some View {
+        CapsuleModal {
+            HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(iconColor)
+                VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                    Text(title)
+                        .font(CapsuleTypography.pageTitle)
+                        .foregroundStyle(theme.palette.primaryText.color)
+                }
+                Spacer()
+            }
+        } bodyContent: {
+            Text(detail)
+                .font(CapsuleTypography.body)
+                .foregroundStyle(theme.palette.secondaryText.color)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } footer: {
+            HStack(spacing: CapsuleSpacing.sm) {
+                if let cancelTitle {
+                    Button(cancelTitle, action: cancel)
+                        .buttonStyle(.capsuleSecondary)
+                        .keyboardShortcut(.cancelAction)
+                }
+                Spacer()
+                Button(confirmTitle, action: confirm)
+                    .buttonStyle(buttonStyle)
+                    .keyboardShortcut(.defaultAction)
+                    .focused($confirmFocused)
+            }
+        }
+        .frame(width: 520)
+        .onAppear { confirmFocused = true }
+        .onExitCommand(perform: cancel)
+    }
+
+    private var iconColor: Color {
+        switch confirmRole {
+        case .danger: theme.palette.danger.color
+        case .primary: theme.palette.accent.color
+        case .secondary: theme.palette.info.color
+        }
+    }
+
+    private var buttonStyle: CapsuleButtonStyle {
+        switch confirmRole {
+        case .primary: .capsulePrimary
+        case .secondary: .capsuleSecondary
+        case .danger: .capsuleDanger
+        }
+    }
+}
+
+private struct CapsuleErrorOverlay: ViewModifier {
+    @Environment(\.locale) private var locale
+    @Binding var message: String?
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityHidden(message != nil)
+            .overlay {
+                if let message {
+                    ZStack {
+                        Color.black.opacity(0.55).ignoresSafeArea()
+                        CapsuleMessageModal(
+                            symbol: "exclamationmark.triangle.fill",
+                            title: CapsuleCopy.localized(
+                                "security.error.title",
+                                locale: locale
+                            ),
+                            detail: message,
+                            confirmTitle: CapsuleCopy.localized(
+                                "common.ok",
+                                locale: locale
+                            ),
+                            confirmRole: .primary,
+                            cancelTitle: nil,
+                            confirm: { self.message = nil },
+                            cancel: { self.message = nil }
+                        )
+                        .padding(CapsuleSpacing.lg)
+                    }
+                    .accessibilityIdentifier("security.error-overlay")
+                }
+            }
+    }
+}
+
+extension View {
+    func capsuleErrorOverlay(message: Binding<String?>) -> some View {
+        modifier(CapsuleErrorOverlay(message: message))
+    }
+}
+
 struct ReviewToggle: View {
     @Binding var isConfirmed: Bool
     let requestID: UUID
