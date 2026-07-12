@@ -174,6 +174,8 @@ extension LocalRuntimeActionFailure {
         case .serviceUnavailable: "service_unavailable"
         case .truthUnavailable: "truth_unavailable"
         case .impactUnavailable: "impact_unavailable"
+        case .resourceInUse: "resource_in_use"
+        case .protectedResource: "protected_resource"
         case .confirmationMismatch: "confirmation_mismatch"
         case .confirmationRequired: "confirmation_required"
         case .planExpired: "plan_expired"

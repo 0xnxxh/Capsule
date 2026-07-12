@@ -90,15 +90,15 @@ Sidebar 220px | Host List 320–420px | Detail flexible, min 360px
 
 ## 目标信息架构
 
-状态：`Planned`
+状态：Local Containers Gate 5–7、Remote Docker/Compose 与核心三栏导航 `Verified`；SFTP 等后续入口仍为 `Planned`
 
-未来功能沿用相同三栏心智模型，不新建相互割裂的 dashboard shell：
+当前功能沿用相同三栏心智模型，不新建相互割裂的 dashboard shell：
 
 ```text
 Sidebar context navigation | Host / Resource List | Inspector / Detail
 ```
 
-顶层 Sidebar 计划入口：Servers、Local Containers、Command History、Audit、Settings。
+顶层 Sidebar 入口：Servers、Local Containers、Audit、Settings；Local Runtime History 位于 Local Containers 上下文内。
 
 Server 上下文：
 
@@ -136,16 +136,16 @@ Host selection 必须持续可见，避免用户在多个远端 Server 之间执
 - Open in Terminal 先显示系统 SSH 使用独立 trust/credential environment 的边界提示；handoff 不含 Vault secret。
 - `apt update` 等可能改变系统状态的 snippet 不使用“一键无确认”交互。
 
-## 未来 Remote Docker 与 Compose
+## 当前 Remote Docker 与 Compose
 
-状态：`Planned`
+状态：`Verified`
 
 - Docker 入口位于选定 Host 上下文内，不与 Local Containers 列表混排。
 - Containers、Images、Compose Projects 使用 resource list + detail；每页持续显示 Host badge。
 - Compose action 以 project 为影响边界，`down`、remove volumes、recreate 等选项必须列出 services、containers、networks 和 volumes。
 - Docker daemon unavailable、permission denied、Compose unavailable 和 stale snapshot 使用不同 blocked/error state。
 
-## 未来 mutation sheet 合同
+## 当前 mutation sheet 合同
 
 Run、build、delete、prune、login、Compose mutation、system operation 和 Apple `container` update 统一采用：
 
@@ -161,15 +161,12 @@ Apple `container` 安装/更新 sheet 还必须显示 current/target version、�
 
 ## Keyboard 与 macOS 行为
 
-当前：`⌘R` 刷新当前 Host。
+当前：`⌘R` 刷新当前 Host/Local Runtime，`⇧⌘L` 切换到 Local Runtime，`⌘.` 取消当前 Local Runtime 操作；Quit 经过统一 cleanup。
 
-计划：
-
-- `⌘K` Command Palette。
-- New Command、Open Terminal 和 resource-specific create/run shortcut。
-- Copy command、Open in Terminal、Reveal path 使用标准 menu/toolbar placement。
-- Menu bar status 只在 runtime discovery 稳定后进入 polish gate。
+- Local Runtime 主要操作使用 app commands、标准 Button/confirmation 与 accessibility identifier。
+- Volume path handoff 提供 Reveal in Finder 与 Open in Terminal；只接受已验证 absolute path，不包含 secret 或任意 shell command。
+- 独立后台 menu-bar status item 与 Command Palette 不属于 Gate 7 已验证范围。
 
 ## 概念图边界
 
-`docs/images/` 记录早期功能方向，不是当前 UI 证据；SFTP 与 Gate 7 Local Apple Container volumes/networks/registry credentials/Dashboard/history/Diagnostics/polish 仍为 `Planned`。Command/Terminal、Remote Docker/Compose 与 Gate 5–6 Local Runtime UI 必须分别以当前 SwiftUI 实现和 Gate evidence 为准；概念图不能扩大已交付范围。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。
+`docs/images/` 记录早期功能方向，不是当前 UI 证据；SFTP 仍为 `Planned`。Command/Terminal、Remote Docker/Compose 与 Gate 5–7 Local Runtime UI 必须分别以当前 SwiftUI 实现和 Gate evidence 为准；概念图不能扩大已交付范围。SSH 凭据入口必须显示 Capsule Encrypted Credential Vault；Apple registry secret 则由 Apple CLI Keychain 独占，二者不得混写。

@@ -317,6 +317,53 @@ final class AppleContainerImageCoordinatorTests: XCTestCase {
         }
     }
 
+    func testAuthenticatedRegistryCredentialDriftBlocksPushBeforeDispatch() async throws {
+        let initial = try authenticatedInventory(
+            sampledAt: 100,
+            account: "capsule-g7-run-123-account"
+        )
+        let drifted = try authenticatedInventory(
+            sampledAt: 200,
+            account: "capsule-g7-run-123-replacement"
+        )
+        let registry = try LocalRuntimeRegistryAuthorization.controlledAuthenticatedLoopback(
+            identity: registryIdentity(initial),
+            runID: "capsule-g7-run-123"
+        )
+        let executor = ImageExecutorStub()
+        let coordinator = AppleContainerImageActionCoordinator(
+            truth: ImageTruthStub(captures: [initial, drifted]),
+            executor: executor,
+            auditStore: ImageAuditStoreStub()
+        )
+        let plan = try await coordinator.prepare(
+            intent: .init(
+                expectedBinding: initial.binding,
+                action: .push(authenticatedImageIdentity(initial), registry: registry),
+                timeoutSeconds: 30
+            ),
+            sampledAt: initial.attemptedAt
+        )
+
+        do {
+            _ = try await coordinator.execute(
+                plan: plan,
+                confirmation: .init(
+                    plan: plan,
+                    previewConfirmed: true,
+                    elevatedConfirmed: false
+                ),
+                revalidationSampledAt: drifted.attemptedAt,
+                verificationSampledAt: Date(timeIntervalSince1970: 300)
+            )
+            XCTFail("Expected credential drift")
+        } catch {
+            XCTAssertEqual(error as? LocalRuntimeActionFailure, .stateDrift)
+        }
+        let executionCount = await executor.executionCount()
+        XCTAssertEqual(executionCount, 0)
+    }
+
     func testPrunePlansExactCandidatesAndVerifiesTheirRemoval() async throws {
         let before = try pruneInventory(sampledAt: 100, includeDangling: true)
         let after = try pruneInventory(sampledAt: 300, includeDangling: false)
@@ -405,6 +452,79 @@ final class AppleContainerImageCoordinatorTests: XCTestCase {
                 "capsule-g6-run-123.localhost:55000/capsule-g6-run-123-image:one"
             ),
             digest: "sha256:abc"
+        )
+    }
+
+    private func authenticatedInventory(
+        sampledAt: TimeInterval,
+        account: String
+    ) throws -> LocalRuntimeResourceInventory {
+        let base = try inventory(sampledAt: sampledAt, includeImage: true)
+        let provenance = LocalRuntimeResourceProvenance(
+            binding: base.binding,
+            sampledAt: base.attemptedAt
+        )
+        return LocalRuntimeResourceInventory(
+            binding: base.binding,
+            attemptedAt: base.attemptedAt,
+            containers: .available([], provenance: provenance),
+            images: .available(
+                [
+                    LocalImageSummary(
+                        reference: try LocalImageReference(
+                            "capsule-g7-run-123.localhost:55000/capsule-g7-run-123/image:one"
+                        ),
+                        digest: "sha256:abc",
+                        createdAt: nil,
+                        variants: []
+                    )
+                ],
+                provenance: provenance
+            ),
+            registries: .available(
+                [
+                    LocalRegistrySummary(
+                        endpoint: try LocalRegistryEndpoint(
+                            "capsule-g7-run-123.localhost:55000"
+                        ),
+                        account: try LocalRegistryAccount(account),
+                        createdAt: Date(timeIntervalSince1970: 10),
+                        modifiedAt: Date(timeIntervalSince1970: 20)
+                    )
+                ],
+                provenance: provenance
+            )
+        )
+    }
+
+    private func authenticatedImageIdentity(
+        _ inventory: LocalRuntimeResourceInventory
+    ) throws -> LocalImageIdentity {
+        guard let value = inventory.images.values.first,
+              let sampledAt = inventory.images.provenance?.sampledAt else {
+            throw LocalRuntimeActionFailure.truthUnavailable
+        }
+        return try LocalImageIdentity(
+            binding: inventory.binding,
+            sampledAt: sampledAt,
+            reference: value.reference,
+            digest: value.digest
+        )
+    }
+
+    private func registryIdentity(
+        _ inventory: LocalRuntimeResourceInventory
+    ) throws -> LocalRegistryIdentity {
+        guard let value = inventory.registries.values.first,
+              let sampledAt = inventory.registries.provenance?.sampledAt else {
+            throw LocalRuntimeActionFailure.truthUnavailable
+        }
+        return try LocalRegistryIdentity(
+            binding: inventory.binding,
+            sampledAt: sampledAt,
+            endpoint: value.endpoint,
+            account: value.account,
+            modifiedAt: value.modifiedAt
         )
     }
 

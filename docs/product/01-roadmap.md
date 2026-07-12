@@ -104,12 +104,12 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 7：Local Resources 与 Polish
 
-状态：`Planned`
+状态：`Verified`
 目标：补齐 Apple `container` 资源面和 macOS 体验。
 
-范围：volumes、networks、registries、dependency hints、Dashboard、Command History、Diagnostics export、keyboard、menu bar、Finder/Terminal integration、saved presets。
+范围：volumes、networks、registries、dependency hints、Dashboard、redacted Local Runtime History、Diagnostics export、keyboard/menu commands、accessibility、Finder/Terminal integration、saved presets。
 
-出口：in-use resource 默认阻止或强警告；registry secret 不进入 preview/history/logs；完整 smoke path 可由外部用户复现。
+出口：in-use/builtin resource 在 dispatch 前阻断；registry secret 不进入 argv/environment/preview/Audit/History/logs/Diagnostics/metadata；受控真实 CLI、临时 Keychain 恢复、完整发布矩阵和 packaged UI parity 已通过。证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`。
 
 ## 1.0 条件
 

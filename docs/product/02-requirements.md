@@ -1,7 +1,7 @@
 # Capsule 需求规格
 
 状态：Active
-最后更新：2026-07-11
+最后更新：2026-07-12
 
 ## 状态规则
 
@@ -135,7 +135,7 @@
 
 ## R10. 查看与管理本地 Apple Container 资源
 
-状态：Gate 6 containers/images/system `Verified`；Gate 7 resources/polish `Planned`
+状态：`Verified`
 
 作为用户，我可以查看和管理 local containers、images、volumes、networks、registries 和 system service。
 
@@ -144,10 +144,16 @@
 - Containers：list/detail/logs/stats/inspect/run/start/stop/kill/delete。
 - Images：list/pull/build/inspect/tag/push/delete/prune。
 - System：status/start/stop；start 禁止 silent kernel install，执行前验证 vminit/kernel readiness。
-- Volumes/Networks：Gate 7 list/create/inspect/delete/prune 与 dependency hints。
-- Registries：Gate 7 login/logout 与 credential management；Gate 6 authenticated/unclassified pull/push fail closed。
+- Volumes/Networks：list/create/inspect/delete/prune、dependency/affected-count/data-loss impact；不发明 force flag，built-in/in-use/drift 默认阻断。
+- Registries：list/login/logout、endpoint/account/credential identity；secret 只经一次性 typed stdin 交给 Apple CLI Keychain owner，不进入 Capsule Vault 或持久化。
+- Authenticated image push/pull 只允许受控 `capsule-g7-*` loopback endpoint/reference；external production registry 与未分类目标 fail closed。
+- Dashboard 聚合 CLI/service/capability 与各资源域的 current/last-known/partial/unknown truth，不持久化第二套 runtime database。
+- Local Runtime History 只保存 bounded typed action、redacted target、time、outcome；Diagnostics 只导出 privacy-safe summary；typed presets 不接受 arbitrary argv/stdin/secret。
+- keyboard/menu commands、accessibility identifiers 与受约束 Finder/Terminal handoff 有静态及 packaged UI 验证。
 - mutation preview 与 execution 共享 typed command；destructive action 展示影响对象。
 - UI 数据可与 Apple `container` CLI truth 对账。
+
+实现证据：Apple CLI 1.0.0/1.1.0/current-source matrix、metadata v1→v2 staged migration、controlled volume/network/registry/authenticated loopback integration、临时 Keychain default/search-list 恢复、full integration/benchmark/release matrix 与 packaged UI parity 全部通过；见 `docs/qa/gate7-local-resources-macos-polish-evidence.md`。
 
 ## R11. Capsule 身份与数据边界
 

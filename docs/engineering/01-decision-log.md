@@ -508,3 +508,59 @@
 
 - registry credential storage/login、持久化 local runtime history/database、通用跨 runtime
   streaming/mutation engine、privileged helper、后台 update/install 或任意 local command UI。
+
+## D-20260712-gate7-apple-registry-credential-contract
+
+状态：Accepted；安全与跨模块接口细节升级为 Accepted `ADR 0003`。
+
+背景：
+
+- Apple `container` 1.0.0/1.1.0 的 `registry login` 仅通过显式
+  `--password-stdin` 接收 secret，并由 Apple CLI 保存到自身
+  `KeychainHelper(Constants.keychainID)`；`registry list --format json` 只返回
+  hostname、username 与时间元数据，`registry logout` 按规范化 hostname 删除。
+- 现有 `LocalProcessRunner` 明确禁止 stdin；把 stdin 泛化到普通本机进程会扩大
+  arbitrary local execution 与 secret 泄漏面。
+- SSH credential 继续由 Capsule Encrypted Credential Vault 独占；Registry secret
+  不属于 SSH Vault，不能静默复制、导入或 fallback。
+
+选择：
+
+- Apple CLI Keychain 是 Apple registry secret 的唯一 owner。Capsule 不直接调用
+  Security.framework 读取、枚举、写入或删除该域，也不把 registry secret 保存到
+  Capsule Vault、metadata、Audit、History、日志、diagnostics 或 fixture evidence。
+- 新增仅接受 typed registry-login request 的 one-shot secret-input runner。secret
+  只存在于调用方的一次性内存值与 child stdin pipe；spawn 后立即写入、关闭写端，
+  timeout/cancel/output failure 必须 terminate、关闭 pipe、等待 process/read cleanup，
+  再发布 `notDispatched` 或 `outcomeUnknown`。
+- argv 固定为 `registry login --scheme <scheme> --username <account>
+  --password-stdin <endpoint>`；secret 不进入 argv、environment、preview、result 或 error。
+  普通 `LocalProcessRequest` 继续不支持 stdin，且没有 generic secret-input API。
+- Login/logout plan 绑定 normalized endpoint、account、CLI binary/version/capability、
+  registry metadata identity 与 sampled truth。Logout 即使官方 CLI 只按 endpoint 删除，
+  Capsule 也要求当前 endpoint/account identity 精确匹配；任何 drift 阻断 dispatch。
+- Post-dispatch 只通过 fresh `registry list --format json` metadata 验证。Login 要求目标
+  endpoint/account 出现；logout 要求精确 identity 消失。取消不声称 rollback。
+- 真实 authenticated 验证仅允许 loopback registry + 独立临时 Keychain；无法证明
+  default/search-list 保存与恢复时，真实 credential lane 明确阻断，不触碰既有 entry。
+
+影响：
+
+- UI 可收集一次性 password/token，但 AppModel 必须先复制到局部值并立即清空输入状态；
+  后续状态只能持有 non-secret identity 与 outcome。
+- Audit 与 History 只记录 typed action、normalized endpoint/account identity、时间和结果；
+  不记录 stdin、raw argv、stdout/stderr 或 Keychain payload。
+- 不新增依赖，不改变 SSH Vault、Keychain 自动解锁禁令或普通 LocalProcess 合同。
+
+官方依据：
+
+- Apple `container` 1.0.0 `ee848e3ebfd7c73b04dd419683be54fb450b8779`、
+  1.1.0 `5973b9cc626a3e7a499bb316a958237ebe14e2ed` 与 2026-07-12 current
+  `5f277a9cbf8640d166e0c166df5ebbd31bf16408` 的 RegistryLogin/List/Logout、
+  `KeychainHelper` 与 reference normalization 源码；本机 CLI 为同 commit 的 1.1.0。
+
+升级 ADR 条件：
+
+- 已满足并记录为 `ADR 0003`。若未来由 Capsule 直接操作 registry Keychain、保存
+  refresh token、支持外部 production registry mutation 或复用为 generic stdin runner，
+  必须替换该 ADR，不能静默扩展。

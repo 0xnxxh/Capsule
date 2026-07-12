@@ -217,6 +217,7 @@ public actor AppleContainerImageActionCoordinator {
         let images = try inventory.images.requireAvailable()
         switch action {
         case .pull(let reference, let platform, let registry):
+            try registry.validate(inventory: inventory)
             return .pull(reference: reference, platform: platform, registry: registry)
         case .build(let old, let tag, let platform, let noCache):
             let fresh = try LocalImageBuildContext(
@@ -237,6 +238,7 @@ public actor AppleContainerImageActionCoordinator {
         case .tag(let identity, let target):
             return .tag(try image(identity, in: images, inventory: inventory), target: target)
         case .push(let identity, let registry):
+            try registry.validate(inventory: inventory)
             return .push(try image(identity, in: images, inventory: inventory), registry: registry)
         case .delete(let identity, let force):
             return .delete(try image(identity, in: images, inventory: inventory), force: force)

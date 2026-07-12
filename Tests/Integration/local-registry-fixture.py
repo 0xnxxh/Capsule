@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+import base64
 import hashlib
 import json
 import os
@@ -31,17 +32,24 @@ class Store:
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     store = None
+    authorization = None
 
     def log_message(self, format, *args):
         return
 
     def do_GET(self):
+        if not self.authorized():
+            return
         self.handle_read(False)
 
     def do_HEAD(self):
+        if not self.authorized():
+            return
         self.handle_read(True)
 
     def do_POST(self):
+        if not self.authorized():
+            return
         parsed = urllib.parse.urlparse(self.path)
         match = re.fullmatch(r"/v2/(.+)/blobs/uploads/?", parsed.path)
         if not match:
@@ -58,6 +66,8 @@ class Handler(BaseHTTPRequestHandler):
         self.finish_empty()
 
     def do_PATCH(self):
+        if not self.authorized():
+            return
         parsed = urllib.parse.urlparse(self.path)
         match = re.fullmatch(r"/v2/(.+)/blobs/uploads/([^/]+)", parsed.path)
         if not match:
@@ -79,6 +89,8 @@ class Handler(BaseHTTPRequestHandler):
         self.finish_empty()
 
     def do_PUT(self):
+        if not self.authorized():
+            return
         parsed = urllib.parse.urlparse(self.path)
         upload = re.fullmatch(r"/v2/(.+)/blobs/uploads/([^/]+)", parsed.path)
         if upload:
@@ -91,6 +103,8 @@ class Handler(BaseHTTPRequestHandler):
         self.error_response(404, "NAME_UNKNOWN")
 
     def do_DELETE(self):
+        if not self.authorized():
+            return
         parsed = urllib.parse.urlparse(self.path)
         manifest = re.fullmatch(r"/v2/(.+)/manifests/([^/]+)", parsed.path)
         if not manifest:
@@ -129,6 +143,17 @@ class Handler(BaseHTTPRequestHandler):
             self.data_response(200, data, media_type, digest, head)
             return
         self.error_response(404, "NAME_UNKNOWN")
+
+    def authorized(self):
+        if self.authorization is None:
+            return True
+        if self.headers.get("Authorization") == self.authorization:
+            return True
+        self.send_response(401)
+        self.send_header("WWW-Authenticate", 'Basic realm="capsule-gate7"')
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+        return False
 
     def finish_upload(self, name, upload_id, parsed):
         values = urllib.parse.parse_qs(parsed.query)
@@ -208,7 +233,20 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    if len(sys.argv) not in (3, 5):
+        raise SystemExit("usage: local-registry-fixture.py root port-file [username password-file]")
     root, port_file = sys.argv[1:3]
+    if len(sys.argv) == 5:
+        username, password_file = sys.argv[3:5]
+        if password_file == "-":
+            password = sys.stdin.readline().strip()
+        else:
+            with open(password_file, "r", encoding="utf-8") as handle:
+                password = handle.read().strip()
+        if not username or not password:
+            raise SystemExit("registry credentials must not be empty")
+        token = base64.b64encode(f"{username}:{password}".encode()).decode()
+        Handler.authorization = f"Basic {token}"
     os.makedirs(root, exist_ok=True)
     Handler.store = Store(root)
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

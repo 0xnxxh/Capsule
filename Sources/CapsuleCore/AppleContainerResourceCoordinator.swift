@@ -31,7 +31,10 @@ public actor AppleContainerResourceCoordinator {
                     containers: inventory.containers.retainingLastKnown(
                         from: current.containers
                     ),
-                    images: inventory.images.retainingLastKnown(from: current.images)
+                    images: inventory.images.retainingLastKnown(from: current.images),
+                    volumes: inventory.volumes.retainingLastKnown(from: current.volumes),
+                    networks: inventory.networks.retainingLastKnown(from: current.networks),
+                    registries: inventory.registries.retainingLastKnown(from: current.registries)
                 )
             }
             current = inventory
@@ -48,11 +51,29 @@ public actor AppleContainerResourceCoordinator {
                 sampledAt: sampledAt,
                 timeoutSeconds: timeoutSeconds
             )
+            let volumes = try await readVolumes(
+                binding: binding,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
+            let networks = try await readNetworks(
+                binding: binding,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
+            let registries = try await readRegistries(
+                binding: binding,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
             let inventory = LocalRuntimeResourceInventory(
                 binding: binding,
                 attemptedAt: sampledAt,
                 containers: containers,
-                images: images
+                images: images,
+                volumes: volumes,
+                networks: networks,
+                registries: registries
             )
             current = inventory
             return inventory
@@ -123,6 +144,52 @@ public actor AppleContainerResourceCoordinator {
         return detail
     }
 
+    public func inspectVolume(
+        _ identity: LocalVolumeIdentity,
+        sampledAt: Date = Date(),
+        timeoutSeconds: Double
+    ) async throws -> LocalVolumeDetail {
+        guard let current,
+              current.binding == identity.binding,
+              current.volumes.provenance?.sampledAt == identity.sampledAt,
+              current.volumes.values.contains(where: { $0.id == identity.id }) else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        let request = try resourceRequest(
+            binding: identity.binding,
+            operation: .inspectVolume(identity),
+            sampledAt: sampledAt,
+            timeoutSeconds: timeoutSeconds
+        )
+        guard case .volumeDetail(let detail) = try await reader.execute(request) else {
+            throw AppleContainerFailure.parserFailure(.volumeInspect)
+        }
+        return detail
+    }
+
+    public func inspectNetwork(
+        _ identity: LocalNetworkIdentity,
+        sampledAt: Date = Date(),
+        timeoutSeconds: Double
+    ) async throws -> LocalNetworkDetail {
+        guard let current,
+              current.binding == identity.binding,
+              current.networks.provenance?.sampledAt == identity.sampledAt,
+              current.networks.values.contains(where: { $0.id == identity.id }) else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        let request = try resourceRequest(
+            binding: identity.binding,
+            operation: .inspectNetwork(identity),
+            sampledAt: sampledAt,
+            timeoutSeconds: timeoutSeconds
+        )
+        guard case .networkDetail(let detail) = try await reader.execute(request) else {
+            throw AppleContainerFailure.parserFailure(.networkInspect)
+        }
+        return detail
+    }
+
     public func cancelAll() async { await reader.cancelAll() }
 
     private func readContainers(
@@ -181,6 +248,90 @@ public actor AppleContainerResourceCoordinator {
         }
     }
 
+    private func readVolumes(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        timeoutSeconds: Double
+    ) async throws -> LocalRuntimeResourceSnapshot<LocalVolumeSummary> {
+        do {
+            let request = try resourceRequest(
+                binding: binding,
+                operation: .listVolumes,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
+            guard case .volumes(let snapshot) = try await reader.execute(request) else {
+                throw AppleContainerFailure.parserFailure(.volumeList)
+            }
+            return snapshot
+        } catch let failure as AppleContainerFailure where failure.isCancellation {
+            throw failure
+        } catch {
+            let snapshot = LocalRuntimeResourceSnapshot<LocalVolumeSummary>.unavailable(
+                Self.reason(for: error),
+                attemptedAt: sampledAt,
+                binding: binding
+            )
+            return current.map { snapshot.retainingLastKnown(from: $0.volumes) } ?? snapshot
+        }
+    }
+
+    private func readNetworks(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        timeoutSeconds: Double
+    ) async throws -> LocalRuntimeResourceSnapshot<LocalNetworkSummary> {
+        do {
+            let request = try resourceRequest(
+                binding: binding,
+                operation: .listNetworks,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
+            guard case .networks(let snapshot) = try await reader.execute(request) else {
+                throw AppleContainerFailure.parserFailure(.networkList)
+            }
+            return snapshot
+        } catch let failure as AppleContainerFailure where failure.isCancellation {
+            throw failure
+        } catch {
+            let snapshot = LocalRuntimeResourceSnapshot<LocalNetworkSummary>.unavailable(
+                Self.reason(for: error),
+                attemptedAt: sampledAt,
+                binding: binding
+            )
+            return current.map { snapshot.retainingLastKnown(from: $0.networks) } ?? snapshot
+        }
+    }
+
+    private func readRegistries(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        timeoutSeconds: Double
+    ) async throws -> LocalRuntimeResourceSnapshot<LocalRegistrySummary> {
+        do {
+            let request = try resourceRequest(
+                binding: binding,
+                operation: .listRegistries,
+                sampledAt: sampledAt,
+                timeoutSeconds: timeoutSeconds
+            )
+            guard case .registries(let snapshot) = try await reader.execute(request) else {
+                throw AppleContainerFailure.parserFailure(.registryList)
+            }
+            return snapshot
+        } catch let failure as AppleContainerFailure where failure.isCancellation {
+            throw failure
+        } catch {
+            let snapshot = LocalRuntimeResourceSnapshot<LocalRegistrySummary>.unavailable(
+                Self.reason(for: error),
+                attemptedAt: sampledAt,
+                binding: binding
+            )
+            return current.map { snapshot.retainingLastKnown(from: $0.registries) } ?? snapshot
+        }
+    }
+
     private func resourceRequest(
         binding: AppleContainerRuntimeBinding,
         operation: AppleContainerResourceReadOperation,
@@ -206,7 +357,10 @@ public actor AppleContainerResourceCoordinator {
             binding: binding,
             attemptedAt: attemptedAt,
             containers: .unavailable(reason, attemptedAt: attemptedAt, binding: binding),
-            images: .unavailable(reason, attemptedAt: attemptedAt, binding: binding)
+            images: .unavailable(reason, attemptedAt: attemptedAt, binding: binding),
+            volumes: .unavailable(reason, attemptedAt: attemptedAt, binding: binding),
+            networks: .unavailable(reason, attemptedAt: attemptedAt, binding: binding),
+            registries: .unavailable(reason, attemptedAt: attemptedAt, binding: binding)
         )
     }
 

@@ -165,6 +165,12 @@ final class AppModelLocalRuntimeTests: XCTestCase {
         let executedConfirmation = await core.executedConfirmation()
         XCTAssertEqual(executedPlan, plan)
         XCTAssertEqual(executedConfirmation?.binding, plan.binding)
+        let document = await fixture.store.currentDocument()
+        XCTAssertEqual(document.localRuntimeHistory.count, 1)
+        XCTAssertEqual(document.localRuntimeHistory.first?.action, .containerDelete)
+        XCTAssertEqual(document.localRuntimeHistory.first?.target.value, summary.id.rawValue)
+        XCTAssertEqual(document.localRuntimeHistory.first?.outcome, .verified)
+        XCTAssertFalse(fixture.model.localRuntimeHistoryPersistenceFailed)
     }
 
     func testResourceCancellationPreventsLateDetailWrite() async throws {
@@ -201,6 +207,84 @@ final class AppModelLocalRuntimeTests: XCTestCase {
             return XCTFail("Expected retained last-known truth")
         }
         XCTAssertEqual(lastKnown, first)
+    }
+
+    func testHistoryRetentionAndClearUpdatePublishedDocument() async throws {
+        let fixture = try await AppModelLocalRuntimeFixture()
+        try await fixture.store.appendLocalRuntimeHistory(
+            LocalRuntimeHistoryEntry(
+                action: .systemStart,
+                target: .init(kind: .service, value: "apple-container-service"),
+                outcome: .verified
+            )
+        )
+        await fixture.model.reload()
+
+        await fixture.model.updateLocalRuntimeHistoryRetention(17)
+        XCTAssertEqual(
+            fixture.model.document.localRuntimePreferences.historyRetentionLimit,
+            17
+        )
+
+        await fixture.model.clearLocalRuntimeHistory()
+        XCTAssertTrue(fixture.model.document.localRuntimeHistory.isEmpty)
+    }
+
+    func testVolumeCreateUsesExactConfirmationAndWritesTypedHistory() async throws {
+        let binding = try appRuntimeBinding()
+        let inventory = appEmptyInventory(binding: binding, sampledAt: Date(timeIntervalSince1970: 100))
+        let state = AppGate7ActionState(inventory: inventory)
+        let fixture = try await AppModelLocalRuntimeFixture(core: state.dependencies)
+        await fixture.model.refreshLocalRuntime()
+
+        fixture.model.prepareLocalRuntimeVolumeCreate(name: "capsule-g7-app-volume", sizeBytes: 2_048)
+        await fixture.waitForIdleResourceOperation()
+        guard case .reviewing(.resource(let plan)) = fixture.model.localRuntimeResourceAction else {
+            return XCTFail("Expected resource plan")
+        }
+        await fixture.model.executeLocalRuntimeAction(.resource(plan), elevatedConfirmed: false)
+
+        guard case .finished(.resource, .resource(let outcome)) = fixture.model.localRuntimeResourceAction,
+              case .verified = outcome.verification else {
+            return XCTFail("Expected verified resource outcome")
+        }
+        let confirmation = await state.resourceConfirmation()
+        XCTAssertEqual(confirmation?.request, plan.request)
+        XCTAssertEqual(confirmation?.preview, plan.preview)
+        let history = await fixture.store.currentDocument().localRuntimeHistory
+        XCTAssertEqual(history.last?.action, .volumeCreate)
+        XCTAssertEqual(history.last?.target.value, "capsule-g7-app-volume")
+    }
+
+    func testRegistryLoginPassesOneShotSecretAndHistoryOmitsAccount() async throws {
+        let binding = try appRuntimeBinding()
+        let inventory = appEmptyInventory(binding: binding, sampledAt: Date(timeIntervalSince1970: 100))
+        let state = AppGate7ActionState(inventory: inventory)
+        let fixture = try await AppModelLocalRuntimeFixture(core: state.dependencies)
+        await fixture.model.refreshLocalRuntime()
+
+        fixture.model.prepareLocalRuntimeRegistryLogin(
+            endpoint: "localhost:5000",
+            account: "capsule-private-account",
+            scheme: .http
+        )
+        await fixture.waitForIdleResourceOperation()
+        guard case .reviewing(.registry(let plan)) = fixture.model.localRuntimeResourceAction else {
+            return XCTFail("Expected registry plan")
+        }
+        let secret = try OneShotRegistrySecret("REGISTRY-APP-CANARY")
+        await fixture.model.executeLocalRuntimeAction(
+            .registry(plan),
+            elevatedConfirmed: false,
+            registrySecret: secret
+        )
+
+        let capturedSecret = await state.registrySecret()
+        XCTAssertEqual(capturedSecret, "REGISTRY-APP-CANARY")
+        let history = await fixture.store.currentDocument().localRuntimeHistory
+        XCTAssertEqual(history.last?.action, .registryLogin)
+        XCTAssertEqual(history.last?.target.value, "localhost:5000")
+        XCTAssertNotEqual(history.last?.target.value, "capsule-private-account")
     }
 }
 
@@ -498,6 +582,172 @@ private actor AppLocalRuntimeCoreState {
         detailContinuation?.resume()
         detailContinuation = nil
     }
+}
+
+private struct AppGate7ActionState: Sendable {
+    let dependencies: LocalRuntimeCoreDependencies
+    private let recorder = AppGate7ActionRecorder()
+
+    init(inventory: LocalRuntimeResourceInventory) {
+        let recorder = recorder
+        dependencies = LocalRuntimeCoreDependencies(
+            refresh: { _, _ in inventory },
+            inspectContainer: { _, _, _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            inspectImage: { _, _, _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            stats: { _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            logs: { _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            prepareContainer: { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            executeContainer: { _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            prepareImage: { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            executeImage: { _, _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            prepareSystem: { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            executeSystem: { _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            prepareResource: { intent, sampledAt in
+                try Self.resourcePlan(intent: intent, inventory: inventory, sampledAt: sampledAt)
+            },
+            executeResource: { plan, confirmation, _, _ in
+                await recorder.capture(confirmation)
+                return LocalResourceActionOutcome(
+                    planID: plan.id,
+                    requestID: plan.request.id,
+                    processResult: nil,
+                    verification: .verified(inventory),
+                    auditPersistenceFailed: false,
+                    history: .init(
+                        action: "volumeCreate",
+                        targets: plan.impact.targets.map(\.id),
+                        outcome: "verified"
+                    )
+                )
+            },
+            prepareRegistry: { intent, sampledAt in
+                try Self.registryPlan(intent: intent, inventory: inventory, sampledAt: sampledAt)
+            },
+            executeRegistry: { plan, _, secret, _, _ in
+                if let secret {
+                    await recorder.captureRegistrySecret(
+                        String(decoding: try await secret.take(), as: UTF8.self)
+                    )
+                }
+                return LocalRegistryActionOutcome(
+                    planID: plan.id,
+                    requestID: plan.request.id,
+                    processResult: nil,
+                    verification: .verified(inventory),
+                    auditPersistenceFailed: false,
+                    history: .init(
+                        action: "registryLogin",
+                        endpoint: "localhost:5000",
+                        account: "capsule-private-account",
+                        outcome: "verified"
+                    )
+                )
+            },
+            cancelAll: {}
+        )
+    }
+
+    func resourceConfirmation() async -> LocalResourceActionConfirmation? {
+        await recorder.resourceConfirmation()
+    }
+
+    func registrySecret() async -> String? { await recorder.registrySecret() }
+
+    private static func resourcePlan(
+        intent: LocalResourceActionIntent,
+        inventory: LocalRuntimeResourceInventory,
+        sampledAt: Date
+    ) throws -> LocalResourceActionPlan {
+        let request = try LocalResourceActionRequest(
+            id: intent.id,
+            executableURL: inventory.binding.binary.executableURL,
+            binding: inventory.binding,
+            action: intent.action,
+            baselineSampledAt: inventory.volumes.provenance?.sampledAt ?? sampledAt,
+            timeoutSeconds: intent.timeoutSeconds
+        )
+        let impact = LocalRuntimeActionImpact(
+            binding: inventory.binding,
+            sampledAt: sampledAt,
+            risk: .standard,
+            targets: [.init(kind: .volume, id: "capsule-g7-app-volume", state: "absent")],
+            dependencies: [],
+            running: false,
+            inUse: false,
+            force: false,
+            irreversible: false,
+            dataLossRisk: false,
+            recoveryGuidance: "Delete the volume if no longer needed."
+        )
+        return LocalResourceActionPlan(
+            request: request,
+            impact: impact,
+            preview: try AppleContainerResourceActionAdapter().preview(request),
+            preparedAt: sampledAt,
+            expiresAt: sampledAt.addingTimeInterval(300)
+        )
+    }
+
+    private static func registryPlan(
+        intent: LocalRegistryActionIntent,
+        inventory: LocalRuntimeResourceInventory,
+        sampledAt: Date
+    ) throws -> LocalRegistryActionPlan {
+        let request = try LocalRegistryActionRequest(
+            id: intent.id,
+            executableURL: inventory.binding.binary.executableURL,
+            binding: inventory.binding,
+            action: intent.action,
+            baselineSampledAt: inventory.registries.provenance?.sampledAt ?? sampledAt,
+            timeoutSeconds: intent.timeoutSeconds
+        )
+        let impact = LocalRuntimeActionImpact(
+            binding: inventory.binding,
+            sampledAt: sampledAt,
+            risk: .standard,
+            targets: [.init(kind: .registry, id: "localhost:5000", state: "capsule-private-account")],
+            dependencies: [],
+            running: false,
+            inUse: false,
+            force: false,
+            irreversible: false,
+            dataLossRisk: false,
+            recoveryGuidance: "Log out when no longer needed."
+        )
+        return LocalRegistryActionPlan(
+            request: request,
+            impact: impact,
+            preview: try AppleContainerRegistryActionAdapter().preview(request),
+            preparedAt: sampledAt,
+            expiresAt: sampledAt.addingTimeInterval(300)
+        )
+    }
+}
+
+private actor AppGate7ActionRecorder {
+    private var confirmation: LocalResourceActionConfirmation?
+    private var secret: String?
+
+    func capture(_ value: LocalResourceActionConfirmation) { confirmation = value }
+    func captureRegistrySecret(_ value: String) { secret = value }
+    func resourceConfirmation() -> LocalResourceActionConfirmation? { confirmation }
+    func registrySecret() -> String? { secret }
+}
+
+private func appEmptyInventory(
+    binding: AppleContainerRuntimeBinding,
+    sampledAt: Date
+) -> LocalRuntimeResourceInventory {
+    let provenance = LocalRuntimeResourceProvenance(binding: binding, sampledAt: sampledAt)
+    return LocalRuntimeResourceInventory(
+        binding: binding,
+        attemptedAt: sampledAt,
+        containers: .available([], provenance: provenance),
+        images: .available([], provenance: provenance),
+        volumes: .available([], provenance: provenance),
+        networks: .available([], provenance: provenance),
+        registries: .available([], provenance: provenance)
+    )
 }
 
 private func appRuntimeBinding() throws -> AppleContainerRuntimeBinding {

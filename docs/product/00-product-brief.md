@@ -51,10 +51,7 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 
 - Remote Docker/Compose discovery、read 与 typed mutation。
 - 本地 Apple `container` discovery、official signed installer plan/handoff、truthful outcome 与 Local Runtime UI。
 - 本地 Apple `container` system service、containers 与 images typed read/mutation、streaming 与 truthful outcomes。
-
-当前 `Planned`：
-
-- 本地 Apple `container` volumes、networks、registry credential management、Dashboard、Command History、Diagnostics 与 macOS polish。
+- 本地 Apple `container` volumes/networks、registry credential identity/login/logout、authenticated loopback image transfer、Dashboard、redacted Local Runtime History、Diagnostics、typed presets 与 macOS menu/handoff polish。
 
 ## 目标用户
 

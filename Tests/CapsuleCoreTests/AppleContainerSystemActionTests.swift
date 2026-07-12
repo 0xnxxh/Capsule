@@ -81,6 +81,17 @@ final class AppleContainerSystemActionTests: XCTestCase {
         }
     }
 
+    func testGateSevenRunIDCanOwnControlledFixtureRoots() throws {
+        let runID = "capsule-g7-run-123"
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(runID)
+        let roots = try LocalRuntimeSystemRoots.controlledFixture(
+            appRoot: root.appendingPathComponent("app-root"),
+            logRoot: root.appendingPathComponent("logs"),
+            runID: runID
+        )
+        XCTAssertEqual(roots.fixtureRunID, runID)
+    }
+
     func testSystemRequestBindsRequiredServiceState() throws {
         let running = try makeBinding(service: .running)
         XCTAssertThrowsError(

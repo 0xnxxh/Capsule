@@ -7,7 +7,9 @@ struct LocalRuntimeCoreView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             systemCard
+            LocalRuntimeDashboardHistoryView(model: model)
             LocalRuntimeResourcesView(model: model)
+            LocalRuntimeManagedResourcesView(model: model)
             LocalRuntimeActionView(model: model)
             scopeCard
         }
@@ -61,10 +63,10 @@ struct LocalRuntimeCoreView: View {
 
     private var scopeCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("Gate 6 Boundary", systemImage: "lock.shield")
+            Label("Gate 7 Boundary", systemImage: "lock.shield")
                 .font(.headline)
-            Text("Registry login/logout and credential management remain Gate 7. Authenticated pull/push fail closed; Capsule does not read, import, or save existing registry secrets.")
-            Text("Volumes, networks, Dashboard, Command History, Diagnostics, and macOS polish also remain Gate 7.")
+            Text("Registry secrets remain owned by Apple Keychain. Capsule never reads, imports, displays, or persists existing registry secrets.")
+            Text("Machine, builder, DNS, kernel, arbitrary property mutation, and arbitrary CLI execution remain out of scope.")
                 .foregroundStyle(.secondary)
         }
         .font(.caption)

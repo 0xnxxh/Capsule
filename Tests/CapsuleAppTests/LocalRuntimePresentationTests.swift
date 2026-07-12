@@ -39,10 +39,10 @@ final class LocalRuntimePresentationTests: XCTestCase {
         XCTAssertTrue(values[4].localRuntimeMessage.contains("No rollback is claimed"))
     }
 
-    func testRegistryFailureExplainsGateSevenFailClosedBoundary() {
+    func testRegistryFailureExplainsFailClosedTransferBoundary() {
         let message = LocalRuntimeActionFailure.registryNotAuthorized.localRuntimeMessage
-        XCTAssertTrue(message.contains("Gate 7"))
-        XCTAssertTrue(message.contains("did not read, import, or save"))
+        XCTAssertTrue(message.contains("loopback"))
+        XCTAssertTrue(message.contains("blocked"))
     }
 
     func testCancellationAndOutputFailuresAreUserVisible() {

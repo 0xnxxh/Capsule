@@ -21,6 +21,7 @@ final class AppModel: ObservableObject {
     @Published var localRuntimeDiscovery: LocalRuntimeDiscoveryState = .idle
     @Published var localRuntimeUpdate: LocalRuntimeUpdateState = .idle
     @Published var localRuntimeAuditPersistenceFailed = false
+    @Published var localRuntimeHistoryPersistenceFailed = false
     @Published var localRuntimeResources: LocalRuntimeResourceState = .idle
     @Published var localRuntimeDetail: LocalRuntimeDetailState = .idle
     @Published var localRuntimeStats: LocalRuntimeResourceSnapshot<LocalContainerStats>?

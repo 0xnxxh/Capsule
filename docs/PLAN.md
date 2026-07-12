@@ -105,8 +105,12 @@
 
 ### Gate 7：Local Resources 与 Polish
 
-- Volumes、Networks、registry login/logout 与凭据管理。
-- Dashboard、Command History、Diagnostics、keyboard、menu bar、Finder/Terminal handoff。
+- 状态：Verified / Uncommitted / Unarchived；实现和证据完整，但按用户约束保持 unstaged/uncommitted，Trellis parent/children 不归档。
+- Volumes/Networks list/detail/inspect/create/delete/prune，绑定 dependency、affected count、built-in/in-use、data-loss、exact prune set 与 drift。
+- Registry list/login/logout、Apple CLI Keychain 单一 secret owner、typed one-shot stdin；authenticated push/pull 只在 run-ID loopback fixture 中验证。
+- Dashboard、bounded redacted Local Runtime History、typed presets、metadata v1→v2 staged migration 与 privacy-safe Diagnostics export。
+- keyboard/menu commands、accessibility、Finder/Terminal handoff 与 packaged UI CLI parity。
+- 证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`；clean build、full tests、Gate 5/6/7 integrations、full integration、benchmark、secret scan、package/plist/codesign、isolated launch 与 packaged UI smoke 全部通过。
 
 ## 关键边界
 
@@ -131,4 +135,4 @@
 - SSH Terminal：PTY lifecycle、resize、paste、disconnect、credential/trust failure。
 - Remote Docker/Compose：Gate 3 read 与 Gate 4 mutation 的双版本 fixture、CLI parity、impact、drift、post-action refresh 和 unknown outcome 已验证。
 - Apple `container`：discovery、version/update fixture、CLI parity、service/resource smoke path。
-- 文档：六项用户目标均有需求、路线、架构、安全和 QA 映射，且状态标签一致。
+- 文档：六项用户目标均有需求、路线、架构、安全和 QA 映射，且 Gate 0–7 状态标签一致。

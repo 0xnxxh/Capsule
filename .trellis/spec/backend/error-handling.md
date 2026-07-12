@@ -163,6 +163,96 @@ let service = try adapter.parse(result, for: request)
 // Exit 1 is accepted only when the typed JSON proves a documented service state.
 ```
 
+## Scenario: Apple registry one-shot secret input and credential truth
+
+### 1. Scope / Trigger
+
+- Trigger: Apple `container registry login/logout`, authenticated loopback image
+  transfer, or any change to local-process stdin or registry credential ownership.
+
+### 2. Signatures
+
+- `OneShotRegistrySecret.init(_:)` / `take()`
+- `LocalRegistrySecretInputRequest`
+- `LocalRegistrySecretInputRunner.execute(_:)` / `cancel(requestID:)` /
+  `cancelAll()` / `activity()`
+- `AppleContainerRegistryActionCoordinator.prepare(...)` / `execute(...)`
+- Controlled fixture: `scripts/test-gate7-local-resources.sh`
+
+### 3. Contracts
+
+- Apple CLI Keychain domain `com.apple.container.registry` is the sole registry
+  secret owner. Capsule never reads or enumerates existing entries and never copies
+  a registry secret into Capsule Vault or metadata.
+- The generic `LocalProcessRunner` remains stdin-free. Only the typed registry-login
+  request may write stdin, and its argv is exactly `registry login --scheme <scheme>
+  --username <account> --password-stdin <endpoint>`.
+- `OneShotRegistrySecret.take()` succeeds once. The runner writes those bytes to the
+  child pipe, closes it immediately, zeroes its local buffer, and never exposes the
+  value through description, debug output, argv, environment, result, or error.
+- Login/logout plans bind binary, service, capability, endpoint, account, sampled
+  registry identity, preview and confirmation. Fresh `registry list --format json`
+  metadata is the only verification truth; exit zero alone is not verified.
+- Authenticated image push/pull is allowed only for `capsule-g7-*` loopback endpoints
+  and references under the exact `endpoint/runID/` path boundary. Production or
+  prefix-collision references fail before dispatch.
+- Real integration may switch to an isolated temporary Keychain only after capturing
+  the exact default and search list. Cleanup restores both states and proves protected
+  inventory/credentials unchanged without reading pre-existing secret entries.
+
+### 4. Validation & Error Matrix
+
+- empty, NUL-containing, reused or oversized secret -> `invalidRequest` /
+  `requestStale`, no second dispatch.
+- non-loopback HTTP endpoint or non-run-scoped authenticated reference ->
+  `registryNotAuthorized`.
+- endpoint/account/credential timestamp drift -> `stateDrift`, no dispatch.
+- launch/pipe/output failure -> exact `LocalProcessFailure`; secret remains absent.
+- timeout/cancel before dispatch -> `notDispatched`; after possible dispatch ->
+  `outcomeUnknown`; neither claims rollback.
+- metadata missing after login or still present after logout ->
+  `executedUnconfirmed` or `partialApplication` according to fresh truth.
+- Keychain capture/restore or cleanup proof failure -> controlled lane fails and Gate
+  verification is blocked.
+
+### 5. Good/Base/Bad Cases
+
+- Good: UI clears the field, one immutable secret reaches one login process, fresh
+  endpoint/account metadata appears, authenticated loopback transfer succeeds, and
+  the temporary Keychain plus run-scoped resources are removed.
+- Base: logout removes the exact endpoint/account identity; no secret value is queried.
+- Bad: adding optional stdin to `LocalProcessRequest`, placing a password in argv/env,
+  using endpoint-prefix matching without a path separator, or restoring only the
+  default Keychain while leaving the search list changed.
+
+### 6. Tests Required
+
+- Unit: one-shot consumption, redacted description, exact argv/env, timeout/cancel,
+  output limits, endpoint/account drift, exact reference-boundary rejection and zero
+  runner activity after terminal outcome.
+- Persistence/security: metadata/history/Audit/diagnostics/backup/source/diff canary
+  scans contain no registry secret or stdin payload.
+- Controlled integration: volume/network lifecycle, registry login/logout,
+  authenticated loopback push/pull, pre/post inventory equality, service restoration,
+  Keychain default/search-list restoration and zero run-scoped residue.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+let request = LocalProcessRequest(arguments: ["registry", "login", "--password", secret])
+try await runner.execute(request)
+```
+
+#### Correct
+
+```swift
+let oneShot = try OneShotRegistrySecret(submittedSecret)
+let request = try registryAdapter.renderLogin(boundAction, secret: oneShot)
+let result = try await registryRunner.execute(request)
+```
+
 ## Scenario: SSH timeout and cancellation
 
 ### 1. Scope / Trigger

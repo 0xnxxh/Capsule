@@ -224,6 +224,92 @@ localRuntimeUpdate = .finished(plan, outcome)
 projectDiscovery(from: outcome) // only if Core supplied an observation
 ```
 
+## Scenario: Local Runtime resources, registry secret, history and diagnostics state
+
+### 1. Scope / Trigger
+
+- Trigger: Local Runtime volume/network/registry actions, resource refresh/detail,
+  saved presets, redacted history, diagnostics export, cancellation or app termination.
+
+### 2. Signatures
+
+- `AppModel.refreshLocalRuntime()` / `selectLocalRuntimeVolume(_:)` /
+  `selectLocalRuntimeNetwork(_:)`
+- `AppModel.prepareLocalRuntimeRegistryLogin(...)` /
+  `startLocalRuntimeActionExecution(..., registrySecret:)`
+- `AppModel.cancelLocalRuntimeResources()` / `prepareForTermination()`
+- `MetadataStore.appendLocalRuntimeHistory(_:)` /
+  `updateLocalRuntimePreferences(_:)`
+- `LocalRuntimeDiagnostics.preview()` / `export(...)`
+
+### 3. Contracts
+
+- `AppModel` has one Local Runtime resource/action owner. Views consume typed
+  inventory, detail, immutable plan, outcome, dashboard and metadata projections;
+  they never parse CLI JSON or construct argv.
+- The registry secret stays in a `SecureField`. The action copies it with
+  `OneTimeSecretInput.take`, clears the field synchronously, constructs one
+  `OneShotRegistrySecret`, and only then creates the async task. No AppModel state
+  stores the string value.
+- Resource refresh/detail tasks are cancellation-aware and compare request/resource
+  identity before publishing. Late results after selection change or cancel are ignored.
+- Dashboard is a projection of current CLI inventory, including availability,
+  current/last-known counts, issues, sampled time, CLI version and capability schema;
+  it is never persisted as runtime truth.
+- Metadata format 2 persists only bounded typed history, typed presets and retention
+  preferences through staged validation and atomic replacement. Audit remains separate.
+- Diagnostics previews its allowlisted sections and excluded categories, then exports
+  only summarized runtime counts/state plus redacted history fields to an explicit
+  destination using atomic replacement.
+- `prepareForTermination()` waits for resource/action/log/update cancellation; menu
+  cancel and scene shutdown cannot permit late UI or history writes.
+
+### 4. Validation & Error Matrix
+
+- empty registry secret -> execute disabled; reused one-shot -> `requestStale`.
+- unavailable/partial/stale/last-known/unknown domain -> explicit presentation state,
+  never rendered as current empty success.
+- plan/confirmation/resource identity drift -> blocked result; no optimistic snapshot.
+- invalid preset or duplicate normalized name -> metadata error, old state unchanged.
+- history over retention limit -> oldest entries removed in the same atomic update.
+- invalid diagnostics destination/write failure -> no partial destination artifact.
+- cancel/selection change/termination -> task cleanup completes before state teardown;
+  late result does not overwrite the winner.
+
+### 5. Good/Base/Bad Cases
+
+- Good: a registry secret is copied then cleared, the exact plan executes, fresh CLI
+  truth refreshes the dashboard, and only a typed redacted history entry is persisted.
+- Base: a stopped service preserves last-known per-domain state with explicit labels.
+- Bad: a task reads `@State` after clearing it, a view stores raw inspect JSON in
+  history, or a successful process exit directly mutates dashboard counts.
+
+### 6. Tests Required
+
+- AppModel: all snapshot availability states, exact plan/confirmation, drift, cancel,
+  late-result suppression, typed history ordering, retention/clear and diagnostics.
+- UI policy: accessibility identifiers, keyboard/menu commands, secure field clearing,
+  disabled unsupported states and constrained Finder/Terminal handoff.
+- Packaged smoke: CLI identity/service/resource/dashboard parity and unchanged real
+  runtime state after exit.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+Task { await model.login(secret: registrySecret) }
+registrySecret = ""
+```
+
+#### Correct
+
+```swift
+let submitted = OneTimeSecretInput.take(&registrySecret)
+let secret = try OneShotRegistrySecret(submitted)
+Task { await model.execute(plan, registrySecret: secret) }
+```
+
 ## Scenario: Offline terminal emulation and paste safety
 
 ### 1. Scope / Trigger

@@ -57,6 +57,26 @@ public struct AppleContainerResourceAdapter: Sendable {
                 throw AppleContainerFailure.parserFailure(.imageInspect)
             }
             return .imageDetail(LocalImageDetail(summary: value))
+        case .listVolumes:
+            return .volumes(try parseVolumes(result.standardOutput, request: request))
+        case .inspectVolume(let identity):
+            let snapshot = try parseVolumes(result.standardOutput, request: request)
+            guard snapshot.issues.isEmpty,
+                  let value = snapshot.values.first(where: { $0.id == identity.id }) else {
+                throw AppleContainerFailure.parserFailure(.volumeInspect)
+            }
+            return .volumeDetail(parseVolumeDetail(result.standardOutput, summary: value))
+        case .listNetworks:
+            return .networks(try parseNetworks(result.standardOutput, request: request))
+        case .inspectNetwork(let identity):
+            let snapshot = try parseNetworks(result.standardOutput, request: request)
+            guard snapshot.issues.isEmpty,
+                  let value = snapshot.values.first(where: { $0.id == identity.id }) else {
+                throw AppleContainerFailure.parserFailure(.networkInspect)
+            }
+            return .networkDetail(parseNetworkDetail(result.standardOutput, summary: value))
+        case .listRegistries:
+            return .registries(try parseRegistries(result.standardOutput, request: request))
         }
     }
 
@@ -70,6 +90,36 @@ public struct AppleContainerResourceAdapter: Sendable {
             ["image", "list", "--format", "json", "--verbose"]
         case .inspectImage(let identity):
             ["image", "inspect", identity.reference.rawValue]
+        case .listVolumes:
+            ["volume", "list", "--format", "json"]
+        case .inspectVolume(let identity):
+            ["volume", "inspect", identity.id.rawValue]
+        case .listNetworks:
+            ["network", "list", "--format", "json"]
+        case .inspectNetwork(let identity):
+            ["network", "inspect", identity.id.rawValue]
+        case .listRegistries:
+            ["registry", "list", "--format", "json"]
+        }
+    }
+
+    private func parseRegistries(
+        _ output: String,
+        request: AppleContainerResourceReadRequest
+    ) throws -> LocalRuntimeResourceSnapshot<LocalRegistrySummary> {
+        try parseList(output, request: request) { object in
+            guard let endpointValue = (object["name"] ?? object["id"]) as? String,
+                  let accountValue = object["username"] as? String,
+                  let createdAt = parseDate(object["creationDate"]),
+                  let modifiedAt = parseDate(object["modificationDate"]) else {
+                throw ItemFailure(.missingIdentity)
+            }
+            return LocalRegistrySummary(
+                endpoint: try LocalRegistryEndpoint(endpointValue),
+                account: try LocalRegistryAccount(accountValue),
+                createdAt: createdAt,
+                modifiedAt: modifiedAt
+            )
         }
     }
 
@@ -152,6 +202,7 @@ public struct AppleContainerResourceAdapter: Sendable {
             networkNames: networks.compactMap {
                 ($0["network"] as? String) ?? ($0["name"] as? String)
             },
+            volumeNames: mounts.compactMap(parseVolumeName),
             readOnly: configuration?["readOnly"] as? Bool ?? false,
             runtimeHandler: configuration?["runtimeHandler"] as? String
         )
@@ -231,6 +282,145 @@ public struct AppleContainerResourceAdapter: Sendable {
         )
     }
 
+    private func parseVolumes(
+        _ output: String,
+        request: AppleContainerResourceReadRequest
+    ) throws -> LocalRuntimeResourceSnapshot<LocalVolumeSummary> {
+        try parseList(output, request: request, parseItem: parseVolume)
+    }
+
+    private func parseVolume(_ object: [String: Any]) throws -> LocalVolumeSummary {
+        guard let configuration = object["configuration"] as? [String: Any],
+              let rawID = (object["id"] as? String) ?? (configuration["name"] as? String),
+              !rawID.isEmpty else {
+            throw ItemFailure(.missingIdentity)
+        }
+        let id: LocalVolumeResourceID
+        do {
+            id = try LocalVolumeResourceID(rawID)
+        } catch {
+            throw ItemFailure(.missingIdentity)
+        }
+        if let name = configuration["name"] as? String, name != rawID {
+            throw ItemFailure(.invalidField)
+        }
+        let labels = configuration["labels"] as? [String: String] ?? [:]
+        return LocalVolumeSummary(
+            id: id,
+            driver: configuration["driver"] as? String ?? "",
+            format: configuration["format"] as? String ?? "",
+            createdAt: parseDate(configuration["creationDate"] ?? configuration["createdAt"]),
+            labels: labels,
+            options: configuration["options"] as? [String: String] ?? [:],
+            sizeBytes: unsignedNumber(configuration["sizeInBytes"]),
+            isAnonymous: labels["com.apple.container.resource.anonymous"] != nil
+        )
+    }
+
+    private func parseVolumeDetail(
+        _ output: String,
+        summary: LocalVolumeSummary
+    ) -> LocalVolumeDetail {
+        let configuration = firstObject(output)?["configuration"] as? [String: Any]
+        return LocalVolumeDetail(
+            summary: summary,
+            source: configuration?["source"] as? String ?? ""
+        )
+    }
+
+    private func parseNetworks(
+        _ output: String,
+        request: AppleContainerResourceReadRequest
+    ) throws -> LocalRuntimeResourceSnapshot<LocalNetworkSummary> {
+        try parseList(output, request: request, parseItem: parseNetwork)
+    }
+
+    private func parseNetwork(_ object: [String: Any]) throws -> LocalNetworkSummary {
+        guard let configuration = object["configuration"] as? [String: Any],
+              let rawID = (object["id"] as? String) ?? (configuration["name"] as? String),
+              !rawID.isEmpty else {
+            throw ItemFailure(.missingIdentity)
+        }
+        let id: LocalNetworkResourceID
+        do {
+            id = try LocalNetworkResourceID(rawID)
+        } catch {
+            throw ItemFailure(.missingIdentity)
+        }
+        if let name = configuration["name"] as? String, name != rawID {
+            throw ItemFailure(.invalidField)
+        }
+        let labels = configuration["labels"] as? [String: String] ?? [:]
+        return LocalNetworkSummary(
+            id: id,
+            mode: configuration["mode"] as? String ?? "unknown",
+            createdAt: parseDate(configuration["creationDate"]),
+            labels: labels,
+            plugin: configuration["plugin"] as? String ?? "",
+            ipv4Subnet: configuration["ipv4Subnet"] as? String,
+            ipv6Subnet: configuration["ipv6Subnet"] as? String,
+            isBuiltin: labels["com.apple.container.resource.role"] == "builtin"
+        )
+    }
+
+    private func parseNetworkDetail(
+        _ output: String,
+        summary: LocalNetworkSummary
+    ) -> LocalNetworkDetail {
+        let object = firstObject(output)
+        let configuration = object?["configuration"] as? [String: Any]
+        let status = object?["status"] as? [String: Any]
+        return LocalNetworkDetail(
+            summary: summary,
+            ipv4Gateway: status?["ipv4Gateway"] as? String,
+            options: configuration?["options"] as? [String: String] ?? [:]
+        )
+    }
+
+    private func parseList<Value: Equatable & Sendable>(
+        _ output: String,
+        request: AppleContainerResourceReadRequest,
+        parseItem: ([String: Any]) throws -> Value
+    ) throws -> LocalRuntimeResourceSnapshot<Value> {
+        let values = try jsonArray(output, parser: request.operation.parser)
+        var parsed: [Value] = []
+        var issues: [LocalRuntimeResourceIssue] = []
+        for (index, value) in values.enumerated() {
+            guard let object = value as? [String: Any] else {
+                issues.append(.item(index: index, reason: .invalidField))
+                continue
+            }
+            do {
+                parsed.append(try parseItem(object))
+            } catch let failure as ItemFailure {
+                issues.append(.item(index: index, reason: failure.reason))
+            } catch {
+                issues.append(.item(index: index, reason: .invalidField))
+            }
+        }
+        let provenance = LocalRuntimeResourceProvenance(
+            binding: request.binding,
+            sampledAt: request.sampledAt
+        )
+        return issues.isEmpty
+            ? .available(parsed, provenance: provenance)
+            : .partial(parsed, issues: issues, provenance: provenance)
+    }
+
+    private func parseVolumeName(_ mount: [String: Any]) -> LocalVolumeResourceID? {
+        guard let type = mount["type"] as? [String: Any],
+              let volume = type["volume"] as? [String: Any],
+              let name = volume["name"] as? String else {
+            return nil
+        }
+        return try? LocalVolumeResourceID(name)
+    }
+
+    private func firstObject(_ output: String) -> [String: Any]? {
+        let values = (try? JSONSerialization.jsonObject(with: Data(output.utf8))) as? [Any]
+        return values?.compactMap { $0 as? [String: Any] }.first
+    }
+
     private func jsonArray(
         _ output: String,
         parser: AppleContainerParser
@@ -262,6 +452,12 @@ public struct AppleContainerResourceAdapter: Sendable {
         if let value = value as? Int64 { return value }
         if let value = value as? Int { return Int64(value) }
         return nil
+    }
+
+    private func unsignedNumber(_ value: Any?) -> UInt64? {
+        guard let number = value as? NSNumber else { return nil }
+        let text = number.stringValue
+        return UInt64(text)
     }
 }
 

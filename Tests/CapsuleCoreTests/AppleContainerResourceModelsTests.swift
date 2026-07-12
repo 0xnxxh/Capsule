@@ -20,6 +20,10 @@ final class AppleContainerResourceModelsTests: XCTestCase {
             XCTAssertTrue(surface.supports(.containerInspect))
             XCTAssertTrue(surface.supports(.imageList))
             XCTAssertTrue(surface.supports(.imageInspect))
+            XCTAssertTrue(surface.supports(.volumeList))
+            XCTAssertTrue(surface.supports(.volumeInspect))
+            XCTAssertTrue(surface.supports(.networkList))
+            XCTAssertTrue(surface.supports(.networkInspect))
             XCTAssertTrue(surface.requirement(for: .containerList).requiresService)
             XCTAssertEqual(
                 surface.requirement(for: .systemStart).service,
@@ -36,6 +40,8 @@ final class AppleContainerResourceModelsTests: XCTestCase {
             XCTAssertTrue(surface.requirement(for: .containerDelete).isMutation)
             XCTAssertEqual(surface.commandPath(for: .imageBuild), ["build"])
             XCTAssertEqual(surface.commandPath(for: .imageInspect), ["image", "inspect"])
+            XCTAssertEqual(surface.commandPath(for: .volumeList), ["volume", "list"])
+            XCTAssertEqual(surface.commandPath(for: .networkInspect), ["network", "inspect"])
         }
     }
 
@@ -72,6 +78,12 @@ final class AppleContainerResourceModelsTests: XCTestCase {
             XCTAssertEqual(error as? AppleContainerFailure, .invalidRequest)
         }
         XCTAssertThrowsError(try LocalImageReference("")) { error in
+            XCTAssertEqual(error as? AppleContainerFailure, .invalidRequest)
+        }
+        XCTAssertThrowsError(try LocalVolumeResourceID("bad/name")) { error in
+            XCTAssertEqual(error as? AppleContainerFailure, .invalidRequest)
+        }
+        XCTAssertThrowsError(try LocalNetworkResourceID("Uppercase")) { error in
             XCTAssertEqual(error as? AppleContainerFailure, .invalidRequest)
         }
     }

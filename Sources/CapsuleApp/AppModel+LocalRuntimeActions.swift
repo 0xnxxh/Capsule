@@ -2,6 +2,39 @@ import CapsuleCore
 import Foundation
 
 extension AppModel {
+    func prepareLocalRuntimePreset(_ preset: LocalRuntimePreset) {
+        switch preset.payload {
+        case .containerRun(let name, let imageReference):
+            guard case .loaded(let inventory) = localRuntimeResources,
+                  let image = inventory.images.values.first(where: {
+                      $0.reference.rawValue == imageReference
+                  }) else {
+                localRuntimeResourceAction = .failed(nil, .truthUnavailable)
+                return
+            }
+            prepareLocalRuntimeContainerRun(
+                id: name,
+                image: image,
+                initArguments: ""
+            )
+        case .volumeCreate(let name, let sizeBytes):
+            prepareLocalRuntimeVolumeCreate(name: name, sizeBytes: sizeBytes)
+        case .networkCreate(let name, let hostOnly, let ipv4, let ipv6):
+            prepareLocalRuntimeNetworkCreate(
+                name: name,
+                hostOnly: hostOnly,
+                ipv4Subnet: ipv4,
+                ipv6Subnet: ipv6
+            )
+        case .registryLogin(let endpoint, let account, let scheme):
+            prepareLocalRuntimeRegistryLogin(
+                endpoint: endpoint,
+                account: account,
+                scheme: scheme
+            )
+        }
+    }
+
     func prepareLocalRuntimeSystemStart() {
         prepareLocalRuntimeIntent {
             try LocalRuntimeSystemActionIntent(
@@ -156,6 +189,150 @@ extension AppModel {
         }
     }
 
+    func prepareLocalRuntimeVolumeCreate(name: String, sizeBytes: UInt64?) {
+        prepareLocalRuntimeIntent { inventory in
+            try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .volumeCreate(
+                    try LocalVolumeCreateOptions(
+                        id: LocalVolumeResourceID(name),
+                        sizeBytes: sizeBytes,
+                        labels: [:],
+                        driverOptions: [:]
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeVolumeDelete(_ summary: LocalVolumeSummary) {
+        prepareLocalRuntimeIntent { inventory in
+            let sampledAt = try requiredSampledAt(inventory.volumes)
+            return try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .volumeDelete(
+                    try LocalVolumeIdentity(
+                        binding: inventory.binding,
+                        sampledAt: sampledAt,
+                        id: summary.id
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeVolumePrune() {
+        prepareLocalRuntimeIntent { inventory in
+            try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .volumePrune(
+                    LocalResourceActionBinding(
+                        binding: inventory.binding,
+                        sampledAt: try requiredSampledAt(inventory.volumes)
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeNetworkCreate(
+        name: String,
+        hostOnly: Bool,
+        ipv4Subnet: String?,
+        ipv6Subnet: String?
+    ) {
+        prepareLocalRuntimeIntent { inventory in
+            try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .networkCreate(
+                    try LocalNetworkCreateOptions(
+                        id: LocalNetworkResourceID(name),
+                        hostOnly: hostOnly,
+                        ipv4Subnet: ipv4Subnet?.nilIfBlank,
+                        ipv6Subnet: ipv6Subnet?.nilIfBlank,
+                        labels: [:],
+                        options: [:]
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeNetworkDelete(_ summary: LocalNetworkSummary) {
+        prepareLocalRuntimeIntent { inventory in
+            let sampledAt = try requiredSampledAt(inventory.networks)
+            return try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .networkDelete(
+                    try LocalNetworkIdentity(
+                        binding: inventory.binding,
+                        sampledAt: sampledAt,
+                        id: summary.id
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeNetworkPrune() {
+        prepareLocalRuntimeIntent { inventory in
+            try LocalResourceActionIntent(
+                expectedBinding: inventory.binding,
+                action: .networkPrune(
+                    LocalResourceActionBinding(
+                        binding: inventory.binding,
+                        sampledAt: try requiredSampledAt(inventory.networks)
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeRegistryLogin(
+        endpoint: String,
+        account: String,
+        scheme: LocalRegistryScheme
+    ) {
+        prepareLocalRuntimeIntent { inventory in
+            try LocalRegistryActionIntent(
+                expectedBinding: inventory.binding,
+                action: .login(
+                    try LocalRegistryLoginOptions(
+                        endpoint: LocalRegistryEndpoint(endpoint),
+                        account: LocalRegistryAccount(account),
+                        scheme: scheme
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
+    func prepareLocalRuntimeRegistryLogout(_ summary: LocalRegistrySummary) {
+        prepareLocalRuntimeIntent { inventory in
+            let sampledAt = try requiredSampledAt(inventory.registries)
+            return try LocalRegistryActionIntent(
+                expectedBinding: inventory.binding,
+                action: .logout(
+                    try LocalRegistryIdentity(
+                        binding: inventory.binding,
+                        sampledAt: sampledAt,
+                        endpoint: summary.endpoint,
+                        account: summary.account,
+                        modifiedAt: summary.modifiedAt
+                    )
+                ),
+                timeoutSeconds: 120
+            )
+        }
+    }
+
     private func prepareContainerIntent(
         _ summary: LocalContainerSummary,
         action: (LocalContainerIdentity) throws -> LocalContainerAction
@@ -214,6 +391,18 @@ extension AppModel {
     }
 
     private func prepareLocalRuntimeIntent(
+        _ build: (LocalRuntimeResourceInventory) throws -> LocalResourceActionIntent
+    ) {
+        prepareLocalRuntimeIntent { .resource(try build($0)) }
+    }
+
+    private func prepareLocalRuntimeIntent(
+        _ build: (LocalRuntimeResourceInventory) throws -> LocalRegistryActionIntent
+    ) {
+        prepareLocalRuntimeIntent { .registry(try build($0)) }
+    }
+
+    private func prepareLocalRuntimeIntent(
         _ build: (LocalRuntimeResourceInventory) throws -> LocalRuntimeActionIntentState
     ) {
         guard case .loaded(let inventory) = localRuntimeResources else {
@@ -236,5 +425,11 @@ extension AppModel {
             throw LocalRuntimeActionFailure.truthUnavailable
         }
         return sampledAt
+    }
+}
+
+private extension String {
+    var nilIfBlank: String? {
+        trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self
     }
 }

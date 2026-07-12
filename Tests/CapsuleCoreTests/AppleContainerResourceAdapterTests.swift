@@ -20,6 +20,16 @@ final class AppleContainerResourceAdapterTests: XCTestCase {
             reference: LocalImageReference("capsule-g6/image:one"),
             digest: "sha256:abc"
         )
+        let volume = try LocalVolumeIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            id: LocalVolumeResourceID("capsule-g7-volume")
+        )
+        let network = try LocalNetworkIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            id: LocalNetworkResourceID("capsule-g7-network")
+        )
 
         XCTAssertEqual(
             try adapter.render(request(.listContainers, binding: binding)).arguments,
@@ -37,6 +47,127 @@ final class AppleContainerResourceAdapterTests: XCTestCase {
             try adapter.render(request(.inspectImage(image), binding: binding)).arguments,
             ["image", "inspect", "capsule-g6/image:one"]
         )
+        XCTAssertEqual(
+            try adapter.render(request(.listVolumes, binding: binding)).arguments,
+            ["volume", "list", "--format", "json"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.inspectVolume(volume), binding: binding)).arguments,
+            ["volume", "inspect", "capsule-g7-volume"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.listNetworks, binding: binding)).arguments,
+            ["network", "list", "--format", "json"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.inspectNetwork(network), binding: binding)).arguments,
+            ["network", "inspect", "capsule-g7-network"]
+        )
+    }
+
+    func testParserDecodesOfficialVolumeAndNetworkSchemas() throws {
+        let adapter = AppleContainerResourceAdapter()
+        let binding = try makeBinding()
+        let volumeOutput = #"[{"id":"capsule-g7-volume","configuration":{"name":"capsule-g7-volume","driver":"local","format":"ext4","source":"/private/var/lib/volume","creationDate":10,"labels":{"owner":"capsule"},"options":{"size":"1G"},"sizeInBytes":1073741824},"future":true},{"configuration":{"name":""}}]"#
+        let networkOutput = #"[{"id":"capsule-g7-network","configuration":{"name":"capsule-g7-network","mode":"nat","creationDate":20,"ipv4Subnet":"192.168.64.0/24","ipv6Subnet":null,"labels":{"com.apple.container.resource.role":"builtin"},"plugin":"container-network-vmnet","options":{}},"status":{"ipv4Subnet":"192.168.64.0/24","ipv4Gateway":"192.168.64.1","ipv6Subnet":null},"unknown":{"value":1}},{"configuration":{"name":"BAD NETWORK"},"status":{}}]"#
+
+        let volumes = try adapter.parse(
+            result(volumeOutput, arguments: ["volume", "list", "--format", "json"]),
+            for: request(.listVolumes, binding: binding)
+        )
+        guard case .volumes(let volumeSnapshot) = volumes else {
+            return XCTFail("Expected volumes")
+        }
+        XCTAssertEqual(volumeSnapshot.availability, .partial)
+        XCTAssertEqual(volumeSnapshot.values.first?.id.rawValue, "capsule-g7-volume")
+        XCTAssertEqual(volumeSnapshot.values.first?.driver, "local")
+        XCTAssertEqual(volumeSnapshot.values.first?.sizeBytes, 1_073_741_824)
+        XCTAssertEqual(volumeSnapshot.issues, [.item(index: 1, reason: .missingIdentity)])
+
+        let networks = try adapter.parse(
+            result(networkOutput, arguments: ["network", "list", "--format", "json"]),
+            for: request(.listNetworks, binding: binding)
+        )
+        guard case .networks(let networkSnapshot) = networks else {
+            return XCTFail("Expected networks")
+        }
+        XCTAssertEqual(networkSnapshot.availability, .partial)
+        XCTAssertEqual(networkSnapshot.values.first?.id.rawValue, "capsule-g7-network")
+        XCTAssertEqual(networkSnapshot.values.first?.mode, "nat")
+        XCTAssertTrue(networkSnapshot.values.first?.isBuiltin == true)
+        XCTAssertEqual(networkSnapshot.issues, [.item(index: 1, reason: .missingIdentity)])
+    }
+
+    func testReleasedVersionsUseTheSameResourceSchemaFamily() throws {
+        let adapter = AppleContainerResourceAdapter()
+        let output = #"[{"id":"capsule-g7-network","configuration":{"name":"capsule-g7-network","mode":"nat","creationDate":20,"labels":{},"plugin":"container-network-vmnet","options":{}},"status":{"ipv4Subnet":"192.168.64.0/24","ipv4Gateway":"192.168.64.1"}}]"#
+
+        for version in ["1.0.0", "1.1.0"] {
+            let binding = try makeBinding(version: version)
+            let payload = try adapter.parse(
+                result(output, arguments: ["network", "list", "--format", "json"]),
+                for: request(.listNetworks, binding: binding)
+            )
+            guard case .networks(let snapshot) = payload else {
+                return XCTFail("Expected network snapshot for \(version)")
+            }
+            XCTAssertEqual(snapshot.values.map(\.id.rawValue), ["capsule-g7-network"])
+            XCTAssertEqual(snapshot.provenance?.binding.surface.version.version.description, version)
+        }
+    }
+
+    func testInspectParsesDetailsAndTypedContainerDependencies() throws {
+        let adapter = AppleContainerResourceAdapter()
+        let binding = try makeBinding()
+        let volume = try LocalVolumeIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            id: LocalVolumeResourceID("capsule-g7-volume")
+        )
+        let network = try LocalNetworkIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            id: LocalNetworkResourceID("capsule-g7-network")
+        )
+        let volumeOutput = #"[{"id":"capsule-g7-volume","configuration":{"name":"capsule-g7-volume","driver":"local","format":"ext4","source":"/private/var/lib/volume","creationDate":10,"labels":{"owner":"capsule"},"options":{"size":"1G"},"sizeInBytes":1073741824}}]"#
+        let networkOutput = #"[{"id":"capsule-g7-network","configuration":{"name":"capsule-g7-network","mode":"nat","creationDate":20,"ipv4Subnet":"192.168.64.0/24","ipv6Subnet":null,"labels":{},"plugin":"container-network-vmnet","options":{"mtu":"1500"}},"status":{"ipv4Subnet":"192.168.64.0/24","ipv4Gateway":"192.168.64.1","ipv6Subnet":null}}]"#
+        let containerOutput = #"[{"id":"capsule-g6-one","configuration":{"id":"capsule-g6-one","image":{"reference":"alpine:latest"},"mounts":[{"type":{"volume":{"name":"capsule-g7-volume","format":"ext4","cache":{"on":{}},"sync":{"fsync":{}}}},"source":"/private/volume","destination":"/data","options":[]},{"type":{"virtiofs":{}},"source":"/Users/example","destination":"/host","options":[]}],"networks":[{"network":"capsule-g7-network","options":{"hostname":"one","macAddress":null,"mtu":null}}]},"status":{"state":"running","networks":[]}}]"#
+
+        let volumePayload = try adapter.parse(
+            result(volumeOutput, arguments: ["volume", "inspect", "capsule-g7-volume"]),
+            for: request(.inspectVolume(volume), binding: binding)
+        )
+        guard case .volumeDetail(let volumeDetail) = volumePayload else {
+            return XCTFail("Expected volume detail")
+        }
+        XCTAssertEqual(volumeDetail.source, "/private/var/lib/volume")
+        XCTAssertEqual(volumeDetail.labels, ["owner": "capsule"])
+
+        let networkPayload = try adapter.parse(
+            result(networkOutput, arguments: ["network", "inspect", "capsule-g7-network"]),
+            for: request(.inspectNetwork(network), binding: binding)
+        )
+        guard case .networkDetail(let networkDetail) = networkPayload else {
+            return XCTFail("Expected network detail")
+        }
+        XCTAssertEqual(networkDetail.ipv4Gateway, "192.168.64.1")
+        XCTAssertEqual(networkDetail.options, ["mtu": "1500"])
+
+        let container = try LocalContainerIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            id: LocalContainerResourceID("capsule-g6-one")
+        )
+        let containerPayload = try adapter.parse(
+            result(containerOutput, arguments: ["inspect", "capsule-g6-one"]),
+            for: request(.inspectContainer(container), binding: binding)
+        )
+        guard case .containerDetail(let containerDetail) = containerPayload else {
+            return XCTFail("Expected container detail")
+        }
+        XCTAssertEqual(containerDetail.volumeNames.map(\.rawValue), ["capsule-g7-volume"])
+        XCTAssertEqual(containerDetail.networkNames, ["capsule-g7-network"])
+        XCTAssertEqual(containerDetail.mountSources, ["/private/volume", "/Users/example"])
     }
 
     func testParserReturnsEmptySuccessAndIgnoresUnknownFields() throws {
@@ -210,9 +341,9 @@ final class AppleContainerResourceAdapterTests: XCTestCase {
         )
     }
 
-    private func makeBinding() throws -> AppleContainerRuntimeBinding {
+    private func makeBinding(version: String = "1.1.0") throws -> AppleContainerRuntimeBinding {
         let info = AppleContainerVersionInfo(
-            version: try AppleContainerVersion.parse("1.1.0"),
+            version: try AppleContainerVersion.parse(version),
             buildType: "release",
             commit: "5973b9c"
         )

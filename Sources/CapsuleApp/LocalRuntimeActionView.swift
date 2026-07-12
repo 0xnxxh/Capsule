@@ -5,6 +5,7 @@ struct LocalRuntimeActionView: View {
     @ObservedObject var model: AppModel
     @State private var previewConfirmed = false
     @State private var elevatedConfirmed = false
+    @State private var registrySecret = ""
 
     var body: some View {
         switch model.localRuntimeResourceAction {
@@ -51,6 +52,13 @@ struct LocalRuntimeActionView: View {
             if presentation.impact.risk == .elevated {
                 Toggle("I accept force, interruption, data-loss, or irreversible impact. Cancellation does not imply rollback.", isOn: $elevatedConfirmed)
             }
+            if presentation.requiresRegistrySecret {
+                SecureField("One-time registry secret", text: $registrySecret)
+                    .accessibilityIdentifier("local-runtime-registry-secret")
+                Text("The value is copied once, cleared before async execution, and sent only through stdin.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             HStack {
                 Button("Dismiss") {
                     resetConfirmation()
@@ -58,14 +66,31 @@ struct LocalRuntimeActionView: View {
                 }
                 Spacer()
                 Button("Execute Bound Plan") {
+                    let secret: OneShotRegistrySecret?
+                    if presentation.requiresRegistrySecret {
+                        let submitted = OneTimeSecretInput.take(&registrySecret)
+                        do {
+                            secret = try OneShotRegistrySecret(submitted)
+                        } catch {
+                            model.show(error)
+                            return
+                        }
+                    } else {
+                        secret = nil
+                    }
                     model.startLocalRuntimeActionExecution(
                         plan,
-                        elevatedConfirmed: elevatedConfirmed
+                        elevatedConfirmed: elevatedConfirmed,
+                        registrySecret: secret
                     )
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(presentation.impact.risk == .elevated ? Theme.warning : Theme.accent)
-                .disabled(!previewConfirmed || (presentation.impact.risk == .elevated && !elevatedConfirmed))
+                .disabled(
+                    !previewConfirmed
+                        || (presentation.impact.risk == .elevated && !elevatedConfirmed)
+                        || (presentation.requiresRegistrySecret && registrySecret.isEmpty)
+                )
                 .accessibilityIdentifier("local-runtime-action-execute")
             }
         }
@@ -169,6 +194,8 @@ struct LocalRuntimeActionView: View {
         case .container(let value): value.verification
         case .image(let value): value.verification
         case .system(let value): value.verification
+        case .resource(let value): value.verification
+        case .registry(let value): value.verification
         }
     }
 
@@ -184,6 +211,7 @@ struct LocalRuntimeActionView: View {
     private func resetConfirmation() {
         previewConfirmed = false
         elevatedConfirmed = false
+        registrySecret = ""
     }
 }
 
@@ -191,6 +219,7 @@ private struct PlanPresentation {
     let operation: String
     let impact: LocalRuntimeActionImpact
     let preview: LocalRuntimeActionCommandPreview
+    let requiresRegistrySecret: Bool
 
     init(_ plan: AppModel.LocalRuntimeActionPlanState) {
         switch plan {
@@ -198,14 +227,31 @@ private struct PlanPresentation {
             operation = value.request.action.auditLabel
             impact = value.impact
             preview = value.preview
+            requiresRegistrySecret = false
         case .image(let value):
             operation = String(describing: value.request.action).components(separatedBy: "(")[0]
             impact = value.impact
             preview = value.preview
+            requiresRegistrySecret = false
         case .system(let value):
             operation = String(describing: value.request.action).components(separatedBy: "(")[0]
             impact = value.impact
             preview = value.preview
+            requiresRegistrySecret = false
+        case .resource(let value):
+            operation = value.request.action.capability.rawValue
+            impact = value.impact
+            preview = value.preview
+            requiresRegistrySecret = false
+        case .registry(let value):
+            operation = value.request.action.capability.rawValue
+            impact = value.impact
+            preview = value.preview
+            if case .login = value.request.action {
+                requiresRegistrySecret = true
+            } else {
+                requiresRegistrySecret = false
+            }
         }
     }
 }

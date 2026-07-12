@@ -33,6 +33,34 @@ final class AppleContainerAdapterTests: XCTestCase {
             try adapter.render(request(.capability(.systemStatusJSON))).arguments,
             ["system", "status", "--help"]
         )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.volumeListJSON))).arguments,
+            ["volume", "list", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.volumeInspect))).arguments,
+            ["volume", "inspect", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.networkListJSON))).arguments,
+            ["network", "list", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.networkInspect))).arguments,
+            ["network", "inspect", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.registryListJSON))).arguments,
+            ["registry", "list", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.registryLoginPasswordStdin))).arguments,
+            ["registry", "login", "--help"]
+        )
+        XCTAssertEqual(
+            try adapter.render(request(.capability(.registryLogout))).arguments,
+            ["registry", "logout", "--help"]
+        )
     }
 
     func testAdapterParsesVersionJSONForSupportedLanes() throws {
@@ -96,6 +124,36 @@ final class AppleContainerAdapterTests: XCTestCase {
 
         XCTAssertEqual(capability, .capability(.containerListJSON, available: true))
         XCTAssertEqual(containers, .containerCount(2))
+
+        let volumeInspect = try adapter.parse(
+            result("USAGE: container volume inspect [--debug] <names> ..."),
+            for: request(.capability(.volumeInspect))
+        )
+        let networkList = try adapter.parse(
+            result("USAGE: container network list [--format <format>]\nvalues: json, table"),
+            for: request(.capability(.networkListJSON))
+        )
+        XCTAssertEqual(volumeInspect, .capability(.volumeInspect, available: true))
+        XCTAssertEqual(networkList, .capability(.networkListJSON, available: true))
+
+        let registryList = try adapter.parse(
+            result("USAGE: container registry list [--format <format>]\nvalues: json, table"),
+            for: request(.capability(.registryListJSON))
+        )
+        let registryLogin = try adapter.parse(
+            result("USAGE: container registry login [--password-stdin] [--username <username>]"),
+            for: request(.capability(.registryLoginPasswordStdin))
+        )
+        let registryLogout = try adapter.parse(
+            result("USAGE: container registry logout <registry>"),
+            for: request(.capability(.registryLogout))
+        )
+        XCTAssertEqual(registryList, .capability(.registryListJSON, available: true))
+        XCTAssertEqual(
+            registryLogin,
+            .capability(.registryLoginPasswordStdin, available: true)
+        )
+        XCTAssertEqual(registryLogout, .capability(.registryLogout, available: true))
     }
 
     func testAdapterRejectsNonZeroMalformedAndUnsupportedVersion() throws {

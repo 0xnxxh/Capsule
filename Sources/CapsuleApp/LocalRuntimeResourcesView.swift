@@ -13,6 +13,7 @@ struct LocalRuntimeResourcesView: View {
     @State private var buildTag = ""
     @State private var buildNoCache = false
     @State private var tagTarget = ""
+    @State private var runPresetName = ""
 
     var body: some View {
         switch model.localRuntimeResources {
@@ -89,6 +90,25 @@ struct LocalRuntimeResourcesView: View {
                 }
                 .disabled(runID.isEmpty || selectedRunImage.isEmpty)
                 .accessibilityIdentifier("local-runtime-container-run")
+                HStack {
+                    TextField("Preset name", text: $runPresetName)
+                    Button("Save Run Preset") {
+                        let name = runPresetName
+                        Task {
+                            await model.createLocalRuntimePreset(
+                                name: name,
+                                payload: .containerRun(
+                                    name: runID,
+                                    imageReference: selectedRunImage
+                                )
+                            )
+                        }
+                    }
+                    .disabled(
+                        runPresetName.isEmpty || runID.isEmpty || selectedRunImage.isEmpty
+                    )
+                    .accessibilityIdentifier("local-runtime-container-run-preset")
+                }
             }
         }
         .runtimeCard()
@@ -242,6 +262,39 @@ struct LocalRuntimeResourcesView: View {
             }
             .runtimeCard()
             .accessibilityIdentifier("local-runtime-image-detail")
+        case .volume(let detail):
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Volume Detail", systemImage: "externaldrive").font(.headline)
+                runtimeFact("Name", detail.summary.id.rawValue)
+                runtimeFact("Driver", detail.summary.driver)
+                runtimeFact("Format", detail.summary.format)
+                runtimeFact("Size", bytes(detail.summary.sizeBytes))
+                runtimeFact("Source", detail.source)
+                HStack {
+                    Button("Reveal in Finder") {
+                        model.revealLocalRuntimePathInFinder(detail.source)
+                    }
+                    Button("Open in Terminal") {
+                        model.openLocalRuntimePathInTerminal(detail.source)
+                    }
+                }
+                .accessibilityIdentifier("local-runtime-volume-handoff")
+            }
+            .runtimeCard()
+            .accessibilityIdentifier("local-runtime-volume-detail")
+        case .network(let detail):
+            VStack(alignment: .leading, spacing: 8) {
+                Label("Network Detail", systemImage: "network").font(.headline)
+                runtimeFact("Name", detail.summary.id.rawValue)
+                runtimeFact("Mode", detail.summary.mode)
+                runtimeFact("Plugin", detail.summary.plugin)
+                runtimeFact("IPv4 subnet", detail.summary.ipv4Subnet ?? "None")
+                runtimeFact("IPv6 subnet", detail.summary.ipv6Subnet ?? "None")
+                runtimeFact("IPv4 gateway", detail.ipv4Gateway ?? "None")
+                runtimeFact("Built in", detail.summary.isBuiltin ? "Yes" : "No")
+            }
+            .runtimeCard()
+            .accessibilityIdentifier("local-runtime-network-detail")
         }
     }
 

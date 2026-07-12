@@ -29,11 +29,32 @@ struct CapsuleApp: App {
                 .keyboardShortcut("q", modifiers: .command)
             }
             CommandGroup(after: .sidebar) {
-                Button("Refresh Current Host") {
-                    Task { await model.refreshSelectedHost() }
+                Button(model.destination == .localRuntime ? "Refresh Local Runtime" : "Refresh Current Host") {
+                    Task {
+                        if model.destination == .localRuntime {
+                            await model.refreshLocalRuntime()
+                        } else {
+                            await model.refreshSelectedHost()
+                        }
+                    }
                 }
                 .keyboardShortcut("r", modifiers: .command)
-                .disabled(model.selectedHost == nil)
+                .disabled(model.destination != .localRuntime && model.selectedHost == nil)
+
+                Button("Show Local Runtime") {
+                    model.destination = .localRuntime
+                }
+                .keyboardShortcut("l", modifiers: [.command, .shift])
+
+                Button("Cancel Local Runtime Operation") {
+                    Task { await model.cancelLocalRuntimeResources() }
+                }
+                .keyboardShortcut(".", modifiers: .command)
+                .disabled(
+                    model.destination != .localRuntime
+                        || (model.localRuntimeResourceTask == nil
+                            && model.localRuntimeLogTask == nil)
+                )
             }
         }
     }
@@ -51,7 +72,11 @@ final class CapsuleAppDelegate: NSObject, NSApplicationDelegate {
         let terminalIsActive = model?.terminalPresentation != nil
         let remoteCommandIsActive = model?.activeRemoteCommandRequest != nil
         let remoteDockerIsActive = model?.activeRemoteDockerRequest != nil
-        guard terminalIsActive || remoteCommandIsActive || remoteDockerIsActive else {
+        let localRuntimeIsActive = model?.localRuntimeOperationTask != nil
+            || model?.localRuntimeResourceTask != nil
+            || model?.localRuntimeLogTask != nil
+        guard terminalIsActive || remoteCommandIsActive || remoteDockerIsActive
+                || localRuntimeIsActive else {
             return .terminateNow
         }
         guard !terminationReplyPending else { return .terminateLater }

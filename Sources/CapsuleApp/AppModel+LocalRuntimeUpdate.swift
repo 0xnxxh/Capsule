@@ -152,13 +152,34 @@ extension AppModel {
             return
         }
         await refreshLocalRuntime()
+        let gate7Inventory: LocalRuntimeResourceInventory? = if case .loaded(let value) = localRuntimeResources {
+            value
+        } else {
+            nil
+        }
+        let gate7DashboardAvailable = localRuntimeDashboard != nil
+        do {
+            try localRuntimeDependencies.prepareUISmokeUpdate?()
+        } catch {
+            try? writeLocalRuntimeUISmoke(
+                outputURL: outputURL,
+                result: "fixtureTransitionFailed",
+                plan: nil,
+                outcome: nil,
+                gate7Inventory: gate7Inventory,
+                gate7DashboardAvailable: gate7DashboardAvailable
+            )
+            return
+        }
         await prepareLocalRuntimeUpdate()
         guard case .reviewing(let plan) = localRuntimeUpdate else {
             try? writeLocalRuntimeUISmoke(
                 outputURL: outputURL,
                 result: "prepareFailed",
                 plan: nil,
-                outcome: nil
+                outcome: nil,
+                gate7Inventory: gate7Inventory,
+                gate7DashboardAvailable: gate7DashboardAvailable
             )
             return
         }
@@ -181,7 +202,9 @@ extension AppModel {
             outputURL: outputURL,
             result: outcome?.verification.uiSmokeResult ?? "executionFailed",
             plan: plan,
-            outcome: outcome
+            outcome: outcome,
+            gate7Inventory: gate7Inventory,
+            gate7DashboardAvailable: gate7DashboardAvailable
         )
     }
 
@@ -189,7 +212,9 @@ extension AppModel {
         outputURL: URL,
         result: String,
         plan: RuntimeUpdatePlan?,
-        outcome: RuntimeUpdateOutcome?
+        outcome: RuntimeUpdateOutcome?,
+        gate7Inventory: LocalRuntimeResourceInventory? = nil,
+        gate7DashboardAvailable: Bool? = nil
     ) throws {
         let snapshot: LocalRuntimeDiscoverySnapshot? = if case .loaded(let value) = localRuntimeDiscovery {
             value
@@ -218,7 +243,15 @@ extension AppModel {
             "containerAvailability": inventory?.containers.availability.uiSmokeValue ?? "unknown",
             "containerCount": inventory.map { resourceCount($0.containers) } ?? -1,
             "imageAvailability": inventory?.images.availability.uiSmokeValue ?? "unknown",
-            "imageCount": inventory.map { resourceCount($0.images) } ?? -1
+            "imageCount": inventory.map { resourceCount($0.images) } ?? -1,
+            "volumeAvailability": gate7Inventory?.volumes.availability.uiSmokeValue ?? "unknown",
+            "volumeCount": gate7Inventory.map { resourceCount($0.volumes) } ?? -1,
+            "networkAvailability": gate7Inventory?.networks.availability.uiSmokeValue ?? "unknown",
+            "networkCount": gate7Inventory.map { resourceCount($0.networks) } ?? -1,
+            "registryAvailability": gate7Inventory?.registries.availability.uiSmokeValue ?? "unknown",
+            "registryCount": gate7Inventory.map { resourceCount($0.registries) } ?? -1,
+            "gate7Service": gate7Inventory?.binding.service.state.rawValue ?? "unknown",
+            "dashboardAvailable": gate7DashboardAvailable ?? false
         ]
         try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
             .write(to: outputURL, options: .atomic)

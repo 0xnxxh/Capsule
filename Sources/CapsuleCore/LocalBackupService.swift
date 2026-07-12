@@ -46,7 +46,7 @@ public actor LocalBackupService {
         guard envelope.formatVersion == 1 else {
             throw CapsuleError.unsupportedBackupVersion(envelope.formatVersion)
         }
-        var restoredDocument = envelope.document
+        var restoredDocument = try MetadataStore.migrate(envelope.document)
         let restoredAt = Date()
         for index in restoredDocument.snapshots.indices
             where restoredDocument.snapshots[index].sampledAt != nil {

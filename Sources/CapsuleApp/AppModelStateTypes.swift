@@ -47,6 +47,8 @@ extension AppModel {
         case loading(String)
         case container(LocalContainerDetail)
         case image(LocalImageDetail)
+        case volume(LocalVolumeDetail)
+        case network(LocalNetworkDetail)
         case failed(LocalRuntimeActionFailure)
     }
 
@@ -54,18 +56,24 @@ extension AppModel {
         case container(LocalRuntimeActionPlan)
         case image(LocalRuntimeImageActionPlan)
         case system(LocalRuntimeSystemActionPlan)
+        case resource(LocalResourceActionPlan)
+        case registry(LocalRegistryActionPlan)
     }
 
     enum LocalRuntimeActionIntentState {
         case container(LocalRuntimeActionIntent)
         case image(LocalRuntimeImageActionIntent)
         case system(LocalRuntimeSystemActionIntent)
+        case resource(LocalResourceActionIntent)
+        case registry(LocalRegistryActionIntent)
     }
 
     enum LocalRuntimeActionOutcomeState: Equatable {
         case container(LocalRuntimeActionOutcome)
         case image(LocalRuntimeImageActionOutcome)
         case system(LocalRuntimeSystemActionOutcome)
+        case resource(LocalResourceActionOutcome)
+        case registry(LocalRegistryActionOutcome)
     }
 
     enum LocalRuntimeResourceActionState: Equatable {
@@ -150,6 +158,7 @@ struct LocalRuntimeDependencies {
     let fixtureRootURL: URL?
     let uiSmokeOutputURL: URL?
     let runsUISmoke: Bool
+    let prepareUISmokeUpdate: (@Sendable () throws -> Void)?
     let coreFactory: (@Sendable (MetadataStore) -> LocalRuntimeCoreDependencies)?
 
     init(
@@ -159,6 +168,7 @@ struct LocalRuntimeDependencies {
         fixtureRootURL: URL? = nil,
         uiSmokeOutputURL: URL? = nil,
         runsUISmoke: Bool = false,
+        prepareUISmokeUpdate: (@Sendable () throws -> Void)? = nil,
         coreFactory: (@Sendable (MetadataStore) -> LocalRuntimeCoreDependencies)? = nil
     ) {
         self.discover = discover
@@ -167,6 +177,7 @@ struct LocalRuntimeDependencies {
         self.fixtureRootURL = fixtureRootURL
         self.uiSmokeOutputURL = uiSmokeOutputURL
         self.runsUISmoke = runsUISmoke
+        self.prepareUISmokeUpdate = prepareUISmokeUpdate
         self.coreFactory = coreFactory
     }
 
@@ -177,6 +188,7 @@ struct LocalRuntimeDependencies {
         fixtureRootURL: URL? = nil,
         uiSmokeOutputURL: URL? = nil,
         runsUISmoke: Bool = false,
+        prepareUISmokeUpdate: (@Sendable () throws -> Void)? = nil,
         coreFactory: (@Sendable (MetadataStore) -> LocalRuntimeCoreDependencies)? = nil
     ) {
         self.init(
@@ -186,6 +198,7 @@ struct LocalRuntimeDependencies {
             fixtureRootURL: fixtureRootURL,
             uiSmokeOutputURL: uiSmokeOutputURL,
             runsUISmoke: runsUISmoke,
+            prepareUISmokeUpdate: prepareUISmokeUpdate,
             coreFactory: coreFactory
         )
     }
@@ -210,6 +223,8 @@ struct LocalRuntimeCoreDependencies {
     let refresh: @Sendable (Date, Double) async throws -> LocalRuntimeResourceInventory
     let inspectContainer: @Sendable (LocalContainerIdentity, Date, Double) async throws -> LocalContainerDetail
     let inspectImage: @Sendable (LocalImageIdentity, Date, Double) async throws -> LocalImageDetail
+    let inspectVolume: @Sendable (LocalVolumeIdentity, Date, Double) async throws -> LocalVolumeDetail
+    let inspectNetwork: @Sendable (LocalNetworkIdentity, Date, Double) async throws -> LocalNetworkDetail
     let stats: @Sendable (AppleContainerObservationRequest) async throws -> LocalRuntimeResourceSnapshot<LocalContainerStats>
     let logs: @Sendable (AppleContainerObservationRequest) async throws -> LocalStreamingProcessSession
     let prepareContainer: @Sendable (LocalRuntimeActionIntent, Date) async throws -> LocalRuntimeActionPlan
@@ -218,7 +233,51 @@ struct LocalRuntimeCoreDependencies {
     let executeImage: @Sendable (LocalRuntimeImageActionPlan, LocalRuntimeImageActionConfirmation, Date, Date, @escaping @Sendable (LocalProcessStreamEvent) async -> Void) async throws -> LocalRuntimeImageActionOutcome
     let prepareSystem: @Sendable (LocalRuntimeSystemActionIntent, Date) async throws -> LocalRuntimeSystemActionPlan
     let executeSystem: @Sendable (LocalRuntimeSystemActionPlan, LocalRuntimeSystemActionConfirmation, Date, Date) async throws -> LocalRuntimeSystemActionOutcome
+    let prepareResource: @Sendable (LocalResourceActionIntent, Date) async throws -> LocalResourceActionPlan
+    let executeResource: @Sendable (LocalResourceActionPlan, LocalResourceActionConfirmation, Date, Date) async throws -> LocalResourceActionOutcome
+    let prepareRegistry: @Sendable (LocalRegistryActionIntent, Date) async throws -> LocalRegistryActionPlan
+    let executeRegistry: @Sendable (LocalRegistryActionPlan, LocalRegistryActionConfirmation, OneShotRegistrySecret?, Date, Date) async throws -> LocalRegistryActionOutcome
     let cancelAll: @Sendable () async -> Void
+
+    init(
+        refresh: @escaping @Sendable (Date, Double) async throws -> LocalRuntimeResourceInventory,
+        inspectContainer: @escaping @Sendable (LocalContainerIdentity, Date, Double) async throws -> LocalContainerDetail,
+        inspectImage: @escaping @Sendable (LocalImageIdentity, Date, Double) async throws -> LocalImageDetail,
+        inspectVolume: @escaping @Sendable (LocalVolumeIdentity, Date, Double) async throws -> LocalVolumeDetail = { _, _, _ in throw LocalRuntimeActionFailure.truthUnavailable },
+        inspectNetwork: @escaping @Sendable (LocalNetworkIdentity, Date, Double) async throws -> LocalNetworkDetail = { _, _, _ in throw LocalRuntimeActionFailure.truthUnavailable },
+        stats: @escaping @Sendable (AppleContainerObservationRequest) async throws -> LocalRuntimeResourceSnapshot<LocalContainerStats>,
+        logs: @escaping @Sendable (AppleContainerObservationRequest) async throws -> LocalStreamingProcessSession,
+        prepareContainer: @escaping @Sendable (LocalRuntimeActionIntent, Date) async throws -> LocalRuntimeActionPlan,
+        executeContainer: @escaping @Sendable (LocalRuntimeActionPlan, LocalRuntimeActionConfirmation, Date, Date) async throws -> LocalRuntimeActionOutcome,
+        prepareImage: @escaping @Sendable (LocalRuntimeImageActionIntent, Date) async throws -> LocalRuntimeImageActionPlan,
+        executeImage: @escaping @Sendable (LocalRuntimeImageActionPlan, LocalRuntimeImageActionConfirmation, Date, Date, @escaping @Sendable (LocalProcessStreamEvent) async -> Void) async throws -> LocalRuntimeImageActionOutcome,
+        prepareSystem: @escaping @Sendable (LocalRuntimeSystemActionIntent, Date) async throws -> LocalRuntimeSystemActionPlan,
+        executeSystem: @escaping @Sendable (LocalRuntimeSystemActionPlan, LocalRuntimeSystemActionConfirmation, Date, Date) async throws -> LocalRuntimeSystemActionOutcome,
+        prepareResource: @escaping @Sendable (LocalResourceActionIntent, Date) async throws -> LocalResourceActionPlan = { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+        executeResource: @escaping @Sendable (LocalResourceActionPlan, LocalResourceActionConfirmation, Date, Date) async throws -> LocalResourceActionOutcome = { _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+        prepareRegistry: @escaping @Sendable (LocalRegistryActionIntent, Date) async throws -> LocalRegistryActionPlan = { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+        executeRegistry: @escaping @Sendable (LocalRegistryActionPlan, LocalRegistryActionConfirmation, OneShotRegistrySecret?, Date, Date) async throws -> LocalRegistryActionOutcome = { _, _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+        cancelAll: @escaping @Sendable () async -> Void
+    ) {
+        self.refresh = refresh
+        self.inspectContainer = inspectContainer
+        self.inspectImage = inspectImage
+        self.inspectVolume = inspectVolume
+        self.inspectNetwork = inspectNetwork
+        self.stats = stats
+        self.logs = logs
+        self.prepareContainer = prepareContainer
+        self.executeContainer = executeContainer
+        self.prepareImage = prepareImage
+        self.executeImage = executeImage
+        self.prepareSystem = prepareSystem
+        self.executeSystem = executeSystem
+        self.prepareResource = prepareResource
+        self.executeResource = executeResource
+        self.prepareRegistry = prepareRegistry
+        self.executeRegistry = executeRegistry
+        self.cancelAll = cancelAll
+    }
 
     static func production(
         store: MetadataStore,
@@ -232,6 +291,8 @@ struct LocalRuntimeCoreDependencies {
         let containerService = LocalRuntimeActionService()
         let imageService = AppleContainerImageActionService()
         let systemService = AppleContainerSystemActionService()
+        let resourceService = AppleContainerResourceActionService()
+        let registryService = AppleContainerRegistryActionService()
         let observation = AppleContainerObservationService()
         let container = LocalRuntimeActionCoordinator(
             truth: truth,
@@ -252,10 +313,22 @@ struct LocalRuntimeCoreDependencies {
             executor: systemService,
             auditStore: store
         )
+        let resource = AppleContainerResourceActionCoordinator(
+            truth: truth,
+            executor: resourceService,
+            auditStore: store
+        )
+        let registry = AppleContainerRegistryActionCoordinator(
+            truth: truth,
+            executor: registryService,
+            auditStore: store
+        )
         return Self(
             refresh: { try await truth.capture(sampledAt: $0, timeoutSeconds: $1) },
             inspectContainer: { try await truth.inspectContainer($0, sampledAt: $1, timeoutSeconds: $2) },
             inspectImage: { try await truth.inspectImage($0, sampledAt: $1, timeoutSeconds: $2) },
+            inspectVolume: { try await truth.inspectVolume($0, sampledAt: $1, timeoutSeconds: $2) },
+            inspectNetwork: { try await truth.inspectNetwork($0, sampledAt: $1, timeoutSeconds: $2) },
             stats: { try await observation.stats($0) },
             logs: { try await observation.logs($0) },
             prepareContainer: { try await container.prepare(intent: $0, sampledAt: $1) },
@@ -264,12 +337,18 @@ struct LocalRuntimeCoreDependencies {
             executeImage: { try await image.execute(plan: $0, confirmation: $1, revalidationSampledAt: $2, verificationSampledAt: $3, onEvent: $4) },
             prepareSystem: { try await system.prepare(intent: $0, sampledAt: $1) },
             executeSystem: { try await system.execute(plan: $0, confirmation: $1, revalidationSampledAt: $2, verificationSampledAt: $3) },
+            prepareResource: { try await resource.prepare(intent: $0, sampledAt: $1) },
+            executeResource: { try await resource.execute(plan: $0, confirmation: $1, revalidationSampledAt: $2, verificationSampledAt: $3) },
+            prepareRegistry: { try await registry.prepare(intent: $0, sampledAt: $1) },
+            executeRegistry: { try await registry.execute(plan: $0, confirmation: $1, secret: $2, revalidationSampledAt: $3, verificationSampledAt: $4) },
             cancelAll: {
                 await truth.cancelAll()
                 await observation.cancelAll()
                 await containerService.cancelAll()
                 await imageService.cancelAll()
                 await systemService.cancelAll()
+                await resource.cancelAll()
+                await registry.cancelAll()
             }
         )
     }

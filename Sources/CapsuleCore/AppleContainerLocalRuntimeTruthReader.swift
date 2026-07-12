@@ -53,6 +53,30 @@ public actor AppleContainerLocalRuntimeTruthReader: LocalRuntimeTruthReading {
         )
     }
 
+    public func inspectVolume(
+        _ identity: LocalVolumeIdentity,
+        sampledAt: Date = Date(),
+        timeoutSeconds: Double
+    ) async throws -> LocalVolumeDetail {
+        try await resources.inspectVolume(
+            identity,
+            sampledAt: sampledAt,
+            timeoutSeconds: timeoutSeconds
+        )
+    }
+
+    public func inspectNetwork(
+        _ identity: LocalNetworkIdentity,
+        sampledAt: Date = Date(),
+        timeoutSeconds: Double
+    ) async throws -> LocalNetworkDetail {
+        try await resources.inspectNetwork(
+            identity,
+            sampledAt: sampledAt,
+            timeoutSeconds: timeoutSeconds
+        )
+    }
+
     public func cancelAll() async {
         await discovery.cancelAll()
         await resources.cancelAll()

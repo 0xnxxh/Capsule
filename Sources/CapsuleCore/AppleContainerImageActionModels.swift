@@ -24,6 +24,12 @@ public struct LocalImagePlatform: Equatable, Sendable {
 public enum LocalRuntimeRegistryAuthorization: Equatable, Sendable {
     case blocked
     case anonymousLoopback(host: String, port: Int, runID: String)
+    case authenticatedLoopback(
+        endpoint: LocalRegistryEndpoint,
+        account: LocalRegistryAccount,
+        modifiedAt: Date,
+        runID: String
+    )
 
     public static func controlledAnonymousLoopback(
         host: String,
@@ -39,18 +45,54 @@ public enum LocalRuntimeRegistryAuthorization: Equatable, Sendable {
         return .anonymousLoopback(host: host, port: port, runID: runID)
     }
 
+    public static func controlledAuthenticatedLoopback(
+        identity: LocalRegistryIdentity,
+        runID: String
+    ) throws -> Self {
+        guard runID.hasPrefix("capsule-g7-"),
+              Self.validRunID(runID),
+              identity.endpoint.rawValue.hasPrefix("\(runID).localhost:") else {
+            throw LocalRuntimeActionFailure.registryNotAuthorized
+        }
+        return .authenticatedLoopback(
+            endpoint: identity.endpoint,
+            account: identity.account,
+            modifiedAt: identity.modifiedAt,
+            runID: runID
+        )
+    }
+
     func validate(reference: LocalImageReference) throws {
-        guard case .anonymousLoopback(let host, let port, let runID) = self,
-              reference.rawValue.hasPrefix("\(host):\(port)/\(runID)") else {
+        switch self {
+        case .anonymousLoopback(let host, let port, let runID):
+            guard reference.rawValue.hasPrefix("\(host):\(port)/\(runID)") else {
+                throw LocalRuntimeActionFailure.registryNotAuthorized
+            }
+        case .authenticatedLoopback(let endpoint, _, _, let runID):
+            guard reference.rawValue.hasPrefix("\(endpoint.rawValue)/\(runID)/") else {
+                throw LocalRuntimeActionFailure.registryNotAuthorized
+            }
+        case .blocked:
             throw LocalRuntimeActionFailure.registryNotAuthorized
         }
     }
 
-    var verificationKey: String? {
-        guard case .anonymousLoopback(let host, let port, let runID) = self else {
-            return nil
+    func validate(inventory: LocalRuntimeResourceInventory) throws {
+        switch self {
+        case .anonymousLoopback:
+            return
+        case .authenticatedLoopback(let endpoint, let account, let modifiedAt, _):
+            let registries = try inventory.registries.requireAvailable()
+            guard registries.contains(where: {
+                $0.endpoint == endpoint
+                    && $0.account == account
+                    && $0.modifiedAt == modifiedAt
+            }) else {
+                throw LocalRuntimeActionFailure.stateDrift
+            }
+        case .blocked:
+            throw LocalRuntimeActionFailure.registryNotAuthorized
         }
-        return "\(host):\(port):\(runID)"
     }
 
     private static func validRunID(_ value: String) -> Bool {

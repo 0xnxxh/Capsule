@@ -1,6 +1,6 @@
 # Capsule 工程架构
 
-状态：Gate 0–6 Verified
+状态：Gate 0–7 Verified
 最后更新：2026-07-12
 
 ## 当前仓库事实
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal、typed Remote Docker/Compose read + mutation adapter，以及 typed LocalProcessRunner、AppleContainerAdapter/Coordinator、独立 AppleContainerVersionManager 与 Local Runtime UI。
+- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal、typed Remote Docker/Compose read + mutation adapter，以及 typed LocalProcessRunner、AppleContainerAdapter/Coordinator、独立 AppleContainerVersionManager、Local Runtime resources/registry/history/diagnostics 与 Local Runtime UI。
 
 ## 当前模块与数据流
 
@@ -23,7 +23,8 @@ flowchart LR
   Model --> Command["RemoteCommandCoordinator"]
   Model --> Terminal["SSHTerminalCoordinator"]
   Model --> Docker["RemoteDockerCoordinator"]
-  Model --> LocalRuntime["AppleContainerCoordinator / VersionManager"]
+  Model --> LocalRuntime["AppleContainer coordinators / VersionManager"]
+  Model --> LocalMetadata["Local Runtime History / Presets"]
   Refresh --> SSH["SSHProbeService"]
   Command --> CommandSSH["RemoteCommandService"]
   Terminal --> TerminalSSH["SSHTerminalService"]
@@ -33,6 +34,7 @@ flowchart LR
   LocalRuntime --> AppleMetadata["Apple official release metadata"]
   LocalRuntime --> Installer["System Installer visible handoff"]
   LocalAdapter --> LocalProcess["LocalProcessRunner"]
+  LocalRuntime --> RegistryInput["Typed Registry Secret Input Runner"]
   Model --> Emulator["TerminalEmulatorAdapter / WKWebView"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
@@ -42,6 +44,7 @@ flowchart LR
   Snapshot --> Store
   Model --> Audit["AuditRecord"]
   Audit --> Store
+  LocalMetadata --> Store
 ```
 
 ### `CapsuleApp`
@@ -51,7 +54,8 @@ flowchart LR
 - `AppModel` coordinates UI state and cross-store rollback；view 不直接持有 secret。
 - `BackgroundRefreshScheduler` 只在 active scene + unlocked Vault 运行；`HostRefreshCoordinator` owns Host reservation、全局并发 8 和 cancellation lifecycle。
 - UI 只消费 typed domain model，不解析 SSH raw output。
-- Local Runtime UI 分别持有 discovery、immutable update plan 与 outcome 状态；不构造 argv、不乐观写 installed state。
+- Local Runtime UI 分别持有 discovery、resource inventory/detail、immutable action/update plan、dashboard 与 outcome 状态；不构造 argv、不乐观写 runtime state。
+- Registry `SecureField` 在创建 async task 前复制到一次性 immutable secret 并同步清空；AppModel 不保存 secret string。
 
 ### `CapsuleCore`
 
@@ -72,6 +76,10 @@ flowchart LR
 - `RemoteDockerCoordinator`：current Host/Vault/Known Host revalidation、runtime-only sampled/Last-Known state、immutable mutation plan/confirmation、state drift、post-action truth、Audit 与 cancel-waits-for-cleanup lifecycle。
 - `LocalProcessRunner`：绝对 executable + argv、allowlisted environment、timeout/cancellation、stdout/stderr/combined bounds；拒绝 shell/launcher 及其 symlink。
 - `AppleContainerAdapter` / `AppleContainerCoordinator`：固定 `/usr/local/bin/container` 的 read-only version/status/help/list JSON discovery，独立报告 host/binary/version/service/capability/running-resource truth。
+- `AppleContainerResourceAdapter` / resource action coordinators：volume/network/container/image/registry typed read 与 mutation，绑定 exact identity、dependency、capability、sampled truth、impact、confirmation 与 five-outcome verification。
+- `LocalRegistrySecretInputRunner`：只服务 registry login 的 typed one-shot stdin；普通 `LocalProcessRunner` 继续禁止 stdin，secret 不进入 argv/environment/result/error。
+- `LocalRuntimeDashboard`：从当前 inventory 投影 CLI/service/capability、各资源域 availability/count/issue/sampled state，不持久化 runtime truth。
+- `LocalRuntimeHistoryProjection` / `LocalRuntimeMetadata` / `LocalRuntimeDiagnostics`：把 action outcome 投影为 bounded redacted history、typed presets/preferences 与 privacy-safe atomic diagnostics export；Audit 仍为独立安全事件流。
 - `AppleOfficialReleaseClient` / `AppleContainerVersionManager`：official stable signed metadata、immutable request/plan/confirmation、receipt/tool/host binding、两阶段 drift、private artifact/digest/signature、Installer handoff 与 bounded post-truth polling。
 - `RemoteDockerService`：把 adapter 生成的 typed command 交给共享 SSH exec transport；read 与 mutation 各自使用 bounded output policy、timeout、dispatch-state mapping 和 tracked cleanup。
 
@@ -88,6 +96,7 @@ flowchart LR
 
 - 默认目录：`~/Library/Application Support/Capsule`；override：`CAPSULE_DATA_DIR`。
 - metadata：`metadata.json`；Vault：`credentials.vault`；Vault domain：`capsule-vault`。
+- metadata format 2 新增 bounded `localRuntimeHistory`、typed `localRuntimePresets` 与 retention preferences；format 1 先完整 decode/validate 后迁移，失败保持旧磁盘与内存状态。
 - metadata 与 Vault 的组合变更使用 candidate state + rollback，不能出现 Host 引用未保存 credential；目录/文件权限固定为 `0700`/`0600`。
 - 默认 backup 只导出 metadata；encrypted Vault 需单独显式导出。metadata restore 校验 unlocked Vault 的磁盘/内存 envelope、UUID 和 credential kind；Vault restore 在 Argon2 前校验 KDF 范围，并校验当前 metadata UUID/kind，成功后返回 locked。
 - 不探测身份切换前的目录、环境变量或 Vault domain，不提供 silent fallback。
@@ -145,9 +154,11 @@ flowchart TB
 ### `AppleContainerAdapter`
 
 - 只管理本机 Apple `container` CLI，不经过 SSH。
-- 本地 `ProcessRunner` 只接受 executable + argv + bounded environment，不接受 `/bin/sh -c` 拼接用户输入。
+- 本地 `ProcessRunner` 只接受 executable + argv + bounded environment，不接受 `/bin/sh -c` 拼接用户输入；registry login 的 stdin 由独立 typed one-shot runner 持有。
 - adapter 是 Apple `container` version differences、capability 和 parsing 的唯一 owner。
 - mutation 成功后重新查询 CLI truth；failure 不乐观写入假状态。
+- volume/network create/delete/prune 绑定 exact dependency/eligible set；built-in/in-use/drift fail closed，Apple 1.0.0/1.1.0 不存在的 force flag 不得发明。
+- registry login/logout 绑定 endpoint/account/credential metadata identity；Apple CLI Keychain 是 secret owner，Capsule 只保存非秘密 identity/outcome metadata。
 
 ### `AppleContainerVersionManager`
 
@@ -177,8 +188,9 @@ flowchart TB
 | Remote Docker/Compose mutation | Verified | destructive dependency、stale impact、wrong target、unknown remote outcome | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
 | Local process execution | Verified | argv injection、env leak、hung process | `LocalProcessRunner` |
 | Apple runtime update | Verified | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
-| Apple container resources/actions | Verified | arbitrary argv、resource drift、unbounded stream、unknown local outcome | `AppleContainerResourceCoordinator` / typed action coordinators |
-| Registry credentials | Planned | secret in argv/history/logs | future credential policy |
+| Apple container resources/actions | Verified | arbitrary argv、dependency/resource drift、unbounded stream、unknown local outcome | `AppleContainerResourceCoordinator` / typed action coordinators |
+| Registry credentials | Verified | secret in argv/history/logs、wrong endpoint/account deletion | `AppleContainerRegistryActionCoordinator` / `LocalRegistrySecretInputRunner` / Apple CLI Keychain |
+| Local Runtime workflow metadata | Verified | runtime truth persistence、secret/raw-output leakage、migration partial write | `MetadataStore` / `LocalRuntimeHistoryProjection` / `LocalRuntimeDiagnostics` |
 
 ## 测试分层
 
@@ -187,7 +199,7 @@ flowchart TB
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
 - SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
 - Remote Docker/Compose integration：多版本 Linux fixtures、read + mutation CLI parity、impact/confirmation/drift、partial application、timeout/cancellation、large output、post-action refresh 与 cleanup。
-- Local Apple `container` integration：Gate 5 discovery/version/update 与 Gate 6 system/container/image typed resource/action 均已验证，包含 immutable plan、impact、drift、five outcomes、streaming 和 Audit。真实验证使用 run-ID scoped APFS clone app-root、loopback anonymous registry、完整前后 inventory 与 service restoration；full regression/release matrix 已通过。
+- Local Apple `container` integration：Gate 5 discovery/version/update、Gate 6 system/container/image 与 Gate 7 volume/network/registry/dashboard/history/diagnostics 均已验证，包含 immutable plan、impact、drift、five outcomes、streaming、typed stdin、Audit/History separation。真实 Gate 7 验证使用 run-ID resources、authenticated loopback registry、独立临时 Keychain、完整前后 inventory/service/default/search-list capture；cleanup 后零残留且 full regression/release matrix 通过。
 - App release：package、codesign、plist、launch with isolated data directory。
 
 ## 依赖与变更规则

@@ -16,6 +16,8 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(inventory.containers.availability, .unavailable(.serviceNotRunning))
         XCTAssertEqual(inventory.images.availability, .unavailable(.serviceNotRunning))
+        XCTAssertEqual(inventory.volumes.availability, .unavailable(.serviceNotRunning))
+        XCTAssertEqual(inventory.networks.availability, .unavailable(.serviceNotRunning))
         let stoppedOperations = await reader.operations()
         XCTAssertEqual(stoppedOperations, [])
     }
@@ -53,6 +55,8 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
         let binding = try makeBinding()
         await reader.setContainers([container(binding: binding, sampledAt: 100)])
         await reader.setImages([image(binding: binding, sampledAt: 100)])
+        await reader.setVolumes([volume(sampledAt: 100)])
+        await reader.setNetworks([network(sampledAt: 100)])
         let coordinator = AppleContainerResourceCoordinator(reader: reader)
 
         let first = await coordinator.refresh(
@@ -62,9 +66,12 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
         )
         XCTAssertEqual(first.containers.values.count, 1)
         XCTAssertEqual(first.images.values.count, 1)
+        XCTAssertEqual(first.volumes.values.count, 1)
+        XCTAssertEqual(first.networks.values.count, 1)
 
         await reader.setContainers([container(binding: binding, sampledAt: 200)])
         await reader.setFailure(.parserFailure(.imageList), for: .listImages)
+        await reader.setFailure(.parserFailure(.volumeList), for: .listVolumes)
         let second = await coordinator.refresh(
             binding: binding,
             sampledAt: Date(timeIntervalSince1970: 200),
@@ -76,6 +83,10 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
         XCTAssertEqual(second.images.availability, .lastKnown(.parserFailure))
         XCTAssertEqual(second.images.lastKnownValues, first.images.values)
         XCTAssertEqual(second.images.lastSuccessfulSampledAt, Date(timeIntervalSince1970: 100))
+        XCTAssertEqual(second.volumes.availability, .lastKnown(.parserFailure))
+        XCTAssertEqual(second.volumes.lastKnownValues, first.volumes.values)
+        XCTAssertEqual(second.networks.availability, .available)
+        XCTAssertEqual(second.networks.provenance?.sampledAt, Date(timeIntervalSince1970: 200))
     }
 
     func testCancellationPreservesPreviousInventory() async throws {
@@ -135,6 +146,56 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
             return false
         }
         XCTAssertEqual(inspectOperations, [])
+    }
+
+    func testVolumeAndNetworkInspectRequireCurrentIdentity() async throws {
+        let reader = ResourceReaderStub()
+        let binding = try makeBinding()
+        await reader.setContainers([])
+        await reader.setImages([])
+        await reader.setVolumes([volume(sampledAt: 100)])
+        await reader.setNetworks([network(sampledAt: 100)])
+        let coordinator = AppleContainerResourceCoordinator(reader: reader)
+        let inventory = await coordinator.refresh(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 100),
+            timeoutSeconds: 10
+        )
+        let volumeIdentity = try LocalVolumeIdentity(
+            binding: binding,
+            sampledAt: inventory.volumes.provenance!.sampledAt,
+            id: inventory.volumes.values[0].id
+        )
+        let networkIdentity = try LocalNetworkIdentity(
+            binding: binding,
+            sampledAt: inventory.networks.provenance!.sampledAt,
+            id: inventory.networks.values[0].id
+        )
+
+        let volumeDetail = try await coordinator.inspectVolume(
+            volumeIdentity,
+            sampledAt: Date(timeIntervalSince1970: 101),
+            timeoutSeconds: 10
+        )
+        let networkDetail = try await coordinator.inspectNetwork(
+            networkIdentity,
+            sampledAt: Date(timeIntervalSince1970: 101),
+            timeoutSeconds: 10
+        )
+        XCTAssertEqual(volumeDetail.summary.id, volumeIdentity.id)
+        XCTAssertEqual(networkDetail.summary.id, networkIdentity.id)
+
+        let stale = try LocalVolumeIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 99),
+            id: volumeIdentity.id
+        )
+        do {
+            _ = try await coordinator.inspectVolume(stale, timeoutSeconds: 10)
+            XCTFail("Expected stale volume identity rejection")
+        } catch {
+            XCTAssertEqual(error as? AppleContainerFailure, .invalidRequest)
+        }
     }
 
     private func makeBinding(
@@ -199,11 +260,39 @@ final class AppleContainerResourceCoordinatorTests: XCTestCase {
             variants: []
         )
     }
+
+    private func volume(sampledAt: TimeInterval) -> LocalVolumeSummary {
+        LocalVolumeSummary(
+            id: try! LocalVolumeResourceID("capsule-g7-volume"),
+            driver: "local",
+            format: "ext4",
+            createdAt: Date(timeIntervalSince1970: sampledAt),
+            labels: [:],
+            options: [:],
+            sizeBytes: 1_024,
+            isAnonymous: false
+        )
+    }
+
+    private func network(sampledAt: TimeInterval) -> LocalNetworkSummary {
+        LocalNetworkSummary(
+            id: try! LocalNetworkResourceID("capsule-g7-network"),
+            mode: "nat",
+            createdAt: Date(timeIntervalSince1970: sampledAt),
+            labels: [:],
+            plugin: "container-network-vmnet",
+            ipv4Subnet: "192.168.64.0/24",
+            ipv6Subnet: nil,
+            isBuiltin: false
+        )
+    }
 }
 
 private actor ResourceReaderStub: AppleContainerResourceReading {
     private var containerValues: [LocalContainerSummary] = []
     private var imageValues: [LocalImageSummary] = []
+    private var volumeValues: [LocalVolumeSummary] = []
+    private var networkValues: [LocalNetworkSummary] = []
     private var failures: [ResourceOperationKey: AppleContainerFailure] = [:]
     private var recorded: [AppleContainerResourceReadOperation] = []
 
@@ -242,6 +331,24 @@ private actor ResourceReaderStub: AppleContainerResourceReading {
                 throw AppleContainerFailure.parserFailure(.imageInspect)
             }
             return .imageDetail(LocalImageDetail(summary: value))
+        case .listVolumes:
+            return .volumes(.available(volumeValues, provenance: provenance))
+        case .inspectVolume(let identity):
+            guard let value = volumeValues.first(where: { $0.id == identity.id }) else {
+                throw AppleContainerFailure.parserFailure(.volumeInspect)
+            }
+            return .volumeDetail(LocalVolumeDetail(summary: value, source: "/tmp/volume"))
+        case .listNetworks:
+            return .networks(.available(networkValues, provenance: provenance))
+        case .inspectNetwork(let identity):
+            guard let value = networkValues.first(where: { $0.id == identity.id }) else {
+                throw AppleContainerFailure.parserFailure(.networkInspect)
+            }
+            return .networkDetail(
+                LocalNetworkDetail(summary: value, ipv4Gateway: "192.168.64.1", options: [:])
+            )
+        case .listRegistries:
+            return .registries(.available([], provenance: provenance))
         }
     }
 
@@ -249,6 +356,8 @@ private actor ResourceReaderStub: AppleContainerResourceReading {
 
     func setContainers(_ values: [LocalContainerSummary]) { containerValues = values }
     func setImages(_ values: [LocalImageSummary]) { imageValues = values }
+    func setVolumes(_ values: [LocalVolumeSummary]) { volumeValues = values }
+    func setNetworks(_ values: [LocalNetworkSummary]) { networkValues = values }
     func setFailure(
         _ failure: AppleContainerFailure?,
         for operation: AppleContainerResourceReadOperation
@@ -263,6 +372,11 @@ private enum ResourceOperationKey: Hashable {
     case inspectContainer
     case listImages
     case inspectImage
+    case listVolumes
+    case inspectVolume
+    case listNetworks
+    case inspectNetwork
+    case listRegistries
 
     init(_ operation: AppleContainerResourceReadOperation) {
         switch operation {
@@ -270,6 +384,11 @@ private enum ResourceOperationKey: Hashable {
         case .inspectContainer: self = .inspectContainer
         case .listImages: self = .listImages
         case .inspectImage: self = .inspectImage
+        case .listVolumes: self = .listVolumes
+        case .inspectVolume: self = .inspectVolume
+        case .listNetworks: self = .listNetworks
+        case .inspectNetwork: self = .inspectNetwork
+        case .listRegistries: self = .listRegistries
         }
     }
 }

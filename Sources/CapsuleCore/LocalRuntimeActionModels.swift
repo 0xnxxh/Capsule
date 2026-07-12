@@ -7,6 +7,8 @@ public enum LocalRuntimeActionFailure: Error, Equatable, Sendable {
     case serviceUnavailable
     case truthUnavailable
     case impactUnavailable
+    case resourceInUse
+    case protectedResource
     case confirmationMismatch
     case confirmationRequired
     case planExpired
@@ -179,6 +181,8 @@ public enum LocalRuntimeActionImpactKind: String, Equatable, Sendable {
     case image
     case mount
     case network
+    case volume
+    case registry
 }
 
 public struct LocalRuntimeActionImpactObject: Equatable, Sendable {

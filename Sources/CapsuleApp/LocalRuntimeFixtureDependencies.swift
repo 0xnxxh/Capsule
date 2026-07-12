@@ -40,6 +40,9 @@ extension LocalRuntimeDependencies {
             fixtureRootURL: paths.rootURL,
             uiSmokeOutputURL: URL(fileURLWithPath: outputPath).standardizedFileURL,
             runsUISmoke: true,
+            prepareUISmokeUpdate: {
+                try paths.writeServiceState(.stopped)
+            },
             coreFactory: { store in
                 .production(
                     store: store,
@@ -49,6 +52,7 @@ extension LocalRuntimeDependencies {
             }
         )
     }
+
 }
 
 private struct PackagedLocalRuntimeFixturePaths: Sendable {
@@ -107,6 +111,21 @@ private struct PackagedLocalRuntimeFixturePaths: Sendable {
               FileManager.default.fileExists(atPath: targetURL.path) else {
             throw LocalRuntimeFixtureFailure.unsafeTarget
         }
+    }
+
+    func writeServiceState(_ state: AppleContainerServiceStateValue) throws {
+        let running = state == .running
+        let payload: [String: Any] = [
+            "apiServerAppName": running ? "container-apiserver" : "",
+            "apiServerBuild": running ? "release" : "",
+            "apiServerCommit": running ? "ui-server" : "",
+            "apiServerVersion": running ? "1.1.0" : "",
+            "appRoot": running ? "/private/tmp/capsule-ui" : "",
+            "installRoot": running ? "/usr/local" : "",
+            "status": state.rawValue,
+        ]
+        try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
+            .write(to: rootURL.appendingPathComponent("status.json"), options: .atomic)
     }
 }
 

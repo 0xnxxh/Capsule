@@ -1,13 +1,18 @@
-# Graph Report - .  (2026-07-12)
+# Graph Report - capsule  (2026-07-12)
 
 ## Corpus Check
-- 321 files · ~293,394 words
+- 388 files · ~364,960 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5095 nodes · 14739 edges · 200 communities (161 shown, 39 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1142 edges (avg confidence: 0.81)
+- 8248 nodes · 23127 edges · 349 communities (304 shown, 45 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 1825 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `d494783d`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - [[_COMMUNITY_xterm Core Services|xterm Core Services]]
@@ -150,11 +155,9 @@
 - [[_COMMUNITY_Terminal Paste Safety|Terminal Paste Safety]]
 - [[_COMMUNITY_Command Execution Design|Command Execution Design]]
 - [[_COMMUNITY_Command Palette Design|Command Palette Design]]
-- [[_COMMUNITY_Generic Operation States|Generic Operation States]]
 - [[_COMMUNITY_Terminal Bridge Decoder Tests|Terminal Bridge Decoder Tests]]
 - [[_COMMUNITY_Docker Adapter Tests|Docker Adapter Tests]]
 - [[_COMMUNITY_Docker Mutation Integration Tests|Docker Mutation Integration Tests]]
-- [[_COMMUNITY_Docker Mutation Request Tests|Docker Mutation Request Tests]]
 - [[_COMMUNITY_Capsule Delivery Journal|Capsule Delivery Journal]]
 - [[_COMMUNITY_Code Reuse Guidelines|Code Reuse Guidelines]]
 - [[_COMMUNITY_Capsule Repository Governance|Capsule Repository Governance]]
@@ -172,7 +175,6 @@
 - [[_COMMUNITY_App Navigation Destinations|App Navigation Destinations]]
 - [[_COMMUNITY_Terminal Bridge Events|Terminal Bridge Events]]
 - [[_COMMUNITY_Runtime Activity Tracking|Runtime Activity Tracking]]
-- [[_COMMUNITY_Gate Five Delivery|Gate Five Delivery]]
 - [[_COMMUNITY_WebKit Terminal Runtime|WebKit Terminal Runtime]]
 - [[_COMMUNITY_SwiftUI Terminal WebView|SwiftUI Terminal WebView]]
 - [[_COMMUNITY_Remote Command Activity|Remote Command Activity]]
@@ -210,18 +212,167 @@
 - [[_COMMUNITY_Trellis Scripts Package|Trellis Scripts Package]]
 - [[_COMMUNITY_Integration Fixture Entrypoint|Integration Fixture Entrypoint]]
 - [[_COMMUNITY_Developer Workspace Journal|Developer Workspace Journal]]
+- [[_COMMUNITY_Community 200|Community 200]]
+- [[_COMMUNITY_Community 201|Community 201]]
+- [[_COMMUNITY_Community 202|Community 202]]
+- [[_COMMUNITY_Community 203|Community 203]]
+- [[_COMMUNITY_Community 204|Community 204]]
+- [[_COMMUNITY_Community 205|Community 205]]
+- [[_COMMUNITY_Community 206|Community 206]]
+- [[_COMMUNITY_Community 207|Community 207]]
+- [[_COMMUNITY_Community 208|Community 208]]
+- [[_COMMUNITY_Community 209|Community 209]]
+- [[_COMMUNITY_Community 210|Community 210]]
+- [[_COMMUNITY_Community 211|Community 211]]
+- [[_COMMUNITY_Community 212|Community 212]]
+- [[_COMMUNITY_Community 213|Community 213]]
+- [[_COMMUNITY_Community 214|Community 214]]
+- [[_COMMUNITY_Community 215|Community 215]]
+- [[_COMMUNITY_Community 216|Community 216]]
+- [[_COMMUNITY_Community 217|Community 217]]
+- [[_COMMUNITY_Community 218|Community 218]]
+- [[_COMMUNITY_Community 219|Community 219]]
+- [[_COMMUNITY_Community 220|Community 220]]
+- [[_COMMUNITY_Community 221|Community 221]]
+- [[_COMMUNITY_Community 222|Community 222]]
+- [[_COMMUNITY_Community 223|Community 223]]
+- [[_COMMUNITY_Community 224|Community 224]]
+- [[_COMMUNITY_Community 225|Community 225]]
+- [[_COMMUNITY_Community 226|Community 226]]
+- [[_COMMUNITY_Community 227|Community 227]]
+- [[_COMMUNITY_Community 228|Community 228]]
+- [[_COMMUNITY_Community 229|Community 229]]
+- [[_COMMUNITY_Community 230|Community 230]]
+- [[_COMMUNITY_Community 231|Community 231]]
+- [[_COMMUNITY_Community 232|Community 232]]
+- [[_COMMUNITY_Community 233|Community 233]]
+- [[_COMMUNITY_Community 234|Community 234]]
+- [[_COMMUNITY_Community 235|Community 235]]
+- [[_COMMUNITY_Community 236|Community 236]]
+- [[_COMMUNITY_Community 237|Community 237]]
+- [[_COMMUNITY_Community 238|Community 238]]
+- [[_COMMUNITY_Community 239|Community 239]]
+- [[_COMMUNITY_Community 240|Community 240]]
+- [[_COMMUNITY_Community 241|Community 241]]
+- [[_COMMUNITY_Community 242|Community 242]]
+- [[_COMMUNITY_Community 243|Community 243]]
+- [[_COMMUNITY_Community 244|Community 244]]
+- [[_COMMUNITY_Community 245|Community 245]]
+- [[_COMMUNITY_Community 246|Community 246]]
+- [[_COMMUNITY_Community 247|Community 247]]
+- [[_COMMUNITY_Community 248|Community 248]]
+- [[_COMMUNITY_Community 249|Community 249]]
+- [[_COMMUNITY_Community 250|Community 250]]
+- [[_COMMUNITY_Community 251|Community 251]]
+- [[_COMMUNITY_Community 252|Community 252]]
+- [[_COMMUNITY_Community 253|Community 253]]
+- [[_COMMUNITY_Community 254|Community 254]]
+- [[_COMMUNITY_Community 255|Community 255]]
+- [[_COMMUNITY_Community 256|Community 256]]
+- [[_COMMUNITY_Community 257|Community 257]]
+- [[_COMMUNITY_Community 258|Community 258]]
+- [[_COMMUNITY_Community 259|Community 259]]
+- [[_COMMUNITY_Community 260|Community 260]]
+- [[_COMMUNITY_Community 261|Community 261]]
+- [[_COMMUNITY_Community 262|Community 262]]
+- [[_COMMUNITY_Community 263|Community 263]]
+- [[_COMMUNITY_Community 264|Community 264]]
+- [[_COMMUNITY_Community 265|Community 265]]
+- [[_COMMUNITY_Community 266|Community 266]]
+- [[_COMMUNITY_Community 267|Community 267]]
+- [[_COMMUNITY_Community 268|Community 268]]
+- [[_COMMUNITY_Community 269|Community 269]]
+- [[_COMMUNITY_Community 270|Community 270]]
+- [[_COMMUNITY_Community 271|Community 271]]
+- [[_COMMUNITY_Community 272|Community 272]]
+- [[_COMMUNITY_Community 273|Community 273]]
+- [[_COMMUNITY_Community 274|Community 274]]
+- [[_COMMUNITY_Community 275|Community 275]]
+- [[_COMMUNITY_Community 276|Community 276]]
+- [[_COMMUNITY_Community 277|Community 277]]
+- [[_COMMUNITY_Community 278|Community 278]]
+- [[_COMMUNITY_Community 279|Community 279]]
+- [[_COMMUNITY_Community 280|Community 280]]
+- [[_COMMUNITY_Community 281|Community 281]]
+- [[_COMMUNITY_Community 282|Community 282]]
+- [[_COMMUNITY_Community 283|Community 283]]
+- [[_COMMUNITY_Community 284|Community 284]]
+- [[_COMMUNITY_Community 285|Community 285]]
+- [[_COMMUNITY_Community 286|Community 286]]
+- [[_COMMUNITY_Community 287|Community 287]]
+- [[_COMMUNITY_Community 288|Community 288]]
+- [[_COMMUNITY_Community 289|Community 289]]
+- [[_COMMUNITY_Community 290|Community 290]]
+- [[_COMMUNITY_Community 291|Community 291]]
+- [[_COMMUNITY_Community 292|Community 292]]
+- [[_COMMUNITY_Community 293|Community 293]]
+- [[_COMMUNITY_Community 294|Community 294]]
+- [[_COMMUNITY_Community 295|Community 295]]
+- [[_COMMUNITY_Community 296|Community 296]]
+- [[_COMMUNITY_Community 297|Community 297]]
+- [[_COMMUNITY_Community 298|Community 298]]
+- [[_COMMUNITY_Community 299|Community 299]]
+- [[_COMMUNITY_Community 300|Community 300]]
+- [[_COMMUNITY_Community 301|Community 301]]
+- [[_COMMUNITY_Community 302|Community 302]]
+- [[_COMMUNITY_Community 303|Community 303]]
+- [[_COMMUNITY_Community 304|Community 304]]
+- [[_COMMUNITY_Community 305|Community 305]]
+- [[_COMMUNITY_Community 306|Community 306]]
+- [[_COMMUNITY_Community 307|Community 307]]
+- [[_COMMUNITY_Community 308|Community 308]]
+- [[_COMMUNITY_Community 309|Community 309]]
+- [[_COMMUNITY_Community 310|Community 310]]
+- [[_COMMUNITY_Community 311|Community 311]]
+- [[_COMMUNITY_Community 312|Community 312]]
+- [[_COMMUNITY_Community 313|Community 313]]
+- [[_COMMUNITY_Community 314|Community 314]]
+- [[_COMMUNITY_Community 315|Community 315]]
+- [[_COMMUNITY_Community 316|Community 316]]
+- [[_COMMUNITY_Community 317|Community 317]]
+- [[_COMMUNITY_Community 318|Community 318]]
+- [[_COMMUNITY_Community 319|Community 319]]
+- [[_COMMUNITY_Community 320|Community 320]]
+- [[_COMMUNITY_Community 321|Community 321]]
+- [[_COMMUNITY_Community 322|Community 322]]
+- [[_COMMUNITY_Community 325|Community 325]]
+- [[_COMMUNITY_Community 326|Community 326]]
+- [[_COMMUNITY_Community 327|Community 327]]
+- [[_COMMUNITY_Community 328|Community 328]]
+- [[_COMMUNITY_Community 329|Community 329]]
+- [[_COMMUNITY_Community 330|Community 330]]
+- [[_COMMUNITY_Community 331|Community 331]]
+- [[_COMMUNITY_Community 332|Community 332]]
+- [[_COMMUNITY_Community 333|Community 333]]
+- [[_COMMUNITY_Community 335|Community 335]]
+- [[_COMMUNITY_Community 336|Community 336]]
+- [[_COMMUNITY_Community 338|Community 338]]
+- [[_COMMUNITY_Community 339|Community 339]]
+- [[_COMMUNITY_Community 340|Community 340]]
+- [[_COMMUNITY_Community 341|Community 341]]
+- [[_COMMUNITY_Community 342|Community 342]]
+- [[_COMMUNITY_Community 343|Community 343]]
+- [[_COMMUNITY_Community 346|Community 346]]
+- [[_COMMUNITY_Community 348|Community 348]]
+- [[_COMMUNITY_Community 350|Community 350]]
+- [[_COMMUNITY_Community 351|Community 351]]
+- [[_COMMUNITY_Community 352|Community 352]]
+- [[_COMMUNITY_Community 353|Community 353]]
+- [[_COMMUNITY_Community 354|Community 354]]
+- [[_COMMUNITY_Community 355|Community 355]]
+- [[_COMMUNITY_Community 356|Community 356]]
 
 ## God Nodes (most connected - your core abstractions)
 1. `$` - 403 edges
-2. `String` - 370 edges
-3. `CapsuleCore` - 164 edges
-4. `Foundation` - 139 edges
-5. `d` - 137 edges
-6. `i()` - 112 edges
-7. `s()` - 96 edges
-8. `u` - 86 edges
-9. `CapsuleError` - 86 edges
-10. `EncryptedCredentialVault` - 86 edges
+2. `String` - 368 edges
+3. `Foundation` - 202 edges
+4. `CapsuleCore` - 198 edges
+5. `path` - 148 edges
+6. `d` - 137 edges
+7. `LocalRuntimeResourceInventory` - 123 edges
+8. `i()` - 112 edges
+9. `AppleContainerRuntimeBinding` - 109 edges
+10. `s()` - 96 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Repository Evidence Rule` --semantically_similar_to--> `Evidence-First Workflow`  [INFERRED] [semantically similar]
@@ -257,35 +408,35 @@
 - **Command Palette Action Families** — images_07_command_palette_contextual_host_action, images_07_command_palette_sftp_dual_pane, images_07_command_palette_unhealthy_host_navigation, images_07_command_palette_audit_log_navigation [INFERRED 0.95]
 - **Local Audit Governance Surface** — images_10_audit_settings_local_audit_log, images_10_audit_settings_audit_event_outcomes, images_10_audit_settings_host_bound_audit_records, images_10_audit_settings_security_settings_panel, images_10_audit_settings_telemetry_control, images_10_audit_settings_audit_retention_controls [EXTRACTED 1.00]
 
-## Communities (200 total, 39 thin omitted)
+## Communities (349 total, 45 thin omitted)
 
 ### Community 0 - "xterm Core Services"
 Cohesion: 0.02
-Nodes (110): $, addDecoration(), _addLineToZone(), _addMouseDownListeners(), addRefreshCallback(), ae(), _announceCharacters(), _applyScrollModifier() (+102 more)
+Nodes (113): $, addDecoration(), _addLineToZone(), _addMouseDownListeners(), addRefreshCallback(), _applyScrollModifier(), _areCoordsInSelection(), areSelectionValuesReversed() (+105 more)
 
 ### Community 1 - "xterm Selection Modes"
 Cohesion: 0.02
-Nodes (20): clearSelection(), contains(), createInstance(), deregister(), disable(), _dragScroll(), enable(), _handleBufferActivate() (+12 more)
+Nodes (12): createInstance(), deregister(), _dragScroll(), enable(), _handleSelectionChange(), hasRenderer(), register(), selectAll() (+4 more)
 
 ### Community 2 - "xterm Buffer Links"
 Cohesion: 0.04
-Nodes (42): addLineToLink(), addMarker(), _askForLink(), _batchedMemoryCleanup(), clearMarkers(), _convertViewportColToCharacterIndex(), decode(), forEach() (+34 more)
+Nodes (41): addLineToLink(), addMarker(), _askForLink(), _batchedMemoryCleanup(), clearMarkers(), _convertViewportColToCharacterIndex(), decode(), forEach() (+33 more)
 
 ### Community 3 - "xterm Protocol Registry"
-Cohesion: 0.03
-Nodes (36): addCsiHandler(), addEncoding(), addEscHandler(), addProtocol(), _alignRowWidth(), clear(), clearAllMarkers(), _computeKeybinding() (+28 more)
+Cohesion: 0.07
+Nodes (34): addEncoding(), addProtocol(), ae(), _alignRowWidth(), _announceCharacters(), clear(), _computeKeybinding(), _computeKeyCodeChord() (+26 more)
 
 ### Community 4 - "xterm Lifecycle Input"
 Cohesion: 0.03
-Nodes (35): acquire(), add(), cancel(), cancelAndSet(), compositionstart(), de, dispose(), doRun() (+27 more)
+Nodes (32): acquire(), add(), cancel(), cancelAndSet(), compositionstart(), contains(), de, dispose() (+24 more)
 
 ### Community 5 - "xterm Renderer Styling"
-Cohesion: 0.03
-Nodes (10): _addStyle(), _applyMinimumContrast(), createRow(), getColor(), _getContrastCache(), i(), scanDomNode(), scrollLines() (+2 more)
+Cohesion: 0.02
+Nodes (15): _addStyle(), _applyMinimumContrast(), clearAllMarkers(), createRow(), fillViewportRows(), getColor(), _getContrastCache(), i() (+7 more)
 
 ### Community 6 - "xterm Parser Actions"
-Cohesion: 0.04
-Nodes (6): d, debug(), nextStop(), setgCharset(), setgLevel(), y()
+Cohesion: 0.03
+Nodes (7): d, debug(), nextStop(), setgCharset(), setgLevel(), triggerDataEvent(), y()
 
 ### Community 7 - "Trellis Configuration Runtime"
 Cohesion: 0.05
@@ -293,295 +444,295 @@ Nodes (87): get_codex_dispatch_mode(), get_hooks(), is_monorepo(), Return Codex 
 
 ### Community 8 - "xterm Character Protocols"
 Cohesion: 0.03
-Nodes (17): activeProtocol(), _cancelCallback(), charProperties(), clearRange(), end(), fire(), _handleScroll(), modifyColors() (+9 more)
+Nodes (14): activeProtocol(), _cancelCallback(), charProperties(), clearRange(), fire(), _handleScroll(), modifyColors(), n() (+6 more)
 
 ### Community 9 - "xterm Scroll Events"
 Cohesion: 0.03
 Nodes (14): a(), c, ee, _flushDeleted(), _flushInserted(), getScrollPosition(), hash(), keys() (+6 more)
 
 ### Community 10 - "Remote Docker Parsing"
-Cohesion: 0.07
-Nodes (32): RemoteDockerAdapter, RemoteDockerCapabilityVersion, RemoteDockerComposeProjectIdentity, RemoteDockerContainerIdentity, RemoteDockerParser, capability, composeConfig, composeContainers (+24 more)
+Cohesion: 0.06
+Nodes (33): RemoteDockerAdapter, RemoteDockerCapabilityVersion, RemoteDockerContainerIdentity, RemoteDockerParser, capability, composeConfig, composeContainers, composeProjects (+25 more)
 
 ### Community 11 - "Capsule Error Model"
 Cohesion: 0.02
 Nodes (81): CapsuleError, authenticationFailed, commandSnippetMissing, commandSnippetVariableMissing, connectionFailed, credentialMissing, credentialPassphraseRequired, duplicateCommandSnippet (+73 more)
 
 ### Community 12 - "Apple Runtime Models"
-Cohesion: 0.04
-Nodes (59): AppleContainerBinaryIdentity, AppleContainerServiceInfo, AppleContainerVersion, AppleContainerVersionInfo, RuntimeInstallerHandoff, RuntimeUpdateOutcome, AppleOfficialInstallerAsset, AppleOfficialRelease (+51 more)
+Cohesion: 0.03
+Nodes (81): LocalRuntimeCoreDependencies, LocalImageBuildDependency, LocalImagePlatform, LocalRuntimeRegistryAuthorization, anonymousLoopback, authenticatedLoopback, blocked, LocalStoredImageIdentity (+73 more)
 
 ### Community 13 - "xterm DOM Rendering"
-Cohesion: 0.04
-Nodes (7): b, fillViewportRows(), hook(), init(), o(), onDidAddFirstListener(), setIfNotSet()
+Cohesion: 0.08
+Nodes (3): b, hook(), setIfNotSet()
 
 ### Community 14 - "Trellis Active Tasks"
-Cohesion: 0.07
-Nodes (72): Any, _active_from_ref(), ActiveTask, _as_dict(), _canonical_task_ref(), clear_active_task(), clear_task_from_sessions(), _context_key() (+64 more)
+Cohesion: 0.08
+Nodes (60): any, _active_from_ref(), ActiveTask, _as_dict(), _canonical_task_ref(), clear_active_task(), clear_task_from_sessions(), _context_key() (+52 more)
 
 ### Community 15 - "Presentation Formatting"
-Cohesion: 0.06
-Nodes (28): RemoteCommandPresentation, Metadata, TerminalOutcomeView, String, AppleContainerReadRequest, AssetPayload, ReleasePayload, LinuxProbeParser (+20 more)
+Cohesion: 0.03
+Nodes (57): Bool, TerminalSecurityPrompt, passphrase, trust, HostHealth, HostDetailView, AppleContainerBinaryState, AppleContainerHostSupport (+49 more)
 
 ### Community 16 - "Trellis Session Git Context"
-Cohesion: 0.06
-Nodes (66): main(), get_current_task_source(), Get active task source as (`source`, `context_key`, `task_path`)., _append_package_git_context(), _append_root_git_context(), _collect_git_repo_info(), _collect_package_git_info(), _collect_root_git_info() (+58 more)
+Cohesion: 0.05
+Nodes (71): main(), Git command execution utility.  Single source of truth for running git commands, Run a git command and return (returncode, stdout, stderr).      Uses UTF-8 encod, run_git(), get_current_task(), get_current_task_source(), Get current task directory path (relative to repo_root).      Args:         repo, Get active task source as (`source`, `context_key`, `task_path`). (+63 more)
 
 ### Community 17 - "App Model Integration Tests"
-Cohesion: 0.08
-Nodes (7): CapsuleApp, AppModel, HostKeyPresentation, HostKeyPresentation, CapsuleCore, Foundation, XCTest
+Cohesion: 0.07
+Nodes (6): CapsuleApp, String, HostKeyPresentation, CapsuleCore, Foundation, XCTest
 
 ### Community 18 - "Remote Docker Mutation Coordination"
-Cohesion: 0.06
-Nodes (34): RemoteDockerCoordinator, RemoteDockerMutationConfirmation, RemoteDockerMutationPlan, RemoteDockerMutationAction, composeDown, composeLogs, composePull, composeRestart (+26 more)
+Cohesion: 0.05
+Nodes (38): Data, zeroize(), HostValidator, DomainSummary, RuntimeSummary, DynamicCodingKey, LocalRuntimePreferences, Host (+30 more)
 
 ### Community 19 - "xterm Escape Handlers"
-Cohesion: 0.04
-Nodes (18): addDcsHandler(), addOscHandler(), clearHandler(), delete(), _flushCleanupDeleted(), _flushCleanupInserted(), forEachByKey(), getKeyIterator() (+10 more)
+Cohesion: 0.06
+Nodes (8): addDcsHandler(), addOscHandler(), clearHandler(), h(), registerDcsHandler(), registerHandler(), registerOscHandler(), setHandlerFallback()
 
 ### Community 20 - "Remote Command View"
-Cohesion: 0.07
-Nodes (27): RemoteCommandView, Source, manual, snippet, CommandSnippet, CommandSnippetRenderer, CommandSnippetTemplate, CommandSnippetVariable (+19 more)
+Cohesion: 0.11
+Nodes (15): CommandSnippetRenderer, CommandSnippetTemplate, CommandSnippetVariable, CommandSnippetVariableKind, boolean, choice, integer, secret (+7 more)
 
 ### Community 21 - "Apple Runtime Integration Fixtures"
-Cohesion: 0.07
-Nodes (20): AppleOfficialReleaseClient, AppleRuntimeControlledFixture, AppleRuntimeFixtureDownloadBehavior, cancelled, mutateHelperAfterDownload, normal, AppleRuntimeFixtureEnvironment, AppleRuntimeFixtureGuard (+12 more)
+Cohesion: 0.06
+Nodes (25): AppleOfficialReleaseClient, AppleRuntimeFixtureDownloadBehavior, cancelled, mutateHelperAfterDownload, normal, AppleRuntimeFixtureFailure, invalidConfiguration, invalidState (+17 more)
 
 ### Community 22 - "Host Detail UI Components"
-Cohesion: 0.07
-Nodes (28): ButtonRole, MetricView, SectionHeader, SnapshotAgeBanner, CommandSnippetValueField, RemoteCommandPreviewSheet, RemoteCommandResultView, DockerDetailBox (+20 more)
+Cohesion: 0.06
+Nodes (50): AppModel, ButtonRole, AuditLogView, SettingsView, CommandSnippetEditorSheet, CommandSnippetLibraryView, CommandSnippetVariableRow, MetricView (+42 more)
 
 ### Community 23 - "Atomic Persistence Vault"
-Cohesion: 0.10
-Nodes (15): AtomicFileWriter, EncryptedCredentialVault, State, locked, missing, unlocked, VaultCredentialEntry, VaultEnvelope (+7 more)
+Cohesion: 0.06
+Nodes (35): ApplicationPaths, EncryptedCredentialVault, State, locked, missing, unlocked, VaultCredentialEntry, VaultEnvelope (+27 more)
 
 ### Community 24 - "SSH Command Output Handling"
-Cohesion: 0.08
-Nodes (15): ByteBuffer, RemoteCommandOutputHandler, ProbeOutputHandler, SSHHandshakeHandler, AppleRuntimeFixtureFailure, invalidConfiguration, invalidState, unsafeTarget (+7 more)
+Cohesion: 0.15
+Nodes (11): ByteBuffer, ProbeOutputHandler, SSHHandshakeHandler, SSHTerminalChannelHandler, result, ChannelHandlerContext, ChannelInboundHandler, Error (+3 more)
 
 ### Community 25 - "Trellis Project Configuration"
 Cohesion: 0.07
 Nodes (48): _get_config_path(), get_default_package(), get_git_packages(), get_max_journal_lines(), get_packages(), get_session_auto_commit(), get_session_commit_message(), get_spec_scope() (+40 more)
 
 ### Community 26 - "Trellis Engineering Specifications"
-Cohesion: 0.05
-Nodes (49): Trellis Check Agent, Self-Fixing Quality Audit, Trellis Implement Agent, Spec-Driven Implementation, Metadata and Encrypted Vault Backup Recovery, Command Snippet Metadata and Redacted Audit, Database Guidelines, Metadata and Vault Mutation Boundary (+41 more)
+Cohesion: 0.20
+Nodes (12): Trellis Check Agent, Self-Fixing Quality Audit, Trellis Implement Agent, Spec-Driven Implementation, Context Script, Developer Identity, Phase 2: Execute, Spec System (+4 more)
 
 ### Community 27 - "Docker Mutation Impact"
-Cohesion: 0.11
-Nodes (20): Bool, RemoteDockerMutationImpact, RemoteDockerMutationImpactCalculator, RemoteDockerMutationBinding, RemoteDockerMutationImpact, RemoteDockerMutationImpactKind, composeProject, container (+12 more)
+Cohesion: 0.07
+Nodes (28): RemoteDockerMutationImpact, RemoteDockerMutationImpactCalculator, RemoteDockerMutationBinding, RemoteDockerMutationConfirmation, RemoteDockerMutationImpact, RemoteDockerMutationImpactKind, composeProject, container (+20 more)
 
 ### Community 28 - "Host Validation And Trust"
-Cohesion: 0.08
-Nodes (19): PendingTrust, Metrics, HostValidator, LocalProcessActivity, Host, HostEnvironment, development, homelab (+11 more)
+Cohesion: 0.04
+Nodes (29): AppModelRemoteDockerExecutor, RemoteDockerAudit, RemoteDockerRefreshRequest, RemoteDockerCoordinator, RemoteDockerMutationDispatchState, notDispatched, outcomeUnknown, RemoteDockerMutationExecutionFailure (+21 more)
 
 ### Community 29 - "Capsule Product Architecture"
-Cohesion: 0.06
-Nodes (47): Command Transparency Differentiation, Apple Container GUI Competitive Analysis, CLI Truth, Apple Container Product Strategy, Small Surface, Deep Utility, CLI Parity Smoke Path, Apple Container GUI Roadmap, Command Plan Lifecycle (+39 more)
+Cohesion: 0.24
+Nodes (11): Gate Delivery Model, Capsule Product Roadmap, Capsule Verification and Release Evidence, Concurrency Eight Performance Gate, Gate 0 SSH Foundation Evidence, Exact Preview and Execution Request, Gate 1 Remote Command Evidence, Four-State Mutation Outcome (+3 more)
 
 ### Community 30 - "Credential And Host Security"
-Cohesion: 0.11
-Nodes (10): CredentialSecret, password, privateKey, KnownHostRecord, ProbeOutputAccumulator, SSHProbeService, BenchmarkEnvironment, SSHIntegrationTests (+2 more)
+Cohesion: 0.08
+Nodes (11): CredentialSecret, password, privateKey, KnownHostRecord, MetadataStore, RemoteDockerCoordinator, RemoteDockerMetadataStoring, RemoteDockerReadOperation (+3 more)
 
 ### Community 31 - "Local Backup Restore"
-Cohesion: 0.12
-Nodes (12): LocalBackupService, MetadataBackupEnvelope, JSONEncoder, AppSettings, assertCapsule(), BackupFixture, BackupRestoreTests, addTestHost() (+4 more)
+Cohesion: 0.17
+Nodes (12): CodingKeys, auditRecords, commandSnippets, credentialReferences, formatVersion, hosts, knownHosts, localRuntimeHistory (+4 more)
 
 ### Community 32 - "Audit Event Model"
 Cohesion: 0.04
-Nodes (46): AuditKind, commandSnippetCreated, commandSnippetDeleted, commandSnippetUpdated, connectionAttempt, connectionFailed, credentialCreated, credentialDeleted (+38 more)
+Nodes (52): AuditKind, commandSnippetCreated, commandSnippetDeleted, commandSnippetUpdated, connectionAttempt, connectionFailed, credentialCreated, credentialDeleted (+44 more)
 
 ### Community 33 - "Runtime Artifact Downloads"
-Cohesion: 0.10
-Nodes (16): AppleOfficialInstallerAsset, RuntimeDownloadedArtifact, AppleRuntimeArtifactDownloader, RuntimeArtifactDownloadResponse, RuntimeArtifactDownloadTransporting, AppleRuntimeFixtureArtifactTransport, AppleRuntimeFixtureBinaryLocator, AppleRuntimeFixtureMetadataTransport (+8 more)
+Cohesion: 0.15
+Nodes (10): RuntimeArtifactDownloadResponse, assertSystemUpdateFailure(), FixtureArtifactTransport, makeAsset(), makeProcessResult(), makeTemporaryFile(), permissions(), QueuedLocalProcessRunner (+2 more)
 
 ### Community 34 - "Trellis Local Architecture"
-Cohesion: 0.07
-Nodes (45): JSONL Context Manifests, Change Local Context Loading, Change Local Hooks, Change Local Skills, Commands, Prompts, and Workflows, Bundled and Project-Local Skill Ownership, Change Local Spec Structure, Change Local Task Lifecycle, Session-Scoped Active Task (+37 more)
+Cohesion: 0.14
+Nodes (14): JSONL Context Manifests, Session-Scoped Active Task, Continue Route Table, Active Task, Common Commands, JSONL Context, Local Customization Points, Local Task System (+6 more)
 
 ### Community 35 - "Runtime Update Binding"
-Cohesion: 0.11
-Nodes (18): AppleOfficialRelease, RuntimePostUpdateObservation, LocalRuntimeDiscoverySnapshot, RuntimePackageReceipt, RuntimeUpdateEnvironmentEvidence, RuntimeUpdateToolIdentity, RuntimeUpdateToolset, VersionManagerEnvironment (+10 more)
+Cohesion: 0.10
+Nodes (16): AppleOfficialRelease, AppLocalRuntimeMetadata, AppUpdateFixture, LocalRuntimeDiscoverySnapshot, RuntimePackageReceipt, RuntimeUpdateEnvironmentEvidence, RuntimeUpdateToolIdentity, RuntimeUpdateToolset (+8 more)
 
 ### Community 36 - "SSH Terminal Coordination"
-Cohesion: 0.13
-Nodes (15): async, MetadataStore, Operation, SSHTerminalCoordinatedOutcome, SSHTerminalCoordinator, SSHTerminalCoordinatorEvent, output, state (+7 more)
+Cohesion: 0.11
+Nodes (17): async, AsyncStream, MetadataStore, Operation, SSHTerminalCoordinatedOutcome, SSHTerminalCoordinator, SSHTerminalCoordinatorEvent, output (+9 more)
 
 ### Community 37 - "Trellis Git Automation"
-Cohesion: 0.07
-Nodes (40): Git command execution utility.  Single source of truth for running git commands, Run a git command and return (returncode, stdout, stderr).      Uses UTF-8 encod, run_git(), print_gitignore_warning(), Safe git-add helpers for Trellis-owned paths.  Why this module exists ----------, Return paths to stage after `task.py archive`.      Scoped to ONLY the paths the, git add error indicates the path is excluded by .gitignore., Run `git add` on specific paths; never retry with -f.      Returns ``(success, u (+32 more)
+Cohesion: 0.06
+Nodes (41): print_gitignore_warning(), Return paths to stage after `task.py archive`.      Scoped to ONLY the paths the, Run `git add` on specific paths; never retry with -f.      Returns ``(success, u, Explain to the user (and any AI reading the log) what to do.      CRITICAL: incl, safe_archive_paths_to_add(), safe_git_add(), _auto_commit_archive(), Stage Trellis-owned task paths and commit after archive.      Scoped narrowly to (+33 more)
 
 ### Community 38 - "Local Process Runner"
-Cohesion: 0.11
-Nodes (13): LocalProcessOutputPolicy, LocalProcessRequest, Duration, LocalProcessRunner, Operation, Runtime, LocalProcessRequestTests, assertLocalProcessFailure() (+5 more)
+Cohesion: 0.10
+Nodes (11): LocalProcessOutputPolicy, LocalProcessRequest, LocalProcessRunner, Operation, LocalRegistrySecretInputRequest, LocalProcessRequestTests, assertLocalProcessFailure(), LocalProcessRunnerTests (+3 more)
 
 ### Community 39 - "Runtime Update Environment"
-Cohesion: 0.08
-Nodes (11): AppleContainerVersion, LocalRuntimeDiscoverySnapshot, LocalProcessRunning, AppleOfficialInstallerAsset, LocalRuntimeDiscoverySnapshot, RuntimeUpdateSystemCommandService, RuntimeUpdateToolIdentityProvider, SystemRuntimeUpdateEnvironment (+3 more)
+Cohesion: 0.07
+Nodes (19): AppleContainerImageActionCoordinator, AppModel, LocalRuntimeImageAction, LocalResourceActionBinding, LocalResourceActionIntent, LocalContainerState, running, stopped (+11 more)
 
 ### Community 40 - "Docker Mutation Actions"
-Cohesion: 0.12
-Nodes (10): RemoteDockerMutationAction, RemoteDockerMutationAction, RemoteDockerComposeProject, RemoteDockerComposeService, RemoteDockerContainer, RemoteDockerSnapshot, ImpactFixture, RemoteDockerMutationImpactTests (+2 more)
+Cohesion: 0.06
+Nodes (39): AppleContainerRunningResourceState, AppleContainerBinaryState, installed, missing, unknown, AppleContainerCapability, containerListJSON, networkInspect (+31 more)
 
 ### Community 41 - "Metadata Store"
-Cohesion: 0.15
-Nodes (7): JSONDecoder, MetadataStore, AuditRecord, CredentialReference, MetadataDocument, Decoder, Identifiable
+Cohesion: 0.04
+Nodes (39): AtomicWrite, CommandSnippet, Kind, containerRun, networkCreate, registryLogin, volumeCreate, LocalRuntimePreset (+31 more)
 
 ### Community 42 - "Trellis Path Utilities"
-Cohesion: 0.11
-Nodes (36): get_spec_base(), Get the spec directory base path relative to .trellis/.      Single-repo: return, count_lines(), get_active_journal_file(), get_spec_dir(), get_workspace_dir(), Get developer workspace directory.      Args:         repo_root: Repository root, Get the current active journal file.      Args:         repo_root: Repository ro (+28 more)
+Cohesion: 0.12
+Nodes (34): path, get_spec_base(), Get the spec directory base path relative to .trellis/.      Single-repo: return, count_lines(), get_active_journal_file(), get_spec_dir(), Get the current active journal file.      Args:         repo_root: Repository ro, Count lines in a file.      Args:         file_path: Path to file.      Returns: (+26 more)
 
 ### Community 43 - "Terminal Request Presentation"
-Cohesion: 0.12
-Nodes (7): TerminalPresentation, TerminalRequestFactory, AppModelTerminalExecutor, AppModelTerminalFixture, AppModelTerminalTests, TerminalAuditBlocker, SSHTerminalSessionRequest
+Cohesion: 0.14
+Nodes (7): TerminalPresentation, AppModelTerminalExecutor, AppModelTerminalFixture, AppModelTerminalTests, HostKeyPresentation, TerminalAuditBlocker, SSHTerminalFailureResult
 
 ### Community 44 - "SSH Terminal Service"
 Cohesion: 0.14
 Nodes (10): SSHTerminalService, SSHTerminalService, SSHTerminalTerminationReason, failed, keepaliveFailure, localCancel, localClose, networkDisconnect (+2 more)
 
 ### Community 45 - "Docker Integration Verification"
-Cohesion: 0.18
-Nodes (7): RemoteDockerAppIntegrationTests, RemoteDockerAppIntegrationContext, RemoteDockerAppIntegrationEnvironment, RemoteDockerCLIParityParser, RemoteCommandIntegrationEnvironment, RemoteCommandIntegrationTests, RemoteCommandService
+Cohesion: 0.25
+Nodes (5): RemoteDockerAppIntegrationTests, RemoteDockerAppIntegrationContext, RemoteDockerAppIntegrationEnvironment, RemoteDockerCLIParityParser, RemoteCommandService
 
 ### Community 46 - "SSH Connection Runtime"
-Cohesion: 0.14
-Nodes (13): SSHConnectionRuntime, CancellationReason, timeout, user, SSHConnectionBox, State, Duration, SSHAuthenticationBox (+5 more)
+Cohesion: 0.11
+Nodes (13): Operation, RemoteCommandService, SSHConnectionRuntime, CancellationReason, timeout, user, SSHConnectionBox, SSHOperationRace (+5 more)
 
 ### Community 47 - "Terminal Channel Backpressure"
-Cohesion: 0.27
-Nodes (7): SSHTerminalOutputChunk, SSHTerminalChannelHandler, SSHTerminalChannelTermination, SSHTerminalChannelHandlerTests, TerminalChunkRecorder, EmbeddedChannel, EventLoopFuture
+Cohesion: 0.30
+Nodes (5): SSHTerminalOutputChunk, SSHTerminalChannelTermination, SSHTerminalChannelHandlerTests, TerminalChunkRecorder, EmbeddedChannel
 
 ### Community 49 - "App Model Settings UI"
-Cohesion: 0.10
-Nodes (20): AppModel, HostDraft, AuditLogView, SettingsView, BackupFileDocument, HostEditorSheet, PassphraseSheet, VaultSheet (+12 more)
+Cohesion: 0.15
+Nodes (11): BackupFileDocument, LocalRuntimeDashboardHistoryView, LocalRuntimeHistoryAction, LocalRuntimeHistoryOutcome, LocalRuntimeJSONDocument, String, FileDocument, FileWrapper (+3 more)
 
 ### Community 50 - "Apple Runtime Version Manager"
 Cohesion: 0.11
-Nodes (18): AppleContainerVersionManager, AppleOfficialReleaseClient, AppleOfficialReleaseProviding, RuntimeUpdateEnvironmentProviding, RuntimeUpdateVerification, executedUnconfirmed, notDispatched, outcomeUnknown (+10 more)
+Nodes (17): LocalRuntimeDependencies, AppleContainerVersionManager, AppleOfficialReleaseClient, AppleOfficialReleaseProviding, RuntimeUpdateEnvironmentProviding, RuntimeUpdateVerification, executedUnconfirmed, notDispatched (+9 more)
 
 ### Community 51 - "Background Refresh Scheduler"
-Cohesion: 0.15
-Nodes (8): BackgroundRefreshScheduler, Loop, BackgroundRefreshSchedulerTests, RefreshCleanupGate, RefreshRoundRecorder, CheckedContinuation, Duration, Never
+Cohesion: 0.28
+Nodes (4): BackgroundRefreshSchedulerTests, RefreshCleanupGate, RefreshRoundRecorder, CheckedContinuation
 
 ### Community 52 - "Host Refresh Coordinator"
-Cohesion: 0.14
-Nodes (16): HostRefreshCoordinator, HostRefreshOutcome, alreadyRunning, cancelled, failed, succeeded, userActionRequired, HostRefreshPolicy (+8 more)
+Cohesion: 0.16
+Nodes (14): HostRefreshCoordinator, HostRefreshOutcome, alreadyRunning, cancelled, failed, succeeded, userActionRequired, HostRefreshTrigger (+6 more)
 
 ### Community 53 - "Apple Container Models"
-Cohesion: 0.10
-Nodes (26): AppleContainerBinaryState, installed, missing, unknown, AppleContainerCapability, containerListJSON, systemStatusJSON, systemVersionJSON (+18 more)
+Cohesion: 0.13
+Nodes (17): appRuntimeBinding(), makeAppUpdateFixture(), AppleContainerBinaryIdentity, AppleContainerHostPlatform, AppleContainerServiceInfo, AppleContainerServiceStateValue, notProbed, running (+9 more)
 
 ### Community 54 - "SSH Terminal State Machine"
 Cohesion: 0.09
 Nodes (21): SSHTerminalState, active, allocatingPTY, awaitingCredential, awaitingTrust, closed, closing, connecting (+13 more)
 
 ### Community 55 - "Trellis Developer Identity"
-Cohesion: 0.09
-Nodes (26): ensure_developer(), init_developer(), Ensure developer is initialized, exit if not.      Args:         repo_root: Repo, Show developer information.      Args:         repo_root: Repository root path., Initialize developer.      Creates:         - .trellis/.developer file with deve, show_developer_info(), check_developer(), get_developer() (+18 more)
+Cohesion: 0.06
+Nodes (43): ensure_developer(), init_developer(), Ensure developer is initialized, exit if not.      Args:         repo_root: Repo, Show developer information.      Args:         repo_root: Repository root path., Initialize developer.      Creates:         - .trellis/.developer file with deve, show_developer_info(), check_developer(), get_current_task_abs() (+35 more)
 
 ### Community 56 - "Apple Container Adapter"
 Cohesion: 0.11
-Nodes (13): AppleContainerAdapter, AppleContainerFailure, commandFailed, invalidRequest, localProcess, parserFailure, unsupportedVersion, AppleContainerReadPayload (+5 more)
+Nodes (13): SystemLocalRuntimeImageBuildReadinessProvider, SystemLocalRuntimeImageReferenceResolver, AppleContainerObservationAdapter, AppleContainerObservationOperation, logs, stats, AppleContainerObservationRequest, AppleContainerObservationService (+5 more)
 
 ### Community 57 - "Apple Release Client"
-Cohesion: 0.13
-Nodes (11): AppleOfficialMetadataResponse, AppleOfficialMetadataTransporting, AppleOfficialReleaseClient, JSONDecoder, URLSessionAppleOfficialMetadataTransport, URLSessionRuntimeArtifactDownloadTransport, AppleOfficialReleaseClientTests, assertMetadataFailure() (+3 more)
+Cohesion: 0.06
+Nodes (32): Metadata, BuildConfiguration, Descriptor, Index, LocalOCIImageStore, Manifest, Platform, PlatformDescriptor (+24 more)
 
 ### Community 58 - "SSH Terminal Integration"
-Cohesion: 0.25
-Nodes (5): collectTerminalSession(), SSHTerminalIntegrationTests, TerminalOutputRecorder, SSHTerminalResilienceIntegrationTests, SSHTerminalService
+Cohesion: 0.26
+Nodes (6): SSHTerminalSessionRequest, collectTerminalSession(), SSHTerminalIntegrationTests, TerminalOutputRecorder, SSHTerminalResilienceIntegrationTests, SSHTerminalService
 
 ### Community 59 - "Docker Mutation Payloads"
-Cohesion: 0.10
-Nodes (16): RemoteDockerMutationRemoteResult, RemoteDockerReadPayload, capability, compose, composeConfig, composeContainers, composeProjects, containers (+8 more)
+Cohesion: 0.14
+Nodes (14): RemoteDockerReadPayload, capability, compose, composeConfig, composeContainers, composeProjects, containers, dockerClient (+6 more)
 
 ### Community 60 - "Host Refresh Cancellation Tests"
-Cohesion: 0.16
-Nodes (6): SSHProbeActivity, CancelAllBlockingProbe, ControlledProbe, HostRefreshCoordinatorTests, HostRefreshOutcome, RefreshFixture
+Cohesion: 0.13
+Nodes (9): LocalImageBuildContext, LocalRuntimeImageActionIntent, LocalImageReference, AppleContainerImageActionTests, AppleContainerImageCoordinatorTests, ImageAuditStoreStub, ImageExecutorStub, ImageReferenceResolverStub (+1 more)
 
 ### Community 61 - "Terminal Coordinator Tests"
-Cohesion: 0.18
-Nodes (6): assertTerminalCoordinatorError(), BlockingTerminalAuditStore, collectTerminalCoordinatorEvents(), RecordingTerminalExecutor, SSHTerminalCoordinatorTests, TerminalCoordinatorFixture
-
-### Community 62 - "App Model Docker Test Double"
-Cohesion: 0.11
-Nodes (7): AppModelRemoteDockerExecutor, RemoteDockerMutationDispatchState, notDispatched, outcomeUnknown, RemoteDockerMutationExecutionFailure, MutationCoordinatorExecutor, RemoteDockerFailure
+Cohesion: 0.19
+Nodes (6): SSHTerminalResult, BlockingTerminalAuditStore, collectTerminalCoordinatorEvents(), RecordingTerminalExecutor, SSHTerminalCoordinatorTests, TerminalCoordinatorFixture
 
 ### Community 63 - "Terminal Failure Mapping"
-Cohesion: 0.10
-Nodes (17): SSHTerminalFailure, authentication, cleanup, credential, emulation, encoding, keepalive, networkDisconnected (+9 more)
+Cohesion: 0.09
+Nodes (19): SSHTerminalActivity, SSHTerminalFailure, authentication, cleanup, credential, emulation, encoding, keepalive (+11 more)
 
 ### Community 64 - "Docker Service Integration"
-Cohesion: 0.22
+Cohesion: 0.21
 Nodes (6): RemoteDockerService, RemoteDockerIntegrationTests, RemoteDockerIntegrationContext, RemoteDockerIntegrationEnvironment, RemoteDockerIntegrationTests, RemoteDockerReadOperation
 
 ### Community 65 - "Cross Model Plan Review"
-Cohesion: 0.08
-Nodes (25): Adversarial Plan Review Loop, Bounded Review Rounds, Codex Review Skill, Human Sign-Off Gate, Read-Only Codex Critic, Grill-Me-Codex Skill, User-Locked Plan, Requirements Grill (+17 more)
+Cohesion: 0.20
+Nodes (11): Adversarial Plan Review Loop, Bounded Review Rounds, Codex Review Skill, Human Sign-Off Gate, Read-Only Codex Critic, Grill-Me-Codex Skill, Two-Act Plan Hardening, Domain-Aware Requirements Grill (+3 more)
 
 ### Community 66 - "App Model Persistence Operations"
-Cohesion: 0.21
-Nodes (3): AppModel, AppModel, ObservableObject
+Cohesion: 0.04
+Nodes (35): Binding, AppModel, AppModel, AppModel, AppModel, AppModel, AppModel, AppModel (+27 more)
 
 ### Community 67 - "Remote Command Coordinator"
-Cohesion: 0.17
-Nodes (6): MetadataStore, RemoteCommandCoordinator, RemoteCommandExecuting, RemoteCommandMetadataStoring, RemoteCommandService, RemoteCommandConfirmation
+Cohesion: 0.06
+Nodes (43): AppleContainerRegistryActionAdapter, AppleContainerRegistryActionService, LocalRegistryAction, login, logout, LocalRegistryActionConfirmation, LocalRegistryActionExecuting, LocalRegistryActionIntent (+35 more)
 
 ### Community 68 - "Runtime Update Failures"
 Cohesion: 0.09
 Nodes (23): RuntimeUpdateFailure, artifactSizeMismatch, cancelled, confirmationMismatch, confirmationRequired, digestMismatch, downloadFailed, installerHandoffFailed (+15 more)
 
 ### Community 69 - "Runtime Update Confirmation"
-Cohesion: 0.19
-Nodes (11): RuntimeUpdateAudit, AppleOfficialRelease, RuntimeUpdateConfirmation, RuntimeUpdateImpact, RuntimeUpdateOperation, install, update, RuntimeUpdatePermission (+3 more)
+Cohesion: 0.13
+Nodes (10): Configuration, AppleContainerResourceAdapter, ItemFailure, AppleContainerResourceReadRequest, LocalRuntimeResourceIssueReason, invalidField, missingDigest, missingIdentity (+2 more)
 
 ### Community 70 - "Capsule Command Line Tools"
-Cohesion: 0.13
-Nodes (10): emit(), CredentialValidation, exit, Crypto, Darwin, NIOConcurrencyHelpers, NIOCore, NIOEmbedded (+2 more)
+Cohesion: 0.12
+Nodes (14): RemoteFailureStage, authentication, cancelled, dns, handshake, knownHost, parse, permission (+6 more)
 
 ### Community 71 - "SSH Terminal Event Model"
-Cohesion: 0.16
-Nodes (10): AsyncStream, SSHTerminalActivity, SSHTerminalEvent, output, state, terminated, Operation, SSHTerminalService (+2 more)
+Cohesion: 0.21
+Nodes (8): SSHTerminalEvent, output, state, terminated, Operation, SSHTerminalService, Connector, ContinuousClock
 
 ### Community 72 - "Host Health Snapshots"
-Cohesion: 0.17
-Nodes (12): HostHealth, HostDetailView, HostSnapshot, ProbeFailure, SnapshotFreshness, State, fresh, lastKnown (+4 more)
+Cohesion: 0.09
+Nodes (21): AppleContainerLocalRuntimeTruthReader, AppleContainerReadRequest, LocalResourceAction, networkCreate, networkDelete, networkPrune, volumeCreate, volumeDelete (+13 more)
 
 ### Community 73 - "Apple Release Asset Metadata"
-Cohesion: 0.09
-Nodes (22): CodingKeys, assets, browserDownloadURL, digest, draft, htmlURL, id, name (+14 more)
+Cohesion: 0.12
+Nodes (12): AppModel, RuntimeUpdateOutcome, RuntimeUpdateAudit, AppleOfficialRelease, RuntimeUpdateConfirmation, RuntimeUpdateImpact, RuntimeUpdateOperation, install (+4 more)
 
 ### Community 74 - "Terminal Emulator Output Gate"
 Cohesion: 0.14
-Nodes (9): TerminalEmulatorOutputGate, MainActor, UInt64, WKNavigation, WKNavigationAction, WKScriptMessage, WKUserContentController, WKWebViewConfiguration (+1 more)
+Nodes (11): TerminalWebView, Context, MainActor, NSViewRepresentable, WKNavigation, WKNavigationAction, WKScriptMessage, WKUserContentController (+3 more)
 
 ### Community 75 - "Terminal Adapter Tests"
 Cohesion: 0.29
 Nodes (3): TerminalAdapterEventRecorder, TerminalEmulatorAdapterTests, TerminalSize
 
 ### Community 76 - "Remote Command Coordinator Tests"
-Cohesion: 0.28
-Nodes (5): assertCoordinatorError(), CoordinatorFixture, RecordingRemoteCommandExecutor, RemoteCommandConfirmation, RemoteCommandCoordinatorTests
+Cohesion: 0.06
+Nodes (24): MetadataStore, RemoteCommandCoordinator, RemoteCommandExecuting, RemoteCommandMetadataStoring, RemoteCommandService, RemoteCommandActivity, RemoteCommandResult, XCTAssertThrowsErrorAsync() (+16 more)
 
 ### Community 77 - "Command Snippet Drafts"
-Cohesion: 0.14
-Nodes (8): Binding, CommandSnippetDraft, CommandSnippetVariableDraft, OneTimeSecretInput, CommandSnippetEditorSheet, CommandSnippetLibraryView, CommandSnippetVariableRow, OneTimeSecretInputTests
+Cohesion: 0.13
+Nodes (8): AppleOfficialInstallerAsset, RuntimeDownloadedArtifact, URLSessionAppleOfficialMetadataTransport, AppleRuntimeArtifactDownloader, RuntimeArtifactDownloadTransporting, URLSessionRuntimeArtifactDownloadTransport, FileManager, URLSession
 
 ### Community 78 - "Docker Presentation State"
-Cohesion: 0.12
-Nodes (17): Detail, failed, idle, running, succeeded, Mutation, executing, failed (+9 more)
+Cohesion: 0.04
+Nodes (9): addCsiHandler(), addEscHandler(), fireAsync(), getPositionOfChildWindowRelativeToAncestorWindow(), getSameOriginWindowChain(), getWindow(), registerCsiHandler(), registerEscHandler() (+1 more)
 
 ### Community 79 - "Docker Service Unit Tests"
-Cohesion: 0.25
-Nodes (4): MutationServiceFixture, RecordingRemoteCommandExecutor, RemoteDockerServiceTests, T
+Cohesion: 0.13
+Nodes (10): LocalContainerResourceID, LocalImageIdentity, LocalContainerRunOptions, ActionAuditStoreStub, ActionExecutorStub, ActionFixture, ActionTruthStub, ExecutorBehavior (+2 more)
 
 ### Community 80 - "Trellis Hook State Injection"
 Cohesion: 0.16
 Nodes (19): build_breadcrumb(), _codex_mode_banner(), _detect_platform(), find_trellis_root(), get_active_task(), load_breadcrumbs(), _load_hook_input(), main() (+11 more)
 
 ### Community 81 - "macOS App Lifecycle"
-Cohesion: 0.11
-Nodes (11): App, AppKit, CapsuleApp, CapsuleAppDelegate, TerminalHandoff, TerminalPastePreview, TerminalSystemHandoff, TerminalPresentationTests (+3 more)
+Cohesion: 0.15
+Nodes (8): App, AppKit, CapsuleApp, CapsuleAppDelegate, TerminalSystemHandoff, NSApplication, NSApplicationDelegate, Scene
+
+### Community 82 - "App Model Terminal Lifecycle"
+Cohesion: 0.12
+Nodes (3): AppModel, TerminalRequestFactory, CGSize
 
 ### Community 83 - "Docker Failure Model"
 Cohesion: 0.11
@@ -592,88 +743,84 @@ Cohesion: 0.11
 Nodes (18): Kind, composeDown, composeLogs, composePull, composeRestart, composeStart, composeStop, composeUp (+10 more)
 
 ### Community 85 - "Apple Container Parser"
-Cohesion: 0.17
-Nodes (11): AppleContainerParser, capability, containerList, systemStatus, systemVersion, AppleContainerReadOperation, capability, listRunningContainers (+3 more)
+Cohesion: 0.11
+Nodes (15): AppleContainerAdapter, AppleContainerFailure, commandFailed, invalidRequest, localProcess, parserFailure, serviceUnavailable, unsupportedCapability (+7 more)
 
 ### Community 86 - "Docker Coordinator Tests"
-Cohesion: 0.25
-Nodes (5): RemoteDockerRefreshRequest, RemoteDockerCoordinatorTests, RemoteDockerCoordinatorFixture, SuccessfulRemoteDockerExecutor, RemoteDockerCoordinator
+Cohesion: 0.44
+Nodes (3): assertRemoteDockerFailure(), RemoteDockerMutationPlanningCoordinatorTests, PlanningFixture
 
 ### Community 87 - "Vault Backup Test Fixtures"
-Cohesion: 0.20
-Nodes (8): assertCancellation(), appendInteger(), assertVaultCapsule(), VaultBackupFixture, VaultBackupRestoreTests, vaultChecksum(), StaticString, UInt
+Cohesion: 0.07
+Nodes (24): AppGate7ActionRecorder, AppGate7ActionState, AppleContainerResourceActionAdapter, AppleContainerResourceActionService, AppleContainerResourceActionCoordinator, LocalResourceAction, resourceAudit(), ResourceAuditPhase (+16 more)
 
 ### Community 88 - "Apple Container Coordinator"
-Cohesion: 0.27
-Nodes (6): AppleContainerCoordinator, AppleContainerHostSupport, supported, unsupportedArchitecture, unsupportedOperatingSystem, AppleContainerReading
-
-### Community 89 - "Apple Service Discovery"
-Cohesion: 0.16
-Nodes (10): AppleContainerServiceStateValue, notProbed, running, stopped, unknown, unregistered, AppleContainerDiscoveryIntegrationTests, AppleContainerIntegrationFailure (+2 more)
+Cohesion: 0.09
+Nodes (20): AppleContainerBinaryState, AppleContainerHostSupport, AppleContainerInstalledVersionState, AppleContainerBinaryIdentityProviding, AppleContainerBinaryLocating, AppleContainerCoordinator, AppleContainerHostProviding, SystemAppleContainerBinaryIdentityProvider (+12 more)
 
 ### Community 90 - "Docker Command Rendering"
-Cohesion: 0.21
-Nodes (4): RemoteCommandOutputPolicy, RemoteDockerAdapter, RemoteDockerCommand, RemoteDockerCapability
+Cohesion: 0.12
+Nodes (13): delete(), doRun(), flush(), _flushCleanupDeleted(), _flushCleanupInserted(), forEachByKey(), getKeyIterator(), _handleIntersectionChange() (+5 more)
 
 ### Community 91 - "Remote Command Output Limits"
-Cohesion: 0.17
-Nodes (3): RemoteCommandOutputAccumulator, RemoteCommandOutputTests, NIOAny
+Cohesion: 0.12
+Nodes (8): RemoteCommandCapturedOutput, RemoteCommandOutputStream, combined, standardError, standardOutput, RemoteCommandOutputAccumulator, RemoteCommandOutputHandler, RemoteCommandOutputTests
 
 ### Community 92 - "Remote Docker Coordinator"
-Cohesion: 0.21
-Nodes (6): MetadataStore, RemoteDockerCoordinator, RemoteDockerMetadataStoring, RemoteDockerReadOperation, CapsuleError, RemoteDockerExecuting
+Cohesion: 0.20
+Nodes (8): LocalRuntimeActionImpactKind, container, image, mount, network, registry, service, volume
 
 ### Community 93 - "Apple Container Coordinator Tests"
-Cohesion: 0.36
-Nodes (5): AppleContainerCoordinatorTests, DiscoveryReader, FixedAppleContainerBinaryIdentityProvider, FixedAppleContainerBinaryLocator, FixedAppleContainerHostProvider
+Cohesion: 0.07
+Nodes (32): AppleContainerImageActionAdapter, AppleContainerImageActionCoordinator, LocalRuntimeImageAction, build, delete, prune, pull, push (+24 more)
 
 ### Community 94 - "Runtime Version Manager Tests"
-Cohesion: 0.38
-Nodes (4): AppleContainerVersionManagerTests, assertUpdateFailure(), VersionManagerHarness, VersionManagerMetrics
+Cohesion: 0.26
+Nodes (5): AppleContainerVersionManagerTests, assertUpdateFailure(), VersionManagerEnvironment, VersionManagerHarness, VersionManagerMetrics
 
 ### Community 95 - "Trellis Agent Customization"
-Cohesion: 0.13
-Nodes (16): Project-Private Rule Isolation, Add Project-Local Conventions, Project-Local Skill, Agent Role Boundaries, Change Local Agents, Context Pull Preservation, Platform Agent Files, Dispatcher Wait Pattern (+8 more)
-
-### Community 96 - "Apple Container System Providers"
-Cohesion: 0.18
-Nodes (6): AppleContainerBinaryIdentityProviding, AppleContainerBinaryLocating, AppleContainerHostProviding, SystemAppleContainerBinaryIdentityProvider, SystemAppleContainerBinaryLocator, SystemAppleContainerHostProvider
+Cohesion: 0.17
+Nodes (12): Platform Agent Files, Event-Sourced Forum Threads, Thread Context, Dispatcher Wait Pattern, Durable Channel Event Log, Local Multi-Agent Collaboration Runtime, Bundled Channel Runtime Agents, Trellis Cross-Session Memory (+4 more)
 
 ### Community 97 - "Docker Audit Model"
-Cohesion: 0.23
-Nodes (6): AuditOutcome, blocked, cancelled, failure, success, RemoteDockerAudit
+Cohesion: 0.10
+Nodes (24): AppleContainerFailure, AppleContainerResourceReadOperation, inspectContainer, inspectImage, inspectNetwork, inspectVolume, listContainers, listImages (+16 more)
 
 ### Community 98 - "Terminal Audit Cancellation Tests"
-Cohesion: 0.21
-Nodes (3): BlockingTerminalAuditStore, CancellableRemoteCommandExecutor, CompletionFlag
+Cohesion: 0.05
+Nodes (43): AppleContainerCLISurface, AppleContainerOperationCapability, containerDelete, containerInspect, containerKill, containerList, containerLogs, containerRun (+35 more)
 
 ### Community 99 - "Application Paths And Credentials"
-Cohesion: 0.16
-Nodes (6): CredentialDraft, ApplicationPaths, CredentialKind, password, privateKey, privateKeyWithPassphrase
+Cohesion: 0.09
+Nodes (20): LocalNetworkCreateOptions, LocalVolumeCreateOptions, LocalNetworkIdentity, LocalNetworkResourceID, LocalNetworkSummary, LocalRuntimeResourceInventory, LocalVolumeIdentity, LocalVolumeResourceID (+12 more)
 
 ### Community 100 - "Terminal Emulator Adapter"
-Cohesion: 0.18
-Nodes (7): TerminalBridgeHandler, TerminalEmulatorAdapter, NSObject, WebKit, WKNavigationDelegate, WKScriptMessageHandlerWithReply, WKUIDelegate
+Cohesion: 0.12
+Nodes (14): LocalProcessOutputStream, combined, standardError, standardOutput, LocalProcessStreamChunk, LocalProcessStreamTruncation, LocalStreamingProcessResult, Counts (+6 more)
 
 ### Community 101 - "Remote Failure Stages"
-Cohesion: 0.14
-Nodes (13): RemoteFailureStage, authentication, cancelled, dns, handshake, knownHost, parse, permission (+5 more)
+Cohesion: 0.13
+Nodes (5): AppLocalRuntimeCoreFixture, AppLocalRuntimeCoreState, AppModelLocalRuntimeFixture, AppModelLocalRuntimeTests, appTool()
 
 ### Community 102 - "Remote Command Service"
-Cohesion: 0.25
-Nodes (5): Operation, RemoteCommandService, SSHOperationRace, sending, Value
+Cohesion: 0.24
+Nodes (3): LocalRuntimeManagedResourcesView, LocalRuntimePreset, String
 
 ### Community 103 - "Docker Read Operations"
 Cohesion: 0.14
 Nodes (14): RemoteDockerReadOperation, capabilityProbe, composeConfig, composeContainers, composeVersion, containerInspect, containerLogs, containerPorts (+6 more)
 
+### Community 104 - "Terminal Stream Request Policy"
+Cohesion: 0.17
+Nodes (8): Metrics, TerminalBridgeHandler, TerminalEmulatorAdapter, NSObject, WebKit, WKNavigationDelegate, WKScriptMessageHandlerWithReply, WKUIDelegate
+
 ### Community 105 - "Trellis CLI Adapter"
-Cohesion: 0.14
-Nodes (8): CLIAdapter, Get relative path to a trellis command file.          Args:             name: Co, Check if platform is Claude Code., Check if platform is iFlow CLI., Check if platform supports running agents via CLI.          Claude Code, OpenCod, Check if platform requires an agent definition file (.md/.toml) to run., Check if platform supports specifying session ID on creation.          Claude Co, Adapter for different AI coding CLI tools.
+Cohesion: 0.17
+Nodes (7): CLIAdapter, Get relative path to a trellis command file.          Args:             name: Co, Check if platform is Claude Code., Check if platform is iFlow CLI., Check if platform supports running agents via CLI.          Claude Code, OpenCod, Check if platform requires an agent definition file (.md/.toml) to run., Adapter for different AI coding CLI tools.
 
 ### Community 106 - "Trellis Task Data Types"
-Cohesion: 0.15
-Nodes (9): AgentRecord, Core type definitions for Trellis task data.  Provides:     TaskData     — Typed, Shape of an agent entry in registry.json., Shape of task.json on disk.      Used only for type annotations when reading tas, Immutable view of a loaded task.      Created by load_task() / iter_active_tasks, Task name (id or name field)., TaskData, TaskInfo (+1 more)
+Cohesion: 0.07
+Nodes (28): After implementing:, After implementing:, Before implementing:, Before implementing:, Before Implementing Cross-Layer Features, Checklist: After Adding A New Event Kind Or Field, Checklist: After Modifying A Runtime-Parsed Template, Checklist: After Modifying A Runtime-Parsed Template (+20 more)
 
 ### Community 107 - "Trellis Linear Synchronization"
 Cohesion: 0.32
@@ -691,73 +838,85 @@ Nodes (14): Connected Remote File Session, Backup Archive Download, Per-File Act
 Cohesion: 0.18
 Nodes (14): Blocked Commands, Transfers, Terminals, and Docker Actions, Changed Host Key Detection, ssh-ed25519 Host-Key Algorithm, Expected and Observed Fingerprint Mismatch, First-Connection Known Host Verification, Keep Host Blocked Decision, Local Known-Hosts Record, SSH Port 22 (+6 more)
 
+### Community 111 - "App Model Backup Restore"
+Cohesion: 0.11
+Nodes (18): appEmptyInventory(), presentationInventory(), LocalRuntimeActionImpact, LocalRuntimeResourceSnapshot, LocalRuntimeResourceIssue, LocalRuntimeResourceProvenance, LocalRuntimeResourceSnapshot, LocalRuntimeResourceUnavailableReason (+10 more)
+
 ### Community 112 - "Remote Command Failure Categories"
 Cohesion: 0.15
 Nodes (13): RemoteCommandFailureCategory, authentication, cancellation, credential, encoding, missingExitStatus, nonZeroExit, outputLimit (+5 more)
 
 ### Community 113 - "Docker Capabilities"
-Cohesion: 0.15
-Nodes (13): RemoteDockerCapability, composeConfigJSON, composeJSON, composeLogs, composeMutations, containerExec, containerJSON, containerMutations (+5 more)
+Cohesion: 0.14
+Nodes (14): AppleContainerParser, capability, containerInspect, containerList, containerStats, imageInspect, imageList, networkInspect (+6 more)
 
 ### Community 114 - "Command Snippet Persistence Tests"
-Cohesion: 0.29
-Nodes (5): assertSnippetError(), CommandSnippetPersistenceTests, SnippetFixture, RuntimeUpdateAuditTests, XCTestCase
+Cohesion: 0.38
+Nodes (3): assertSnippetError(), CommandSnippetPersistenceTests, SnippetFixture
+
+### Community 115 - "Docker Mutation Coordinator Tests"
+Cohesion: 0.06
+Nodes (32): App, Capability detection, CLI adapter, Command execution, ContainerResource, Credentials, Dangerous operations, Destructive action list (+24 more)
 
 ### Community 116 - "Trellis Development Gates"
-Cohesion: 0.18
-Nodes (12): Trellis Development Lifecycle, Mandatory Pre-Development Gate, Package-Specific Spec Discovery, Trellis Before-Dev Skill, Cross-Layer Verification, Comprehensive Quality Gate, Specification Synchronization Check, Trellis Check Skill (+4 more)
+Cohesion: 0.12
+Nodes (18): Capsule Architecture, Typed Execution Boundaries, Capsule Repository Instructions, Trellis Development Lifecycle, Mandatory Pre-Development Gate, Package-Specific Spec Discovery, Trellis Before-Dev Skill, Cross-Layer Verification (+10 more)
 
 ### Community 117 - "Capsule Documentation Truth"
-Cohesion: 0.21
-Nodes (12): Apple Container GUI Documentation Set, CLI Transparency, macOS-Native Container Console, Capsule Context and Terminology, CLI Truth, Implemented Verified Planned Taxonomy, Local Apple Container Runtime, Remote Docker Context (+4 more)
+Cohesion: 0.07
+Nodes (32): Apple Container GUI Documentation Set, CLI Transparency, macOS-Native Container Console, Apple container 术语, Capability Snapshot, Capsule Context and Terminology, CLI Truth, Command Preview (+24 more)
 
 ### Community 118 - "Credential Vault Tests"
-Cohesion: 0.36
-Nodes (3): CredentialVaultTests, VaultFixture, XCTAssertThrowsCapsule()
+Cohesion: 0.11
+Nodes (18): RemoteDockerMutationAction, composeDown, composeLogs, composePull, composeRestart, composeStart, composeStop, composeUp (+10 more)
 
 ### Community 119 - "Docker Mutation Planning Tests"
-Cohesion: 0.44
-Nodes (3): assertRemoteDockerFailure(), RemoteDockerMutationPlanningCoordinatorTests, PlanningFixture
+Cohesion: 0.07
+Nodes (23): Directory Layout, Directory Structure, Examples, Module Organization, Naming Conventions, Overview, Backend Development Guidelines, Backend Development Guidelines Index (+15 more)
 
 ### Community 120 - "SSH Performance Benchmarks"
-Cohesion: 0.33
-Nodes (6): BenchmarkCandidate, BenchmarkFixture, BenchmarkReport, RoundResult, SSHBenchmarkTests, Codable
+Cohesion: 0.20
+Nodes (10): Actor Admission Barrier, Common Mistakes, Gotcha: Actor-call creation is not actor-call admission, Offline Terminal Emulation State, Overview, Server State, State Categories, State Management (+2 more)
 
 ### Community 122 - "Host Overview Design"
 Cohesion: 0.24
 Nodes (12): Connectivity and Probe Checks, Host Health Summary, All Hosts Inventory, Host Management Dashboard, Host Overview Tab, Host Tool Tabs, Hostlight Host Overview Interface, Observable Infrastructure (+4 more)
 
 ### Community 123 - "Integration Test Runner"
-Cohesion: 0.36
-Nodes (11): cleanup(), cleanup_container(), DEVELOPER_DIR, run_benchmark(), run_docker_lane(), run_docker_matrix(), run_test(), start_host() (+3 more)
+Cohesion: 0.33
+Nodes (12): cleanup(), cleanup_container(), DEVELOPER_DIR, run_benchmark(), run_docker_lane(), run_docker_matrix(), run_test(), snapshot_apple_runtime() (+4 more)
 
 ### Community 124 - "App Model Refresh Lifecycle"
-Cohesion: 0.31
-Nodes (3): AppModel, HostRefreshOutcome, ScenePhase
+Cohesion: 0.13
+Nodes (14): Duration, Runtime, Duration, LocalRegistrySecretInputRunner, Operation, Runtime, Runtime, AppleContainerIntegrationFailure (+6 more)
+
+### Community 125 - "App Model Docker Reads"
+Cohesion: 0.07
+Nodes (31): LocalRuntimeActionAdapter, LocalRuntimeActionService, LocalRuntimeActionAudit, LocalRuntimeActionCoordinator, LocalRuntimeActionImpact, LocalContainerAction, containerDelete, containerKill (+23 more)
 
 ### Community 126 - "Controlled Metadata Test Stores"
-Cohesion: 0.22
-Nodes (3): ControlledRemoteCommandStore, ControlledTerminalMetadataStore, Set
+Cohesion: 0.13
+Nodes (10): LocalProcessStreamEvent, chunk, truncated, LocalStreamingProcessActivity, LocalStreamingProcessPolicy, LocalStreamingProcessRequest, LocalStreamingProcessSession, LocalStreamingProcessRunner (+2 more)
 
 ### Community 127 - "Local Process Failures"
-Cohesion: 0.18
-Nodes (11): LocalProcessFailure, cancelled, forbiddenExecutable, invalidEncoding, invalidEnvironment, invalidOutputPolicy, invalidRequest, ioFailure (+3 more)
+Cohesion: 0.15
+Nodes (12): LocalProcessFailure, cancelled, forbiddenExecutable, invalidEncoding, invalidEnvironment, invalidOutputPolicy, invalidRequest, ioFailure (+4 more)
 
 ### Community 128 - "SSH Host Key Validation"
-Cohesion: 0.25
-Nodes (8): HostKeyValidator, TrustValidationError, changed, required, EventLoopPromise, HostKeyPresentation, NIOSSHClientServerAuthenticationDelegate, NIOSSHPublicKey
+Cohesion: 0.11
+Nodes (13): LocalRuntimeDiscoverySnapshot, LocalRuntimeResourceAvailability, RuntimeUpdateVerification, AppleContainerVersion, LocalRuntimeDiscoverySnapshot, RuntimePostUpdateObservation, LocalRuntimeDiscoverySnapshot, RuntimePackageReceiptParser (+5 more)
 
 ### Community 129 - "Trellis Platform Detection"
-Cohesion: 0.22
-Nodes (10): detect_platform(), get_cli_adapter(), get_cli_adapter_auto(), _has_other_platform_dir(), CLI Adapter for Multi-Platform Support.  Abstracts differences between Claude Co, Get CLI adapter for the specified platform.      Args:         platform: Platfor, Check if any platform config dir exists besides those in *exclude*., Auto-detect platform based on existing config directories.      Detection order: (+2 more)
+Cohesion: 0.24
+Nodes (9): detect_platform(), get_cli_adapter(), get_cli_adapter_auto(), _has_other_platform_dir(), CLI Adapter for Multi-Platform Support.  Abstracts differences between Claude Co, Get CLI adapter for the specified platform.      Args:         platform: Platfor, Check if any platform config dir exists besides those in *exclude*., Auto-detect platform based on existing config directories.      Detection order: (+1 more)
 
 ### Community 130 - "Remote Command Contracts"
-Cohesion: 0.18
-Nodes (11): Remote Command, Immutable Request Resume, Foreground Remote Command State, Boundary Contracts, Central Payload Decoder, Cross-Layer Thinking Guide, Event Log and Projection Boundary, Immutable Secret Handoff (+3 more)
+Cohesion: 0.09
+Nodes (22): Capsule 上下文与术语, Command Block, Command Snippet, Compose Project, Implemented, Interactive SSH Terminal, Planned, Remote Command (+14 more)
 
 ### Community 131 - "Trellis Channel Worker Commands"
-Cohesion: 0.18
-Nodes (11): Channel Event Model, Trellis Channel Command Reference, Forum and Thread Commands, Tag Versus Kind Semantics, Worker Lifecycle Commands, Hard Worker Interrupt and Resume, Soft Worker Interrupt, Worker Context Injection (+3 more)
+Cohesion: 0.06
+Nodes (32): Channel Event Model, Chat Messages, Command Reference, `context add` / `context delete` / `context list`, Context / Title, Create / List, `create <name>`, Event Model (+24 more)
 
 ### Community 132 - "Terminal JavaScript Bridge"
 Cohesion: 0.24
@@ -767,6 +926,14 @@ Nodes (5): decodeBase64(), installPasteCapture(), post(), start(), write()
 Cohesion: 0.27
 Nodes (5): Bundle, TerminalResourceCatalog, TerminalResources, TerminalResourceCatalogTests, CryptoKit
 
+### Community 134 - "App Model Docker Mutations"
+Cohesion: 0.08
+Nodes (25): Adding a Common Mistake, Adding a Design Decision, Adding a Forbidden Pattern, Adding a Gotcha, Adding a New Pattern, Adding a Project Convention, Code-Spec First Rule (CRITICAL), Core Philosophy (+17 more)
+
+### Community 137 - "Terminal Paste Safety"
+Cohesion: 0.26
+Nodes (4): TerminalPasteCandidate, TerminalPasteSafetyPolicy, TerminalPasteSummary, TerminalPasteSafetyTests
+
 ### Community 138 - "Command Execution Design"
 Cohesion: 0.24
 Nodes (10): Active Command Cancellation, Audit Redaction Notice, Command Risk Labels, Host-Scoped Command Templates, Host-Bound Command Context, Host Health Sidebar, Hostlight Command Workspace Mockup, Quick Command Output Panel (+2 more)
@@ -775,41 +942,41 @@ Nodes (10): Active Command Cancellation, Audit Redaction Notice, Command Risk La
 Cohesion: 0.24
 Nodes (10): Audit Log Navigation, Contextual Host Command Action, Hostlight Command Palette Mockup, Keyboard-First Workflow, Modal Focus Context, Refresh Current Host Action, Open SFTP Dual Pane Action, Tail Nginx Logs Action (+2 more)
 
-### Community 140 - "Generic Operation States"
-Cohesion: 0.22
-Nodes (9): State, failed, healthy, offline, running, stale, succeeded, unknown (+1 more)
+### Community 143 - "Docker Mutation Integration Tests"
+Cohesion: 0.13
+Nodes (7): OneTimeSecretInput, LocalRuntimePresentationTests, OneTimeSecretInputTests, RemoteDockerFreshnessTests, RemoteDockerMutationIntegrationTests, verified(), XCTestCase
 
 ### Community 145 - "Capsule Delivery Journal"
-Cohesion: 0.22
-Nodes (9): Verified Gates 0 Through 4, Hoon Workspace Index, Hoon Session History, Gate 0 SSH Foundation Hardening Session, Gate 1 Remote Command Session, Gate 3 Remote Docker Read Session, Gate 4 Remote Docker Mutations Session, MVP-0 Safe Host Visibility Session (+1 more)
+Cohesion: 0.09
+Nodes (22): ADR 0002 Offline Terminal Emulation, Reject Custom ANSI Parser, WebKit Terminal Trust Boundary, Offline xterm.js 6.0.0 Assets, Active Documents, Current Status, Hoon Workspace Index, Notes (+14 more)
 
 ### Community 146 - "Code Reuse Guidelines"
-Cohesion: 0.28
-Nodes (9): Asymmetric Mechanism Drift, Code Reuse Thinking Guide, Exhaustive Dispatch, Search Before Writing, Single Source of Truth, Template File Registration, AI Review Finding Verification, Pre-Modification Search Rule (+1 more)
+Cohesion: 0.09
+Nodes (23): After Batch Modifications, Asymmetric Mechanism Drift, Before Writing New Code, Checklist Before Commit, Code Reuse Thinking Guide, Common Duplication Patterns, Exhaustive Dispatch, Gotcha: Asymmetric Mechanisms Producing Same Output (+15 more)
 
 ### Community 147 - "Capsule Repository Governance"
-Cohesion: 0.29
-Nodes (8): Capsule Architecture, Evidence-First Workflow, Typed Execution Boundaries, Capsule Repository Instructions, First-Principles Analysis, PRD Convergence, Repository Evidence Rule, Trellis Brainstorm Skill
-
-### Community 148 - "Pending Passphrase Context"
-Cohesion: 0.25
-Nodes (8): PendingPassphrase, refresh, remoteCommand, remoteDockerMutationExecution, remoteDockerMutationPreparation, remoteDockerRead, remoteDockerRefresh, terminal
+Cohesion: 0.10
+Nodes (19): Evidence-First Workflow, Artifact Rules, First-Principles Analysis, Non-Negotiable Evidence Rule, Non-Negotiable Interview Contract, Planning Flow, PRD Convergence, PRD Convergence Pass (+11 more)
 
 ### Community 149 - "Terminal Emulator Events"
 Cohesion: 0.25
 Nodes (8): Event, acknowledged, failed, input, paste, ready, resize, scrollbackTruncated
 
 ### Community 150 - "Runtime Host Platform"
-Cohesion: 0.43
-Nodes (3): AppleContainerHostPlatform, AppleRuntimeMutableHostProvider, OperatingSystemVersion
+Cohesion: 0.67
+Nodes (3): Gate6RealFailure, invalidConfiguration, missingTruth
+
+### Community 151 - "Remote Command Service Tests"
+Cohesion: 0.09
+Nodes (23): LocalRuntimeActionFailure, auditPersistenceFailed, buildReadinessUnavailable, commandFailed, confirmationMismatch, confirmationRequired, fixtureNotAuthorized, impactUnavailable (+15 more)
 
 ### Community 152 - "Trellis YAML Parser"
 Cohesion: 0.39
 Nodes (7): _next_content_line(), parse_simple_yaml(), _parse_yaml_block(), Parse a small subset of YAML. See common.config for full doc., Strip ` # …` inline comments while preserving `#` inside quoted strings.      YA, _strip_inline_comment(), _unquote()
 
 ### Community 153 - "Host State Management"
-Cohesion: 0.25
-Nodes (8): Host Snapshot, Last-Known View, Actor Admission Barrier, Active-Scene Host Refresh State, Offline Terminal Emulation State, Snapshot Freshness Projection, Capsule State Management, Terminal Paste Safety
+Cohesion: 0.12
+Nodes (12): CredentialValidation, Duration, SSHAuthenticationBox, SimulatedTransportError, TerminalCompletionRecorder, Citadel, Crypto, NIOCore (+4 more)
 
 ### Community 154 - "Docker Management Design"
 Cohesion: 0.29
@@ -824,108 +991,652 @@ Cohesion: 0.32
 Nodes (8): Audit Event Outcomes, Audit Export and Deletion Controls, Hostlight Audit and Settings Mockup, Host-Bound Audit Records, Local Redacted Audit Log, Local-First Privacy Boundary, Security Settings Panel, Telemetry Control
 
 ### Community 157 - "Trellis Collaboration Workflows"
-Cohesion: 0.25
-Nodes (8): Trellis Channel Workflows, Forum Channel Workflow, Implement and Check Agent Workflow, Multi-Round Brainstorm, One-Shot Worker, Parallel Reviewers, Existing Thread Takeover, One-Question-at-a-Time Interview
+Cohesion: 0.13
+Nodes (14): Trellis Channel Workflows, Forum Channel Workflow, Implement and Check Agent Workflow, Multi-Round Brainstorm, One-Shot Worker, Parallel Reviewers, Existing Thread Takeover, One-Question-at-a-Time Interview (+6 more)
 
 ### Community 158 - "Offline Terminal Architecture"
-Cohesion: 0.29
-Nodes (7): ADR 0002 Offline Terminal Emulation, Reject Custom ANSI Parser, Interactive SSH Terminal, Single Foreground Terminal Owner, Gate 2 Interactive SSH Terminal Session, xterm.js Authors, xterm.js MIT License
+Cohesion: 0.09
+Nodes (21): 1. Command preview as product identity, 2. Version and capability awareness, 3. Destructive action impact preview, 4. Native macOS operations, Apple Container 专属 GUI, AppleContainerDesktop / Apple Container GUI / ContainerDeck / Crane / Crate 类项目, Build workflow 需要独立体验, Container Desktop (+13 more)
 
 ### Community 159 - "App Navigation Destinations"
-Cohesion: 0.29
-Nodes (7): Destination, allHosts, audit, settings, snippets, unhealthy, Hashable
+Cohesion: 0.04
+Nodes (46): AppModel, Destination, allHosts, audit, localRuntime, settings, snippets, unhealthy (+38 more)
 
 ### Community 160 - "Terminal Bridge Events"
-Cohesion: 0.29
-Nodes (7): TerminalBridgeEvent, acknowledged, input, paste, ready, resize, scrollbackTruncated
+Cohesion: 0.13
+Nodes (17): Detail, failed, idle, running, succeeded, Mutation, executing, failed (+9 more)
 
-### Community 162 - "Gate Five Delivery"
-Cohesion: 0.29
-Nodes (7): Capsule Overall Plan, Execution Boundary Separation, Gate 5 Apple Container Version Management, Gated Delivery Roadmap, Gate 5 Implementation and Verification, No Premature Verification, Capsule Task Tracker
+### Community 161 - "Runtime Activity Tracking"
+Cohesion: 0.05
+Nodes (43): Envelope, LocalRuntimeHistoryAction, containerDelete, containerKill, containerRun, containerStart, containerStop, imageBuild (+35 more)
 
 ### Community 163 - "WebKit Terminal Runtime"
-Cohesion: 0.40
-Nodes (6): WebKit Terminal Trust Boundary, Offline xterm.js 6.0.0 Assets, Capsule Terminal Page, Strict Terminal Content Security Policy, Terminal Bridge, Bundled xterm Runtime
+Cohesion: 0.23
+Nodes (4): BaseHTTPRequestHandler, Handler, main(), Store
 
 ### Community 164 - "SwiftUI Terminal WebView"
-Cohesion: 0.47
-Nodes (4): TerminalWebView, Context, NSViewRepresentable, WKWebView
+Cohesion: 0.27
+Nodes (7): HostKeyValidator, TrustValidationError, changed, required, EventLoopPromise, NIOSSHClientServerAuthenticationDelegate, NIOSSHPublicKey
+
+### Community 165 - "Remote Command Activity"
+Cohesion: 0.10
+Nodes (20): Apple `container` 版本变化, GUI 过度承诺, MVP 范围, 与现有 GUI 同质化, 主要用户, 产品可用性, 产品定位, 产品策略 (+12 more)
 
 ### Community 166 - "Trellis Agent Launch Commands"
 Cohesion: 0.33
 Nodes (3): Get path to agent definition file.          Args:             agent: Agent name, Build CLI command for running an agent.          Args:             agent: Agent, Get platform-specific agent name.          Args:             agent: Original age
 
 ### Community 167 - "Trellis Bug Prevention"
-Cohesion: 0.33
-Nodes (6): Project Specifications, Bayesian Debugging, Spec-Based Knowledge Capture, Bug Prevention Mechanisms, Root Cause Categories, Trellis Break-the-Loop Skill
+Cohesion: 0.13
+Nodes (14): Add Project-Local Conventions, Create A Project-Local Skill, Do Not Store Project-Private Rules In `trellis-meta`, Make The Current Task Use New Conventions, Project-Private Rule Isolation, Project-Local Skill, Project Specifications, Where To Put Things (+6 more)
 
 ### Community 168 - "Encrypted Credential Vault"
-Cohesion: 0.40
-Nodes (5): Argon2id and XChaCha20-Poly1305 Vault, ADR 0001 Encrypted Credential Vault, Fail-Closed Versioned Vault, No Apple Keychain Constraint, Encrypted Credential Vault
+Cohesion: 0.13
+Nodes (16): Argon2id and XChaCha20-Poly1305 Vault, ADR 0001 Encrypted Credential Vault, Fail-Closed Versioned Vault, No Apple Keychain Constraint, Audit Record, Credential Reference, Encrypted Credential Vault, Host Health (+8 more)
 
 ### Community 169 - "Docker Active Requests"
-Cohesion: 0.40
-Nodes (5): RemoteDockerActiveRequest, mutationExecution, mutationPreparation, read, refresh
+Cohesion: 0.11
+Nodes (18): AI Usage Rules, Developer Identity, Directory Structure, Information Destination Rules, Journal, Local Customization Points, Local Workspace Memory System, Relationship Between Workspace Memory And Tasks (+10 more)
 
 ### Community 170 - "Apple Runtime Unavailability"
-Cohesion: 0.40
-Nodes (5): AppleContainerResourceUnavailableReason, binaryMissing, discoveryFailed, serviceNotRunning, unsupportedHost
+Cohesion: 0.06
+Nodes (33): item, AppleContainerSystemActionAdapter, LocalRuntimeSystemAction, start, stop, LocalRuntimeSystemActionRequest, LocalRuntimeSystemStartReadiness, LocalRuntimeSystemStartReadinessProviding (+25 more)
 
 ### Community 171 - "Vault Cryptographic Support"
-Cohesion: 0.40
-Nodes (3): Data, zeroize(), Clibsodium
+Cohesion: 0.11
+Nodes (19): Accessibility, App Shell, Command Palette, Copywriting, Density, Design QA Checklist, Error Design, Implementation Notes (+11 more)
 
 ### Community 172 - "Trellis Forum Event Model"
-Cohesion: 0.40
-Nodes (5): Internal Changelog Forum Pattern, Event-Sourced Forum Threads, Forum Channels, Thread Context, Durable Channel Event Log
+Cohesion: 0.12
+Nodes (15): Add Context, Internal Changelog Forum Pattern, Context, Create A Forum Channel, Delete Context, Deletion Discipline, Forum Channels, Forum vs Regular Channel (+7 more)
+
+### Community 173 - "App Model Host Queries"
+Cohesion: 0.06
+Nodes (20): LocalRuntimeDependencies, LocalRuntimeFixtureFailure, invalidConfiguration, unsafeTarget, PackagedLocalRuntimeArtifactTransport, PackagedLocalRuntimeBinaryLocator, PackagedLocalRuntimeEnvironment, PackagedLocalRuntimeFixturePaths (+12 more)
 
 ### Community 176 - "Docker Fixture Entrypoint"
 Cohesion: 0.83
 Nodes (3): prepare_fixture_image(), wait_for_docker(), entrypoint.sh script
 
 ### Community 177 - "Trellis Channel Diagnostics"
-Cohesion: 0.50
-Nodes (4): Channel Progress and Debugging, Raw Event Audit, Stalled Worker Diagnosis, Subcommand-First Event Auditing
+Cohesion: 0.15
+Nodes (12): Auditing `events.jsonl` — Use Subcommands, Not `grep`, Common Failures, Forum channels: never parse `events.jsonl` directly, Pretty vs `--raw`, Progress And Debugging, Progress Event Interpretation, Raw Event Audit, Rebuild Streaming Text (+4 more)
 
 ### Community 179 - "Trellis Continue Workflow"
-Cohesion: 0.50
-Nodes (4): Artifact-Based Resume Decision, Phase Index Routing, Required Step Ordering, Trellis Continue Skill
+Cohesion: 0.11
+Nodes (17): Agent Pull Platforms, Agent Role Boundaries, Change Local Agents, Common Needs, Common Paths, Context Pull Preservation, Hook Push Platforms, Modification Principles (+9 more)
 
 ### Community 180 - "Terminal Security Prompts"
-Cohesion: 0.67
-Nodes (3): TerminalSecurityPrompt, passphrase, trust
+Cohesion: 0.08
+Nodes (25): 1.0 Create task `[required · once]`, 1.1 Requirement exploration `[required · repeatable]`, 1.2 Research `[optional · repeatable]`, 1.3 Configure context `[required · once]`, 1.4 Activate task `[required · once]`, 1.5 Completion criteria, 2.1 Implement `[required · repeatable]`, 2.2 Quality check `[required · repeatable]` (+17 more)
+
+### Community 181 - "Docker Capability Discovery"
+Cohesion: 0.29
+Nodes (3): AppleContainerImageReferenceResolverTests, imageReferenceBinding(), ImageReferenceResolverRunner
 
 ### Community 182 - "Trellis Session Memory"
-Cohesion: 0.67
-Nodes (3): Cross-Session Recall Intents, trellis mem, Trellis Memory Triggering Patterns
+Cohesion: 0.18
+Nodes (10): Anti-patterns: do NOT reach for `mem` here, Cross-session continuation, Decision retrieval, Familiar-bug debugging, Finish-work retrospective (on demand), Past-solution recall, Cross-Session Recall Intents, Self-pattern spotting (+2 more)
 
 ### Community 187 - "Trellis Dispatch Configuration"
 Cohesion: 0.67
 Nodes (3): Channel Worker Guard, Codex Dispatch Mode, Trellis Configuration
+
+### Community 195 - "Type Safety Placeholder"
+Cohesion: 0.12
+Nodes (11): Frontend Development Guidelines, Guidelines Index, How to Fill These Guidelines, Overview, Common Patterns, Forbidden Patterns, Overview, Type Organization (+3 more)
+
+### Community 199 - "Developer Workspace Journal"
+Cohesion: 0.15
+Nodes (12): Active Developers, Developer Journal System, File Structure, For New Developers, For Returning Developers, Getting Started, Guidelines, Journal File Rules (+4 more)
+
+### Community 200 - "Community 200"
+Cohesion: 0.11
+Nodes (18): Backlog, P1, P2, Phase 0: Discovery and proof of control, Phase 1: Containers MVP, Phase 2: Run Container workflow, Phase 3: Images and build, Phase 4: Volumes, networks, registries (+10 more)
+
+### Community 201 - "Community 201"
+Cohesion: 0.11
+Nodes (17): `AppleContainerAdapter`, `AppleContainerVersionManager`, Capsule 工程架构, `CapsuleApp`, `CapsuleCore`, `RemoteCommandService`, `RemoteDockerAdapter`, Runtime truth 与缓存 (+9 more)
+
+### Community 202 - "Community 202"
+Cohesion: 0.11
+Nodes (17): D-20260708-direct-download-first, D-20260708-mvp0-safe-host-visibility, D-20260710-apple-container-integration-fixture, D-20260710-apple-container-version-management, D-20260710-capsule-identity-cutover, D-20260710-encrypted-credential-vault, D-20260710-gate1-immutable-bounded-remote-command, D-20260710-gate2-pty-terminal-boundary (+9 more)
+
+### Community 203 - "Community 203"
+Cohesion: 0.11
+Nodes (16): Core Paths, Customization Points, Durable Channel Event Log, Local Multi-Agent Channel Runtime, Local System Model, Relationship To Other Local Layers, Runtime Usage, When To Reach For The Channel Runtime (+8 more)
+
+### Community 204 - "Community 204"
+Cohesion: 0.11
+Nodes (17): 1. Root Cause Category, 2. Why Fixes Failed (if applicable), 3. Prevention Mechanisms, 4. Systematic Expansion, 5. Knowledge Capture, After Analysis: Immediate Actions, Analysis Framework, Break the Loop - Deep Bug Analysis (+9 more)
+
+### Community 205 - "Community 205"
+Cohesion: 0.12
+Nodes (15): Change Local Hooks, Common Hook Types, Example: Agent Did Not Read JSONL, Example: Change New-Session Injection Content, Modification Steps, Notes, Read These Files First, Active Task And Context Key (+7 more)
+
+### Community 206 - "Community 206"
+Cohesion: 0.12
+Nodes (16): Capsule 总体方案, Gate 0：现有 SSH 基座加固, Gate 1：Remote Command 与 Command Snippets, Gate 2：Interactive SSH Terminal, Gate 3：Remote Docker Read Path, Gate 4：Remote Docker 与 Compose Mutations, Gate 5：Apple container Discovery 与 Version Management, Gate 6：Local Apple Container Core (+8 more)
+
+### Community 207 - "Community 207"
+Cohesion: 0.15
+Nodes (13): RemoteDockerCapability, composeConfigJSON, composeJSON, composeLogs, composeMutations, containerExec, containerJSON, containerMutations (+5 more)
+
+### Community 208 - "Community 208"
+Cohesion: 0.12
+Nodes (13): Search Before Writing, AI Review Finding Verification, Available Guides, Contributing, How to Use This Directory, Pre-Modification Rule (CRITICAL), Pre-Modification Search Rule, Quick Reference: Thinking Triggers (+5 more)
+
+### Community 209 - "Community 209"
+Cohesion: 0.12
+Nodes (15): Capsule 需求规格, R10. 查看与管理本地 Apple Container 资源, R11. Capsule 身份与数据边界, R1. 添加与管理 SSH Server, R2. 安全保存并使用 SSH 凭据, R3.1 SSH Foundation Hardening, R3. 快速查看 SSH Server 状态, R4. 明确信任与本地审计 (+7 more)
+
+### Community 210 - "Community 210"
+Cohesion: 0.12
+Nodes (15): Apple container 安装与版本更新, Audit 与 Command History, Capsule 安全与隐私策略, Capsule 身份与旧数据, Destructive Impact, Encrypted Credential Vault, Interactive SSH Terminal, Local Runtime ProcessRunner (+7 more)
+
+### Community 211 - "Community 211"
+Cohesion: 0.11
+Nodes (18): Apple 官方版本与 command matrix, AppModel 与 macOS UI, Benchmark, Cleanup 与最终机器状态, Dashboard、History、metadata 与 Diagnostics, Domain 与 command, Gate 0–7 回归与 release matrix, Gate 7 Local Resources 与 macOS Polish 验证证据 (+10 more)
+
+### Community 212 - "Community 212"
+Cohesion: 0.19
+Nodes (3): LocalRuntimeView, View, RuntimeUpdateVerification
+
+### Community 213 - "Community 213"
+Cohesion: 0.16
+Nodes (7): emit(), BackgroundRefreshScheduler, Loop, HostRefreshPolicy, exit, Duration, Never
+
+### Community 214 - "Community 214"
+Cohesion: 0.13
+Nodes (15): CodingKeys, account, containerName, createdAt, endpoint, hostOnly, id, imageReference (+7 more)
+
+### Community 215 - "Community 215"
+Cohesion: 0.13
+Nodes (13): Add A Spec Layer, Change Local Spec Structure, Change Monorepo Packages, Common Needs, Notes, Read These Files First, Update Context, First Determine What The User Actually Wants To Change (+5 more)
+
+### Community 216 - "Community 216"
+Cohesion: 0.14
+Nodes (13): Hook Push and Agent Pull, Agent Responsibility Boundaries, Platform Agents, Hook Script Types, Hooks And Settings, Local Change Scenarios, Modification Principles, Settings Registration and Hook Behavior Boundary (+5 more)
+
+### Community 217 - "Community 217"
+Cohesion: 0.13
+Nodes (14): 1. Hook / Extension Driven, 2. Agent Prelude / Pull-Based, 3. Main-Session Workflow, Three Platform Integration Modes, Capability Groups, Decision Rules When Modifying Platform Files, Main-Session Workflow Platforms, Matrix (+6 more)
+
+### Community 218 - "Community 218"
+Cohesion: 0.14
+Nodes (11): Decomposition, Optional Helper Agents, Spec Ownership Boundaries, Spec Task Planning, Task Shape, Done Criteria, Operating Rules, Reference Routing (+3 more)
+
+### Community 219 - "Community 219"
+Cohesion: 0.13
+Nodes (14): A. Data Flow (changes touch 3+ layers), B. Code Reuse (modifying constants, creating utilities), C. Import/Dependency (creating new files), Code Quality, Code Quality Check, D. Same-Layer Consistency, Spec Sync, Step 1: Identify What Changed (+6 more)
+
+### Community 221 - "Community 221"
+Cohesion: 0.14
+Nodes (13): Capsule UI/UX 设计系统, Keyboard 与 macOS 行为, 字体与密度, 当前 mutation sheet 合同, 当前 Remote Command 与 Terminal, 当前 Remote Docker 与 Compose, 当前状态设计, 当前窗口结构 (+5 more)
+
+### Community 222 - "Community 222"
+Cohesion: 0.14
+Nodes (13): Capsule 任务追踪, Gate 6：Local Apple Container Core, Gate 7：Local Resources 与 Polish, Review, 后续 Backlog, 已完成：Capsule identity migration, 已完成：Gate 0 SSH Foundation Hardening, 已完成：Gate 1 Remote Command 与 Command Snippets (+5 more)
+
+### Community 223 - "Community 223"
+Cohesion: 0.14
+Nodes (13): Adding a New Bundled Skill, Automatic Bundled Skill Dispatch, Bundled Skills, Current Bundled Skills (v0.6.0), Dispatch Wiring (Code Path), Operating Rules, Overriding a Bundled Skill Locally, Removing a Bundled Skill From a Project (+5 more)
+
+### Community 224 - "Community 224"
+Cohesion: 0.14
+Nodes (13): 1.0 条件, Capsule 路线图, Gate 0：SSH Foundation Hardening, Gate 1：Remote Command 与 Command Snippets, Gate 2：Interactive SSH Terminal, Gate 3：Remote Docker Read Path, Gate 4：Remote Docker 与 Compose Mutations, Gate 5：Apple container Discovery 与 Version Management (+5 more)
+
+### Community 225 - "Community 225"
+Cohesion: 0.14
+Nodes (13): Apple container version management matrix, Capsule 验证与发布证据, Discovery / Read, Interactive SSH Terminal matrix, Local Apple Container resource matrix, Mutation（Gate 4）, Release evidence template, Remote Command 与 Command Snippet matrix (+5 more)
+
+### Community 226 - "Community 226"
+Cohesion: 0.22
+Nodes (5): LocalRuntimeActionVerification, LocalRuntimeMetadataTests, MetadataFixture, LocalRuntimeHistoryAction, LocalRuntimeHistoryOutcome
+
+### Community 227 - "Community 227"
+Cohesion: 0.15
+Nodes (12): Change Local Skills, Commands, Prompts, and Workflows, Bundled and Project-Local Skill Ownership, Current Phase Model, File Responsibilities, Local Modification Patterns, Local Workflow System, Relationship To Platform Files, Skill Routing (+4 more)
+
+### Community 228 - "Community 228"
+Cohesion: 0.15
+Nodes (12): ACT 1 — GRILL (you ↔ Claude), ACT 2 — REVIEW (Claude ↔ Codex), Each round, after Codex returns, Grill-Me-Codex — Get Grilled, Then Get Reviewed, Hard rules, Prerequisites (verify once, fast), Resolution (you sign off — final gate), Round 1 — fresh session (capture `thread_id`) (+4 more)
+
+### Community 229 - "Community 229"
+Cohesion: 0.15
+Nodes (11): Local Customization Boundaries, Local Files Generated After Init, Meaning Of Template Hashes, Platform Directories, `.trellis/`, AI Customization Principles, Core Paths, How To Use This Directory (+3 more)
+
+### Community 230 - "Community 230"
+Cohesion: 0.15
+Nodes (12): 一句话定位, 产品简报, 产品能力, 当前实现状态, 成功定义, 本地 Apple Container 工作台, 核心差异, 用户问题 (+4 more)
+
+### Community 231 - "Community 231"
+Cohesion: 0.15
+Nodes (12): Agent Cards, Context Injection, Hard Worker Interrupt and Resume, Hard Interrupt — `kill` + `--resume`, Names And Routing, Soft Worker Interrupt, Soft Interrupt — `interrupt`, Spawn (+4 more)
+
+### Community 232 - "Community 232"
+Cohesion: 0.23
+Nodes (12): API Error Responses, Common Mistakes, Error Handling, Error Handling Patterns, Error Types, Typed Local Process and Apple Container Discovery, Overview, Bounded One-Shot SSH Remote Command (+4 more)
+
+### Community 233 - "Community 233"
+Cohesion: 0.07
+Nodes (21): AppModel, LocalRuntimeActionIntentState, container, image, registry, resource, system, LocalRuntimeActionOutcomeState (+13 more)
+
+### Community 234 - "Community 234"
+Cohesion: 0.22
+Nodes (4): ContainerImpactPolicy, ImpactContext, LocalRuntimeActionCoordinator, LocalRuntimeActionImpact
+
+### Community 235 - "Community 235"
+Cohesion: 0.17
+Nodes (12): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+4 more)
+
+### Community 236 - "Community 236"
+Cohesion: 0.17
+Nodes (11): Environment, Final verification, Gate 0 SSH Foundation Benchmark Evidence, Interpretation, Limitations, Measurement contract, Proposed performance gate, Results (+3 more)
+
+### Community 237 - "Community 237"
+Cohesion: 0.17
+Nodes (11): Automated checks, Command Snippet and persistence evidence, Controlled real SSH evidence, Decision, Gate 1 Remote Command and Command Snippets Evidence, Known risks, Packaged UI end-to-end evidence, Request, result and policy evidence (+3 more)
+
+### Community 238 - "Community 238"
+Cohesion: 0.18
+Nodes (11): Metadata and Encrypted Vault Backup Recovery, Command Snippet Metadata and Redacted Audit, Common Mistakes, Database Guidelines, Metadata and Vault Mutation Boundary, Migrations, Naming Conventions, Overview (+3 more)
+
+### Community 239 - "Community 239"
+Cohesion: 0.18
+Nodes (11): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+3 more)
+
+### Community 240 - "Community 240"
+Cohesion: 0.28
+Nodes (4): ControlledProbe, HostRefreshCoordinatorTests, HostRefreshOutcome, RefreshFixture
+
+### Community 241 - "Community 241"
+Cohesion: 0.18
+Nodes (10): Codex-Review — Adversarial Plan-Review Loop, Flow, Hard rules, Prerequisites (verify once, fast), Step 0 — Kickoff (human gate #1), Step 1 — Claude plans, Step 2 — The loop, Step 3 — Resolution (human gate #2) (+2 more)
+
+### Community 242 - "Community 242"
+Cohesion: 0.54
+Nodes (7): authorize(), configure(), load(), main(), query(), restore(), snapshot()
+
+### Community 243 - "Community 243"
+Cohesion: 0.18
+Nodes (10): Automated evidence, Controlled OpenSSH evidence, Decision gate, Dependency decision, Gate 2 Interactive SSH Terminal Evidence, Packaged UI evidence, Residual risks, Scope (+2 more)
+
+### Community 244 - "Community 244"
+Cohesion: 0.18
+Nodes (10): Cancellation and unknown outcome, Capability matrix, CLI parity / destructive fixture evidence, Gate 4 Remote Docker and Compose Mutation Evidence, Mutation / Impact / Confirmation 合同, Trellis 与 Git 状态, Unit and AppModel evidence, 实现范围 (+2 more)
+
+### Community 245 - "Community 245"
+Cohesion: 0.18
+Nodes (10): Trellis Session Triage, Skill routing (quick reference), Start Session, Step 1: Current state, Step 2: Workflow overview, Step 3: Guideline indexes, Step 4: Decide next action, Code-Spec and Thinking Guide Distinction (+2 more)
+
+### Community 246 - "Community 246"
+Cohesion: 0.18
+Nodes (11): Active Task Routing, Guardrails, Loading Step Detail, Parent / Child Task Trees, Phase 1: Plan, Phase 2: Execute, Phase 3: Finish, Phase Index (+3 more)
+
+### Community 247 - "Community 247"
+Cohesion: 0.20
+Nodes (9): ADR 0002: Offline Terminal Emulation Boundary, Ghostty/libghostty, SwiftTerm, 决策, 备选方案, 影响, 背景, 自研 ANSI parser 或 plain `TextEditor` (+1 more)
+
+### Community 248 - "Community 248"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 249 - "Community 249"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 250 - "Community 250"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 251 - "Community 251"
+Cohesion: 0.10
+Nodes (20): 1. Scope / Trigger, 1. Scope / Trigger, 2. Signatures, 2. Signatures, 3. Contracts, 3. Contracts, 4. Validation & Error Matrix, 4. Validation & Error Matrix (+12 more)
+
+### Community 252 - "Community 252"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 253 - "Community 253"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 254 - "Community 254"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 255 - "Community 255"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 256 - "Community 256"
+Cohesion: 0.20
+Nodes (6): Apple Container GUI 文档集, 产品一句话, 当前结论, 核心取舍, 资料来源, 阅读顺序
+
+### Community 257 - "Community 257"
+Cohesion: 0.39
+Nodes (7): CAPSULE_TEMP_KEYCHAIN_PASSWORD, cleanup(), DEVELOPER_DIR, restore_keychain(), snapshot_real_inventory(), snapshot_runtime_identity(), test-gate7-local-resources.sh script
+
+### Community 258 - "Community 258"
+Cohesion: 0.20
+Nodes (9): Add A Project-Local Skill, Bundled vs. Project-Local, Change Local Skills, Commands, Prompts, And Workflows, Common Paths, Modify A Command/Prompt/Workflow, Modify A Skill, Notes, Read These Files First (+1 more)
+
+### Community 259 - "Community 259"
+Cohesion: 0.20
+Nodes (9): Change Active Task, Change Local Task Lifecycle, Change Task Fields, Common Needs And Edit Points, Do Not, lifecycle hooks, Modification Steps, Read These Files First (+1 more)
+
+### Community 260 - "Community 260"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 261 - "Community 261"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 262 - "Community 262"
+Cohesion: 0.10
+Nodes (20): 1. Scope / Trigger, 1. Scope / Trigger, 2. Signatures, 2. Signatures, 3. Contracts, 3. Contracts, 4. Validation & Error Matrix, 4. Validation & Error Matrix (+12 more)
+
+### Community 263 - "Community 263"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 264 - "Community 264"
+Cohesion: 0.20
+Nodes (10): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Correct (+2 more)
+
+### Community 265 - "Community 265"
+Cohesion: 0.20
+Nodes (9): agent pull, Agent Responsibilities, Agents, Common Paths, Do Not Default To Editing Upstream Templates, hook push, Local Change Scenarios, Modification Principles (+1 more)
+
+### Community 266 - "Community 266"
+Cohesion: 0.20
+Nodes (9): Controlled real CLI integration, Full regression / release matrix, Gate 6 Local Apple Container Core Evidence, Packaged UI parity, Unit / AppModel / Presentation, 官方来源与版本矩阵, 已捕获验证, 范围与边界 (+1 more)
+
+### Community 267 - "Community 267"
+Cohesion: 0.20
+Nodes (9): Capsule MVP-0 and Identity Migration Release Evidence, Go / No-Go, UI QA, 安全证据, 完成范围, 已知限制, 环境, 真实 SSH 集成 (+1 more)
+
+### Community 268 - "Community 268"
+Cohesion: 0.20
+Nodes (10): GitNexus, Install and Index, MCP Server Command, Useful Tools, ABCoder Usage, Analysis Notes, Analysis Order, GitNexus Usage (+2 more)
+
+### Community 269 - "Community 269"
+Cohesion: 0.22
+Nodes (9): 1. Scope / Trigger, 2. Signatures, 3. Contracts, 4. Validation & Error Matrix, 5. Good/Base/Bad Cases, 6. Tests Required, 7. Wrong vs Correct, Scenario: Typed local process and Apple container discovery (+1 more)
+
+### Community 270 - "Community 270"
+Cohesion: 0.22
+Nodes (9): Containers, Dashboard, Images, Networks, Registries, Run Container Sheet, Screen Specs, System (+1 more)
+
+### Community 271 - "Community 271"
+Cohesion: 0.22
+Nodes (8): Change Local Context Loading, Change Session Context, Change Sub-Agent Context, Common Needs And Edit Points, Context Sources, JSONL Rules, Read These Files First, Troubleshooting Order
+
+### Community 272 - "Community 272"
+Cohesion: 0.22
+Nodes (8): Change Local Workflow, Common Needs And Edit Points, Example: One Platform Does Not Use Sub-Agents, Example: Relax Task Creation Requirements, Modification Steps, Notes, Read These Files First, `/trellis:continue` Route Table
+
+### Community 273 - "Community 273"
+Cohesion: 0.22
+Nodes (9): Frontend Development Guidelines Index, Frontend State Management, Frontend Type Safety, Code Review Checklist, Forbidden Patterns, Overview, Quality Guidelines, Required Patterns (+1 more)
+
+### Community 274 - "Community 274"
+Cohesion: 0.22
+Nodes (6): ACT 1 — GRILL WITH DOCS (you ↔ Claude), Domain awareness, File structure, Grill-with-Docs-Codex — Grill Against Your Domain, Then Get Reviewed, Hard rules, What NOT to do
+
+### Community 275 - "Community 275"
+Cohesion: 0.22
+Nodes (8): CLI parity evidence, Gate 3 Remote Docker Read Path Evidence, Trellis 与 Git 状态, 安全与失败边界, 已知限制与剩余风险, 版本矩阵与 fixture, 自动验证, 范围
+
+### Community 276 - "Community 276"
+Cohesion: 0.25
+Nodes (7): Code Standards, Context, Core Responsibilities, Forbidden Operations, Implement Agent (channel runtime), Report Format, Workflow
+
+### Community 277 - "Community 277"
+Cohesion: 0.29
+Nodes (8): Command Plan Lifecycle, Dense Native Utility, Destructive Confirmation UI, Apple Container UX Specification, Capsule UI/UX Design System, Mutation Sheet Contract, Three-Column Host Workspace, Destructive Impact Contract
+
+### Community 279 - "Community 279"
+Cohesion: 0.16
+Nodes (3): TerminalStreamPolicy, RemoteCommandServiceTests, SSHChannelData
+
+### Community 280 - "Community 280"
+Cohesion: 0.25
+Nodes (7): Capsule 文档中心, 产品定义, 当前兼容边界, 文档维护规则, 来源材料, 核心原则, 阅读顺序
+
+### Community 281 - "Community 281"
+Cohesion: 0.29
+Nodes (8): Capsule Engineering Architecture, Separated Execution Boundaries, Capsule Decision Log, Fail-Closed Docker Mutation, Immutable Bounded Execution, Three-Workspace Product Boundary, Capsule Product Brief, Server and Container Workbench
+
+### Community 282 - "Community 282"
+Cohesion: 0.25
+Nodes (8): ADR Format, Architecture Decision Record, Numbering, Optional sections, Template, Three-Part ADR Qualification Test, What qualifies, When to offer an ADR
+
+### Community 283 - "Community 283"
+Cohesion: 0.25
+Nodes (8): ACT 2 — REVIEW (Claude ↔ Codex), Each round, Prerequisites, Resolution (you sign off), Review prompt (each round), Round 1 — fresh session (capture `thread_id`), Rounds 2..MAX — resume SAME session, Tunables (args, else default)
+
+### Community 284 - "Community 284"
+Cohesion: 0.25
+Nodes (8): Challenge against the glossary, Cross-reference with code, Discuss concrete scenarios, During the session, Handoff to Act 2, Offer ADRs sparingly, Sharpen fuzzy language, Update CONTEXT.md inline
+
+### Community 285 - "Community 285"
+Cohesion: 0.25
+Nodes (7): Command/Prompt/Workflow Structure, Common Paths, Conceptual Differences, Local Change Scenarios, Modification Principles, Skill Structure, Skills, Commands, Prompts, And Workflows
+
+### Community 286 - "Community 286"
+Cohesion: 0.25
+Nodes (7): Apple 官方来源与版本矩阵, CLI parity 与 outcome evidence, Gate 5 Apple container Discovery and Version Management Evidence, 安全与来源门禁, 实现范围, 已知限制与风险, 最终验证状态
+
+### Community 287 - "Community 287"
+Cohesion: 0.25
+Nodes (7): Caveats, Common one-liners, Flags (apply where meaningful), Output shapes, Subcommands, `trellis mem` CLI Reference, When you need more than this reference
+
+### Community 288 - "Community 288"
+Cohesion: 0.25
+Nodes (7): ABCoder, Install, MCP Server Command, MCP Setup, Parse Repositories, Useful Tools, Verification
+
+### Community 289 - "Community 289"
+Cohesion: 0.25
+Nodes (8): Source-Backed Architecture Analysis, Content Standards, Evidence-Backed Trellis Specs, Example Shape, File Structure, Final Pass, Spec Writing, Write From Evidence
+
+### Community 290 - "Community 290"
+Cohesion: 0.25
+Nodes (7): Pattern A: Multi-round Brainstorm, Pattern B: Implement / Check Agent, Pattern C: Parallel Reviewers, Pattern D: One-shot Worker, Pattern E: Forum Channel, Pattern F: Take Over Existing Thread, Workflows
+
+### Community 291 - "Community 291"
+Cohesion: 0.29
+Nodes (6): ADR 0001: Encrypted Credential Vault, 决策, 备选方案, 影响, 背景, 验证
+
+### Community 292 - "Community 292"
+Cohesion: 0.29
+Nodes (6): Check Agent (channel runtime), Context, Core Responsibilities, Forbidden Operations, Report Format, Workflow
+
+### Community 293 - "Community 293"
+Cohesion: 0.33
+Nodes (7): Command Transparency Differentiation, Apple Container GUI Competitive Analysis, CLI Truth, Apple Container Product Strategy, Small Surface, Deep Utility, CLI Parity Smoke Path, Apple Container GUI Roadmap
+
+### Community 294 - "Community 294"
+Cohesion: 0.33
+Nodes (6): Common Cross-Layer Mistakes, Mistake 1: Implicit Format Assumptions, Mistake 2: Scattered Validation, Mistake 3: Leaky Abstractions, Mistake 4: Every Consumer Parses The Same Payload, Mistake 5: Capturing Mutable UI Secrets Across an Async Boundary
+
+### Community 296 - "Community 296"
+Cohesion: 0.29
+Nodes (7): Accessibility, Common Mistakes, Component Guidelines, Component Structure, Overview, Props Conventions, Styling Patterns
+
+### Community 297 - "Community 297"
+Cohesion: 0.29
+Nodes (6): Directory Layout, Directory Structure, Examples, Module Organization, Naming Conventions, Overview
+
+### Community 298 - "Community 298"
+Cohesion: 0.29
+Nodes (6): Common Mistakes, Custom Hook Patterns, Data Fetching, Hook Guidelines, Naming Conventions, Overview
+
+### Community 299 - "Community 299"
+Cohesion: 0.29
+Nodes (7): Context Map, CONTEXT.md Format, Domain Glossary, Rules, Single vs multi-context repos, Structure, Opinionated Ubiquitous Language
+
+### Community 300 - "Community 300"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 1: Capsule MVP-0 Safe Host Visibility, Status, Summary, Testing
+
+### Community 301 - "Community 301"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 4: Gate 0 SSH Foundation Hardening, Status, Summary, Testing
+
+### Community 302 - "Community 302"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 5: Gate 1 Remote Command and Command Snippets, Status, Summary, Testing
+
+### Community 303 - "Community 303"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 6: Gate 2 Interactive SSH Terminal, Status, Summary, Testing
+
+### Community 304 - "Community 304"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 7: Gate 3 Remote Docker Read Path, Status, Summary, Testing
+
+### Community 305 - "Community 305"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 8: Gate 4 Remote Docker Mutations, Status, Summary, Testing
+
+### Community 306 - "Community 306"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 9: Gate 5 Apple container Discovery and Version Management, Status, Summary, Testing
+
+### Community 307 - "Community 307"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 10: Gate 6 Local Apple Container Core, Status, Summary, Testing
+
+### Community 308 - "Community 308"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 2: Capsule MVP-0 release gate correction, Status, Summary, Testing
+
+### Community 309 - "Community 309"
+Cohesion: 0.29
+Nodes (7): Git Commits, Main Changes, Next Steps, Session 3: Capsule project migration, Status, Summary, Testing
+
+### Community 310 - "Community 310"
+Cohesion: 0.33
+Nodes (7): Common Operation Contract, Capsule Product Requirements, Verified, Implemented, and Planned Semantics, Evidence-Backed Release Claims, Locked-Down Terminal Boundary, Owner-Level Secret Redaction, Capsule Security and Privacy Policy
+
+### Community 311 - "Community 311"
+Cohesion: 0.29
+Nodes (6): Continue Current Task, Reference, Step 1: Load Current Context, Step 2: Load the Phase Index, Step 3: Decide Where You Are, Step 4: Load the Specific Step
+
+### Community 312 - "Community 312"
+Cohesion: 0.17
+Nodes (3): ProbeOutputAccumulator, EventLoop, NIOAny
+
+### Community 313 - "Community 313"
+Cohesion: 0.33
+Nodes (5): ADR 0003: Apple Registry Credential Ownership and Secret Input Boundary, Consequences, Context, Decision, Rejected Alternatives
+
+### Community 314 - "Community 314"
+Cohesion: 0.33
+Nodes (6): 1. CLI truth, 2. Command transparency, 3. Native calm, 4. Danger made visible, 5. Small surface, deep utility, 产品原则
+
+### Community 315 - "Community 315"
+Cohesion: 0.33
+Nodes (6): Command Preview, Component Specs, Destructive Confirmation, Empty State, Inspector Section, Status Badge
+
+### Community 317 - "Community 317"
+Cohesion: 0.25
+Nodes (8): LocalRuntimeDetailState, container, failed, idle, image, loading, network, volume
+
+### Community 318 - "Community 318"
+Cohesion: 0.33
+Nodes (5): Finish Work, Step 1: Survey current state, Step 2: Sanity check — classify dirty paths, Step 3: Archive task(s), Step 4: Record session journal
+
+### Community 319 - "Community 319"
+Cohesion: 0.40
+Nodes (4): ADR, 文件命名, 模板, 目标
+
+### Community 320 - "Community 320"
+Cohesion: 0.40
+Nodes (5): Integration tests, Manual smoke tests, Testing strategy, Unit tests, Visual QA
+
+### Community 321 - "Community 321"
+Cohesion: 0.50
+Nodes (5): Apple Container Technical Architecture, Runtime Truth Refresh, Runtime-Only Resource Truth, Remote Docker CLI Parity, Gate 3 Remote Docker Read Evidence
+
+### Community 322 - "Community 322"
+Cohesion: 0.40
+Nodes (5): Colors, Iconography, Surfaces, Typography, Visual Language
+
+### Community 325 - "Community 325"
+Cohesion: 0.50
+Nodes (3): DEVELOPER_DIR, snapshot_real(), test-apple-runtime-ui.sh script
+
+### Community 326 - "Community 326"
+Cohesion: 0.50
+Nodes (3): DEVELOPER_DIR, snapshot_real(), test-gate6-local-runtime.sh script
+
+### Community 327 - "Community 327"
+Cohesion: 0.50
+Nodes (4): User-Locked Plan, Requirements Grill, Matt Pocock grill-me, MIT License
+
+### Community 328 - "Community 328"
+Cohesion: 0.67
+Nodes (3): CommandPlan 字段, Redaction 规则, 命令构建
+
+### Community 329 - "Community 329"
+Cohesion: 0.67
+Nodes (3): Read refresh, Stale state, 刷新策略
+
+### Community 330 - "Community 330"
+Cohesion: 0.20
+Nodes (10): AppleContainerResourceReadPayload, containerDetail, containers, imageDetail, images, networkDetail, networks, registries (+2 more)
+
+### Community 332 - "Community 332"
+Cohesion: 0.67
+Nodes (3): Inline Glossary Updates, Living Documentation, Selective ADR Capture
+
+### Community 342 - "Community 342"
+Cohesion: 0.25
+Nodes (3): TerminalHandoff, TerminalPastePreview, TerminalPresentationTests
+
+### Community 346 - "Community 346"
+Cohesion: 0.29
+Nodes (7): TerminalBridgeEvent, acknowledged, input, paste, ready, resize, scrollbackTruncated
+
+### Community 348 - "Community 348"
+Cohesion: 0.53
+Nodes (3): AppleContainerRegistryTests, makeRegistryBinding(), registryReadRequest()
+
+### Community 351 - "Community 351"
+Cohesion: 0.40
+Nodes (5): AppleContainerReadPayload, capability, containerCount, service, version
+
+### Community 354 - "Community 354"
+Cohesion: 0.50
+Nodes (4): Gate7RealFailure, invalidConfiguration, keychainAuthorizationTimedOut, missingTruth
 
 ## Ambiguous Edges - Review These
 - `Bundled Channel Runtime Agents` → `Platform Agent Files`  [AMBIGUOUS]
   .agents/skills/trellis-meta/references/customize-local/change-agents.md · relation: conceptually_related_to
 
 ## Knowledge Gaps
-- **675 isolated node(s):** `PackageDescription`, `trust`, `passphrase`, `AppModel`, `allHosts` (+670 more)
+- **2087 isolated node(s):** `PackageDescription`, `String`, `trust`, `passphrase`, `AppModel` (+2082 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **39 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **45 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **What is the exact relationship between `Bundled Channel Runtime Agents` and `Platform Agent Files`?**
   _Edge tagged AMBIGUOUS (relation: conceptually_related_to) - confidence is low._
-- **Why does `String` connect `Presentation Formatting` to `App Model Docker Mutations`, `Remote Docker Parsing`, `Capsule Error Model`, `Apple Runtime Models`, `Terminal Bridge Decoder Tests`, `Docker Adapter Tests`, `Docker Mutation Integration Tests`, `Remote Docker Mutation Coordination`, `Remote Command View`, `Apple Runtime Integration Fixtures`, `Host Detail UI Components`, `Runtime Host Platform`, `Atomic Persistence Vault`, `Docker Mutation Impact`, `Host Validation And Trust`, `Credential And Host Security`, `Audit Event Model`, `Runtime Update Binding`, `SSH Terminal Coordination`, `Local Process Runner`, `Runtime Update Environment`, `Docker Mutation Actions`, `Metadata Store`, `Terminal Request Presentation`, `Docker Integration Verification`, `Terminal Channel Backpressure`, `App Model Settings UI`, `Apple Runtime Version Manager`, `Terminal Security Prompts`, `Apple Container Models`, `Apple Container Adapter`, `Apple Release Client`, `SSH Terminal Integration`, `Docker Mutation Payloads`, `App Model Docker Test Double`, `Terminal Failure Mapping`, `Docker Service Integration`, `App Model Persistence Operations`, `Remote Command Coordinator`, `Runtime Update Confirmation`, `Capsule Command Line Tools`, `Host Health Snapshots`, `Apple Release Asset Metadata`, `Terminal Emulator Output Gate`, `Command Snippet Drafts`, `Docker Presentation State`, `Apple Container Parser`, `Apple Service Discovery`, `Docker Command Rendering`, `Apple Container Coordinator Tests`, `Docker Audit Model`, `Application Paths And Credentials`, `Remote Failure Stages`, `App Model Backup Restore`, `Remote Command Failure Categories`, `Docker Capabilities`, `Command Snippet Persistence Tests`, `Docker Mutation Coordinator Tests`, `SSH Performance Benchmarks`, `App Model Refresh Lifecycle`, `App Model Docker Reads`?**
-  _High betweenness centrality (0.134) - this node is a cross-community bridge._
-- **Why does `$` connect `xterm Core Services` to `xterm Selection Modes`, `xterm Buffer Links`, `xterm Protocol Registry`, `xterm Lifecycle Input`, `xterm Renderer Styling`, `xterm Parser Actions`, `xterm Character Protocols`, `xterm Scroll Events`, `xterm DOM Rendering`, `xterm Event Delivery`, `xterm Escape Handlers`?**
+- **Why does `path` connect `Trellis Path Utilities` to `Trellis Platform Detection`, `Trellis Git Automation`, `Trellis Agent Launch Commands`, `Trellis Configuration Runtime`, `Apple Runtime Models`, `Trellis Active Tasks`, `Trellis Platform Paths`, `Trellis Session Git Context`, `Trellis Hook State Injection`, `Trellis Developer Identity`, `Trellis Project Configuration`?**
   _High betweenness centrality (0.040) - this node is a cross-community bridge._
-- **Why does `CapsuleCore` connect `App Model Integration Tests` to `Terminal Resource Integrity`, `App Model Docker Mutations`, `App Model Docker Tests`, `Remote Docker Parsing`, `Docker Adapter Tests`, `Docker Mutation Request Tests`, `Remote Command View`, `Apple Runtime Integration Fixtures`, `Host Detail UI Components`, `Atomic Persistence Vault`, `Host Validation And Trust`, `Credential And Host Security`, `Local Backup Restore`, `Runtime Artifact Downloads`, `Runtime Update Binding`, `Docker Mutation Actions`, `Terminal Request Presentation`, `App Model Host Queries`, `Docker Integration Verification`, `App Model Settings UI`, `Background Refresh Scheduler`, `Apple Release Client`, `SSH Terminal Integration`, `Host Refresh Cancellation Tests`, `Terminal Coordinator Tests`, `Docker Service Integration`, `App Model Persistence Operations`, `Capsule Command Line Tools`, `Host Health Snapshots`, `Remote Command Coordinator Tests`, `Command Snippet Drafts`, `Docker Presentation State`, `Docker Service Unit Tests`, `macOS App Lifecycle`, `Docker Coordinator Tests`, `Vault Backup Test Fixtures`, `Apple Container Coordinator Tests`, `Runtime Version Manager Tests`, `Terminal Emulator Adapter`, `Terminal Stream Request Policy`, `Command Snippet Persistence Tests`, `Docker Mutation Coordinator Tests`, `Credential Vault Tests`, `Docker Mutation Planning Tests`, `SSH Performance Benchmarks`, `App Model Docker Reads`?**
-  _High betweenness centrality (0.022) - this node is a cross-community bridge._
+- **Why does `LocalRuntimeDiagnosticExcludedCategory` connect `Apple Runtime Models` to `App Model Settings UI`, `Trellis Path Utilities`, `Runtime Activity Tracking`, `Presentation Formatting`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+- **Why does `String` connect `Presentation Formatting` to `Remote Docker Parsing`, `Capsule Error Model`, `Apple Runtime Models`, `Terminal Bridge Decoder Tests`, `Docker Adapter Tests`, `Docker Mutation Integration Tests`, `Remote Docker Mutation Coordination`, `Remote Command View`, `Apple Runtime Integration Fixtures`, `Host Detail UI Components`, `Atomic Persistence Vault`, `Docker Mutation Impact`, `Host Validation And Trust`, `Credential And Host Security`, `Local Backup Restore`, `Terminal Bridge Events`, `Audit Event Model`, `Runtime Artifact Downloads`, `Runtime Update Binding`, `SSH Terminal Coordination`, `Local Process Runner`, `Community 295`, `Docker Mutation Actions`, `Metadata Store`, `Docker Integration Verification`, `App Model Host Queries`, `Terminal Channel Backpressure`, `Apple Runtime Version Manager`, `Apple Container Models`, `Apple Container Adapter`, `Apple Release Client`, `SSH Terminal Integration`, `App Model Docker Test Double`, `Terminal Failure Mapping`, `Docker Service Integration`, `App Model Persistence Operations`, `Remote Command Coordinator`, `Runtime Update Confirmation`, `Capsule Command Line Tools`, `Apple Release Asset Metadata`, `Terminal Emulator Output Gate`, `Remote Command Coordinator Tests`, `Community 207`, `App Model Terminal Lifecycle`, `Community 213`, `Apple Container Parser`, `Apple Container Coordinator`, `Apple Service Discovery`, `Remote Command Output Limits`, `Terminal Emulator Adapter`, `Remote Command Failure Categories`, `Docker Capabilities`, `Command Snippet Persistence Tests`, `App Model Refresh Lifecycle`, `App Model Docker Reads`, `Local Process Failures`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Are the 7 inferred relationships involving `String` (e.g. with `.clearSecretValues()` and `.load()`) actually correct?**
   _`String` has 7 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `Walk up from start to find directory containing .trellis/.      Handles CWD drif`, `Return (task_id, status, source) from the current active task.`, `Parse workflow.md for [workflow-state:STATUS] blocks.      Returns {status: body` to the rest of the system?**
-  _912 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2322 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `xterm Core Services` be split into smaller, more focused modules?**
-  _Cohesion score 0.016862514688601647 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.016423257095618628 - nodes in this community are weakly interconnected._

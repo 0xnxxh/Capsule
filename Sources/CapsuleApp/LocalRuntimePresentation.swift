@@ -123,6 +123,8 @@ extension LocalRuntimeActionFailure {
         case .serviceUnavailable: "The required service state is unavailable."
         case .truthUnavailable: "Current CLI truth could not be established."
         case .impactUnavailable: "Exact affected resources could not be established."
+        case .resourceInUse: "The resource is attached to a container. No command was dispatched."
+        case .protectedResource: "The runtime protects this resource from deletion."
         case .confirmationMismatch: "Confirmation no longer matches the immutable plan."
         case .confirmationRequired: "Review and acknowledge the exact plan and elevated impact."
         case .planExpired: "The plan expired. Refresh and prepare it again."
@@ -132,7 +134,7 @@ extension LocalRuntimeActionFailure {
         case .postActionVerificationFailed: "The command ran, but fresh CLI truth did not verify it."
         case .commandFailed(let status): "The CLI exited with status \(status)."
         case .registryNotAuthorized:
-            "Registry credentials remain Gate 7. Capsule did not read, import, or save a registry secret."
+            "Authenticated image transfer is allowed only for a bound loopback fixture. Production or unclassified registry targets remain blocked."
         case .unsafeBuildContext: "The build context failed path, size, symlink, or secret-file checks."
         case .buildReadinessUnavailable: "Builder, base-image, kernel, or content readiness is incomplete."
         case .fixtureNotAuthorized: "The requested fixture roots are not run-ID scoped."

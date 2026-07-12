@@ -47,6 +47,82 @@ public struct LocalImageReference: Hashable, Sendable {
     }
 }
 
+public struct LocalVolumeResourceID: Hashable, Sendable {
+    public let rawValue: String
+
+    public init(_ rawValue: String) throws {
+        let pattern = #"^[A-Za-z0-9][A-Za-z0-9_.-]*$"#
+        guard rawValue.utf8.count <= 255,
+              rawValue.range(of: pattern, options: .regularExpression) != nil else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.rawValue = rawValue
+    }
+}
+
+public struct LocalNetworkResourceID: Hashable, Sendable {
+    public let rawValue: String
+
+    public init(_ rawValue: String) throws {
+        let pattern = #"^[a-z0-9](?:[a-z0-9._-]{0,61}[a-z0-9])?$"#
+        guard rawValue.range(of: pattern, options: .regularExpression) != nil else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.rawValue = rawValue
+    }
+}
+
+public struct LocalRegistryEndpoint: Hashable, Sendable {
+    public let rawValue: String
+
+    public init(_ rawValue: String) throws {
+        let normalized = rawValue.lowercased()
+        let domainComponent = "(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])"
+        let domain = "\(domainComponent)(?:\\.\(domainComponent))*"
+        let ipv6 = #"\[(?:[a-f0-9:]+)\]"#
+        let pattern = "^(?:\(domain)|\(ipv6))(?::[0-9]+)?$"
+        guard (1...255).contains(normalized.utf8.count),
+              normalized.range(of: pattern, options: .regularExpression) != nil,
+              Self.validPort(normalized) else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.rawValue = normalized == "docker.io"
+            ? "registry-1.docker.io"
+            : normalized
+    }
+
+    private static func validPort(_ value: String) -> Bool {
+        let suffix: Substring?
+        if value.hasPrefix("[") {
+            guard let end = value.firstIndex(of: "]") else { return false }
+            suffix = value.index(after: end) < value.endIndex
+                ? value[value.index(after: end)...]
+                : nil
+        } else {
+            suffix = value.split(separator: ":", omittingEmptySubsequences: false).count == 2
+                ? value[value.lastIndex(of: ":")!...]
+                : nil
+        }
+        guard let suffix else { return true }
+        guard suffix.first == ":", let port = Int(suffix.dropFirst()) else { return false }
+        return (1...65_535).contains(port)
+    }
+}
+
+public struct LocalRegistryAccount: Hashable, Sendable {
+    public let rawValue: String
+
+    public init(_ rawValue: String) throws {
+        guard (1...256).contains(rawValue.utf8.count),
+              rawValue.unicodeScalars.allSatisfy({
+                  $0.value >= 0x20 && $0.value != 0x7F
+              }) else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.rawValue = rawValue
+    }
+}
+
 public enum LocalContainerState: String, Equatable, Sendable {
     case unknown
     case stopped
@@ -86,6 +162,7 @@ public struct LocalContainerDetail: Equatable, Sendable {
     public let summary: LocalContainerSummary
     public let mountSources: [String]
     public let networkNames: [String]
+    public let volumeNames: [LocalVolumeResourceID]
     public let readOnly: Bool
     public let runtimeHandler: String?
 
@@ -93,12 +170,14 @@ public struct LocalContainerDetail: Equatable, Sendable {
         summary: LocalContainerSummary,
         mountSources: [String],
         networkNames: [String],
+        volumeNames: [LocalVolumeResourceID] = [],
         readOnly: Bool,
         runtimeHandler: String?
     ) {
         self.summary = summary
         self.mountSources = mountSources
         self.networkNames = networkNames
+        self.volumeNames = volumeNames
         self.readOnly = readOnly
         self.runtimeHandler = runtimeHandler
     }
@@ -153,6 +232,86 @@ public struct LocalImageDetail: Equatable, Sendable {
     }
 }
 
+public struct LocalVolumeSummary: Equatable, Sendable {
+    public let id: LocalVolumeResourceID
+    public let driver: String
+    public let format: String
+    public let createdAt: Date?
+    public let labels: [String: String]
+    public let options: [String: String]
+    public let sizeBytes: UInt64?
+    public let isAnonymous: Bool
+}
+
+public struct LocalVolumeDetail: Equatable, Sendable {
+    public let summary: LocalVolumeSummary
+    public let source: String
+
+    public var labels: [String: String] { summary.labels }
+}
+
+public struct LocalNetworkSummary: Equatable, Sendable {
+    public let id: LocalNetworkResourceID
+    public let mode: String
+    public let createdAt: Date?
+    public let labels: [String: String]
+    public let plugin: String
+    public let ipv4Subnet: String?
+    public let ipv6Subnet: String?
+    public let isBuiltin: Bool
+}
+
+public struct LocalNetworkDetail: Equatable, Sendable {
+    public let summary: LocalNetworkSummary
+    public let ipv4Gateway: String?
+    public let options: [String: String]
+}
+
+public struct LocalRegistrySummary: Equatable, Sendable {
+    public let endpoint: LocalRegistryEndpoint
+    public let account: LocalRegistryAccount
+    public let createdAt: Date
+    public let modifiedAt: Date
+
+    public init(
+        endpoint: LocalRegistryEndpoint,
+        account: LocalRegistryAccount,
+        createdAt: Date,
+        modifiedAt: Date
+    ) {
+        self.endpoint = endpoint
+        self.account = account
+        self.createdAt = createdAt
+        self.modifiedAt = modifiedAt
+    }
+}
+
+public struct LocalRegistryIdentity: Equatable, Sendable {
+    public let binding: AppleContainerRuntimeBinding
+    public let sampledAt: Date
+    public let endpoint: LocalRegistryEndpoint
+    public let account: LocalRegistryAccount
+    public let modifiedAt: Date
+
+    public init(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        endpoint: LocalRegistryEndpoint,
+        account: LocalRegistryAccount,
+        modifiedAt: Date
+    ) throws {
+        guard sampledAt.timeIntervalSince1970 >= 0,
+              modifiedAt.timeIntervalSince1970 >= 0 else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.binding = binding
+        self.sampledAt = sampledAt
+        self.endpoint = endpoint
+        self.account = account
+        self.modifiedAt = modifiedAt
+    }
+}
+
 public struct LocalContainerIdentity: Equatable, Sendable {
     public let binding: AppleContainerRuntimeBinding
     public let sampledAt: Date
@@ -192,6 +351,44 @@ public struct LocalImageIdentity: Equatable, Sendable {
         self.sampledAt = sampledAt
         self.reference = reference
         self.digest = digest
+    }
+}
+
+public struct LocalVolumeIdentity: Equatable, Sendable {
+    public let binding: AppleContainerRuntimeBinding
+    public let sampledAt: Date
+    public let id: LocalVolumeResourceID
+
+    public init(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        id: LocalVolumeResourceID
+    ) throws {
+        guard sampledAt.timeIntervalSince1970 >= 0 else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.binding = binding
+        self.sampledAt = sampledAt
+        self.id = id
+    }
+}
+
+public struct LocalNetworkIdentity: Equatable, Sendable {
+    public let binding: AppleContainerRuntimeBinding
+    public let sampledAt: Date
+    public let id: LocalNetworkResourceID
+
+    public init(
+        binding: AppleContainerRuntimeBinding,
+        sampledAt: Date,
+        id: LocalNetworkResourceID
+    ) throws {
+        guard sampledAt.timeIntervalSince1970 >= 0 else {
+            throw AppleContainerFailure.invalidRequest
+        }
+        self.binding = binding
+        self.sampledAt = sampledAt
+        self.id = id
     }
 }
 
@@ -357,17 +554,26 @@ public struct LocalRuntimeResourceInventory: Equatable, Sendable {
     public let attemptedAt: Date
     public let containers: LocalRuntimeResourceSnapshot<LocalContainerSummary>
     public let images: LocalRuntimeResourceSnapshot<LocalImageSummary>
+    public let volumes: LocalRuntimeResourceSnapshot<LocalVolumeSummary>
+    public let networks: LocalRuntimeResourceSnapshot<LocalNetworkSummary>
+    public let registries: LocalRuntimeResourceSnapshot<LocalRegistrySummary>
 
     public init(
         binding: AppleContainerRuntimeBinding,
         attemptedAt: Date,
         containers: LocalRuntimeResourceSnapshot<LocalContainerSummary>,
-        images: LocalRuntimeResourceSnapshot<LocalImageSummary>
+        images: LocalRuntimeResourceSnapshot<LocalImageSummary>,
+        volumes: LocalRuntimeResourceSnapshot<LocalVolumeSummary>? = nil,
+        networks: LocalRuntimeResourceSnapshot<LocalNetworkSummary>? = nil,
+        registries: LocalRuntimeResourceSnapshot<LocalRegistrySummary>? = nil
     ) {
         self.binding = binding
         self.attemptedAt = attemptedAt
         self.containers = containers
         self.images = images
+        self.volumes = volumes ?? .unknown(binding: binding, attemptedAt: attemptedAt)
+        self.networks = networks ?? .unknown(binding: binding, attemptedAt: attemptedAt)
+        self.registries = registries ?? .unknown(binding: binding, attemptedAt: attemptedAt)
     }
 }
 
@@ -376,6 +582,11 @@ public enum AppleContainerResourceReadOperation: Equatable, Sendable {
     case inspectContainer(LocalContainerIdentity)
     case listImages
     case inspectImage(LocalImageIdentity)
+    case listVolumes
+    case inspectVolume(LocalVolumeIdentity)
+    case listNetworks
+    case inspectNetwork(LocalNetworkIdentity)
+    case listRegistries
 
     var capability: AppleContainerOperationCapability {
         switch self {
@@ -383,6 +594,11 @@ public enum AppleContainerResourceReadOperation: Equatable, Sendable {
         case .inspectContainer: .containerInspect
         case .listImages: .imageList
         case .inspectImage: .imageInspect
+        case .listVolumes: .volumeList
+        case .inspectVolume: .volumeInspect
+        case .listNetworks: .networkList
+        case .inspectNetwork: .networkInspect
+        case .listRegistries: .registryList
         }
     }
 
@@ -392,6 +608,11 @@ public enum AppleContainerResourceReadOperation: Equatable, Sendable {
         case .inspectContainer: .containerInspect
         case .listImages: .imageList
         case .inspectImage: .imageInspect
+        case .listVolumes: .volumeList
+        case .inspectVolume: .volumeInspect
+        case .listNetworks: .networkList
+        case .inspectNetwork: .networkInspect
+        case .listRegistries: .registryList
         }
     }
 }
@@ -434,6 +655,14 @@ public struct AppleContainerResourceReadRequest: Equatable, Sendable {
             guard identity.binding == binding else {
                 throw AppleContainerFailure.invalidRequest
             }
+        case .inspectVolume(let identity):
+            guard identity.binding == binding else {
+                throw AppleContainerFailure.invalidRequest
+            }
+        case .inspectNetwork(let identity):
+            guard identity.binding == binding else {
+                throw AppleContainerFailure.invalidRequest
+            }
         default:
             break
         }
@@ -452,6 +681,11 @@ public enum AppleContainerResourceReadPayload: Equatable, Sendable {
     case containerDetail(LocalContainerDetail)
     case images(LocalRuntimeResourceSnapshot<LocalImageSummary>)
     case imageDetail(LocalImageDetail)
+    case volumes(LocalRuntimeResourceSnapshot<LocalVolumeSummary>)
+    case volumeDetail(LocalVolumeDetail)
+    case networks(LocalRuntimeResourceSnapshot<LocalNetworkSummary>)
+    case networkDetail(LocalNetworkDetail)
+    case registries(LocalRuntimeResourceSnapshot<LocalRegistrySummary>)
 }
 
 public extension LocalRuntimeDiscoverySnapshot {

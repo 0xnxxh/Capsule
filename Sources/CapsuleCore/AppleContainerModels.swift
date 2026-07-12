@@ -49,6 +49,11 @@ public enum AppleContainerOperationCapability: String, CaseIterable, Equatable, 
     case containerRun, containerStart, containerStop, containerKill, containerDelete
     case imageList, imagePull, imageBuild, imageInspect
     case imageTag, imagePush, imageDelete, imagePrune
+    case volumeList, volumeInspect
+    case networkList, networkInspect
+    case volumeCreate, volumeDelete, volumePrune
+    case networkCreate, networkDelete, networkPrune
+    case registryList, registryLogin, registryLogout
 }
 
 public enum AppleContainerOperationOutput: Equatable, Sendable {
@@ -125,6 +130,19 @@ public struct AppleContainerCLISurface: Equatable, Sendable {
         case .imagePush: ["image", "push"]
         case .imageDelete: ["image", "delete"]
         case .imagePrune: ["image", "prune"]
+        case .volumeList: ["volume", "list"]
+        case .volumeInspect: ["volume", "inspect"]
+        case .networkList: ["network", "list"]
+        case .networkInspect: ["network", "inspect"]
+        case .volumeCreate: ["volume", "create"]
+        case .volumeDelete: ["volume", "delete"]
+        case .volumePrune: ["volume", "prune"]
+        case .networkCreate: ["network", "create"]
+        case .networkDelete: ["network", "delete"]
+        case .networkPrune: ["network", "prune"]
+        case .registryList: ["registry", "list"]
+        case .registryLogin: ["registry", "login"]
+        case .registryLogout: ["registry", "logout"]
         case .containerList: ["list"]
         case .containerInspect: ["inspect"]
         case .containerLogs: ["logs"]
@@ -144,7 +162,9 @@ public struct AppleContainerCLISurface: Equatable, Sendable {
         case .containerLogs, .imagePull, .imageBuild, .imagePush: .streamingText
         case .systemStart, .systemStop, .containerRun, .containerStart,
              .containerStop, .containerKill, .containerDelete, .imageTag,
-             .imageDelete, .imagePrune: .text
+             .imageDelete, .imagePrune, .volumeCreate, .volumeDelete,
+             .volumePrune, .networkCreate, .networkDelete, .networkPrune,
+             .registryLogin, .registryLogout: .text
         default: .json
         }
         let service: AppleContainerServiceRequirement = switch capability {
@@ -154,7 +174,8 @@ public struct AppleContainerCLISurface: Equatable, Sendable {
         }
         let isMutation: Bool = switch capability {
         case .systemStatus, .containerList, .containerInspect, .containerLogs,
-             .containerStats, .imageList, .imageInspect: false
+             .containerStats, .imageList, .imageInspect, .volumeList,
+             .volumeInspect, .networkList, .networkInspect, .registryList: false
         default: true
         }
         return AppleContainerOperationRequirement(
@@ -169,6 +190,13 @@ public enum AppleContainerCapability: String, CaseIterable, Equatable, Sendable 
     case systemVersionJSON
     case systemStatusJSON
     case containerListJSON
+    case volumeListJSON
+    case volumeInspect
+    case networkListJSON
+    case networkInspect
+    case registryListJSON
+    case registryLoginPasswordStdin
+    case registryLogout
 }
 
 public struct AppleContainerCapabilitySnapshot: Equatable, Sendable {
@@ -246,6 +274,11 @@ public enum AppleContainerParser: String, Equatable, Sendable {
     case containerStats
     case imageList
     case imageInspect
+    case volumeList
+    case volumeInspect
+    case networkList
+    case networkInspect
+    case registryList
 }
 
 public enum AppleContainerFailure: Error, Equatable, Sendable {

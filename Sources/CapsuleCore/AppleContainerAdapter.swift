@@ -38,8 +38,7 @@ public struct AppleContainerAdapter: Sendable {
         case .capability(let capability):
             return .capability(
                 capability,
-                available: result.standardOutput.contains("--format")
-                    && result.standardOutput.contains("json")
+                available: capabilityAvailable(capability, help: result.standardOutput)
             )
         case .listRunningContainers:
             return .containerCount(try parseArrayCount(result.standardOutput))
@@ -107,6 +106,39 @@ public struct AppleContainerAdapter: Sendable {
             ["system", "version", "--help"]
         case .capability(.systemStatusJSON):
             ["system", "status", "--help"]
+        case .capability(.volumeListJSON):
+            ["volume", "list", "--help"]
+        case .capability(.volumeInspect):
+            ["volume", "inspect", "--help"]
+        case .capability(.networkListJSON):
+            ["network", "list", "--help"]
+        case .capability(.networkInspect):
+            ["network", "inspect", "--help"]
+        case .capability(.registryListJSON):
+            ["registry", "list", "--help"]
+        case .capability(.registryLoginPasswordStdin):
+            ["registry", "login", "--help"]
+        case .capability(.registryLogout):
+            ["registry", "logout", "--help"]
+        }
+    }
+
+    private func capabilityAvailable(
+        _ capability: AppleContainerCapability,
+        help: String
+    ) -> Bool {
+        switch capability {
+        case .systemVersionJSON, .systemStatusJSON, .containerListJSON,
+             .volumeListJSON, .networkListJSON, .registryListJSON:
+            help.contains("--format") && help.contains("json")
+        case .volumeInspect:
+            help.contains("container volume inspect")
+        case .networkInspect:
+            help.contains("container network inspect")
+        case .registryLoginPasswordStdin:
+            help.contains("--password-stdin") && help.contains("--username")
+        case .registryLogout:
+            help.contains("container registry logout")
         }
     }
 

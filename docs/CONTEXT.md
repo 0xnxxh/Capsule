@@ -12,7 +12,7 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 - `Implemented / Verified`：Remote Docker/Compose discovery、read 与 typed mutation。
 - `Implemented / Verified`：Local Apple `container` discovery 与版本管理。
 - `Implemented / Verified`：Local Apple Container system、container 与 image core。
-- `Planned`：Local volumes/networks、registry credential management、Dashboard、Command History、Diagnostics 与 macOS polish。
+- `Implemented / Verified`：Local volumes/networks、registry credential management、Dashboard、Local Runtime History、Diagnostics 与 macOS polish。
 - 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
 - Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 
@@ -139,6 +139,18 @@ mutation 前展示将执行的 executable/argv 或远端渲染命令及受影响
 ### Local Container Resource
 
 Apple `container` 管理的 container、image、volume、network 或 registry context。它不是 Host 或 Remote Docker resource 的子类型。
+
+### Registry Credential Identity
+
+Apple `container registry list --format json` 暴露的 endpoint、account 与时间元数据。Registry secret 仍由 Apple CLI Keychain 域独占；Capsule 不读取、导入、展示或复制 secret，只通过一次性 typed stdin 完成 login。
+
+### Local Runtime History
+
+用户可见的本地运行时操作记录，只保存 typed action、redacted target、时间与 five-outcome 结果。它与安全 Audit 分离，不保存 argv、stdin、stdout/stderr、inspect JSON、Terminal transcript 或 secret。
+
+### Local Runtime Diagnostics
+
+用户显式导出的 privacy-safe 版本化 JSON artifact。内容只含 CLI/capability/service 与各资源域的状态、计数、时间及 redacted History 摘要；默认排除 Host/IP/username/path/secret/raw command/raw output/inspect payload。
 
 ## 命名规则
 

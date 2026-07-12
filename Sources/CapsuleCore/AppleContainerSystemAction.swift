@@ -19,7 +19,7 @@ public struct LocalRuntimeSystemRoots: Equatable, Sendable {
         logRoot: URL?,
         runID: String
     ) throws -> Self {
-        guard runID.hasPrefix("capsule-g6-"),
+        guard runID.hasPrefix("capsule-g6-") || runID.hasPrefix("capsule-g7-"),
               validRunID(runID),
               validFixtureRoot(appRoot, runID: runID),
               installRoot.map({ validFixtureRoot($0, runID: runID) }) ?? true,

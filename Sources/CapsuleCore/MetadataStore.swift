@@ -1,36 +1,58 @@
 import Foundation
 
 public actor MetadataStore {
+    typealias AtomicWrite = @Sendable (Data, URL) throws -> Void
+
     private let fileURL: URL
+    private let atomicWrite: AtomicWrite
     private var document: MetadataDocument
 
     public init(emptyFileURL: URL) {
         fileURL = emptyFileURL
+        atomicWrite = AtomicFileWriter.write
         document = MetadataDocument()
     }
 
     public init(fileURL: URL) throws {
         self.fileURL = fileURL
+        atomicWrite = AtomicFileWriter.write
+        document = try Self.load(fileURL: fileURL, atomicWrite: atomicWrite)
+    }
+
+    init(fileURL: URL, atomicWrite: @escaping AtomicWrite) throws {
+        self.fileURL = fileURL
+        self.atomicWrite = atomicWrite
+        document = try Self.load(fileURL: fileURL, atomicWrite: atomicWrite)
+    }
+
+    private static func load(
+        fileURL: URL,
+        atomicWrite: AtomicWrite
+    ) throws -> MetadataDocument {
         if FileManager.default.fileExists(atPath: fileURL.path) {
             do {
                 let data = try Data(contentsOf: fileURL)
                 let decoded = try JSONDecoder.capsule.decode(MetadataDocument.self, from: data)
-                guard decoded.formatVersion == 1 else {
-                    throw CapsuleError.unsupportedMetadataVersion(decoded.formatVersion)
-                }
+                let migrated = try Self.migrate(decoded)
                 do {
-                    try Self.validate(decoded)
+                    try Self.validate(migrated)
                 } catch {
                     throw CapsuleError.storageReadFailed
                 }
-                document = decoded
+                if migrated != decoded {
+                    try atomicWrite(
+                        JSONEncoder.capsule.encode(migrated),
+                        fileURL
+                    )
+                }
+                return migrated
             } catch let error as CapsuleError {
                 throw error
             } catch {
                 throw CapsuleError.storageReadFailed
             }
         } else {
-            document = MetadataDocument()
+            return MetadataDocument()
         }
     }
 
@@ -312,19 +334,101 @@ public actor MetadataStore {
         try update { $0.auditRecords.removeAll() }
     }
 
+    public func appendLocalRuntimeHistory(
+        _ entry: LocalRuntimeHistoryEntry
+    ) throws {
+        try LocalRuntimeHistoryEntry.validate(entry)
+        try update { candidate in
+            candidate.localRuntimeHistory.append(entry)
+            let limit = candidate.localRuntimePreferences.historyRetentionLimit
+            if candidate.localRuntimeHistory.count > limit {
+                candidate.localRuntimeHistory.removeFirst(
+                    candidate.localRuntimeHistory.count - limit
+                )
+            }
+        }
+    }
+
+    public func localRuntimeHistory(
+        matching filter: LocalRuntimeHistoryFilter = .init()
+    ) -> [LocalRuntimeHistoryEntry] {
+        document.localRuntimeHistory.filter(filter.matches)
+    }
+
+    public func clearLocalRuntimeHistory() throws {
+        try update { $0.localRuntimeHistory.removeAll() }
+    }
+
+    public func createLocalRuntimePreset(_ preset: LocalRuntimePreset) throws {
+        try LocalRuntimePreset.validate(preset)
+        guard !containsPresetName(preset.name) else {
+            throw CapsuleError.storageWriteFailed
+        }
+        try update { $0.localRuntimePresets.append(preset) }
+    }
+
+    public func updateLocalRuntimePreset(_ preset: LocalRuntimePreset) throws {
+        try LocalRuntimePreset.validate(preset)
+        guard document.localRuntimePresets.contains(where: { $0.id == preset.id }),
+              !containsPresetName(preset.name, excluding: preset.id) else {
+            throw CapsuleError.storageWriteFailed
+        }
+        try update { candidate in
+            guard let index = candidate.localRuntimePresets.firstIndex(
+                where: { $0.id == preset.id }
+            ) else { return }
+            candidate.localRuntimePresets[index] = preset
+        }
+    }
+
+    public func deleteLocalRuntimePreset(id: UUID) throws {
+        guard document.localRuntimePresets.contains(where: { $0.id == id }) else {
+            throw CapsuleError.storageWriteFailed
+        }
+        try update { $0.localRuntimePresets.removeAll { $0.id == id } }
+    }
+
+    public func updateLocalRuntimePreferences(
+        _ preferences: LocalRuntimePreferences
+    ) throws {
+        try LocalRuntimePreferences.validate(preferences)
+        try update { candidate in
+            candidate.localRuntimePreferences = preferences
+            if candidate.localRuntimeHistory.count > preferences.historyRetentionLimit {
+                candidate.localRuntimeHistory.removeFirst(
+                    candidate.localRuntimeHistory.count - preferences.historyRetentionLimit
+                )
+            }
+        }
+    }
+
     public func updateSettings(_ settings: AppSettings) throws {
         try update { $0.settings = settings }
     }
 
     public func replaceDocument(_ replacement: MetadataDocument) throws {
-        try Self.validate(replacement)
-        let data = try JSONEncoder.capsule.encode(replacement)
-        try AtomicFileWriter.write(data, to: fileURL)
-        document = replacement
+        let migrated = try Self.migrate(replacement)
+        try Self.validate(migrated)
+        let data = try JSONEncoder.capsule.encode(migrated)
+        try atomicWrite(data, fileURL)
+        document = migrated
+    }
+
+    static func migrate(_ candidate: MetadataDocument) throws -> MetadataDocument {
+        switch candidate.formatVersion {
+        case MetadataDocument.currentFormatVersion:
+            return candidate
+        case 1:
+            var migrated = candidate
+            migrated.formatVersion = MetadataDocument.currentFormatVersion
+            return migrated
+        default:
+            throw CapsuleError.unsupportedMetadataVersion(candidate.formatVersion)
+        }
     }
 
     static func validate(_ candidate: MetadataDocument) throws {
-        guard candidate.formatVersion == 1,
+        guard candidate.formatVersion == MetadataDocument.currentFormatVersion,
               Set(candidate.hosts.map(\.id)).count == candidate.hosts.count,
               Set(candidate.credentialReferences.map(\.id)).count == candidate.credentialReferences.count,
               Set(candidate.knownHosts.map(\.hostID)).count == candidate.knownHosts.count,
@@ -333,7 +437,14 @@ public actor MetadataStore {
                 == candidate.commandSnippets.count,
               Set(candidate.commandSnippets.map {
                   CommandSnippet.normalizedName($0.name)
-              }).count == candidate.commandSnippets.count else {
+              }).count == candidate.commandSnippets.count,
+              Set(candidate.localRuntimeHistory.map(\.id)).count
+                == candidate.localRuntimeHistory.count,
+              Set(candidate.localRuntimePresets.map(\.id)).count
+                == candidate.localRuntimePresets.count,
+              Set(candidate.localRuntimePresets.map {
+                  LocalRuntimePreset.normalizedName($0.name)
+              }).count == candidate.localRuntimePresets.count else {
             throw CapsuleError.invalidBackup
         }
         let hostIDs = Set(candidate.hosts.map(\.id))
@@ -362,6 +473,13 @@ public actor MetadataStore {
         }
         do {
             try candidate.commandSnippets.forEach(CommandSnippet.validate)
+            try candidate.localRuntimeHistory.forEach(LocalRuntimeHistoryEntry.validate)
+            try candidate.localRuntimePresets.forEach(LocalRuntimePreset.validate)
+            try LocalRuntimePreferences.validate(candidate.localRuntimePreferences)
+            guard candidate.localRuntimeHistory.count
+                    <= candidate.localRuntimePreferences.historyRetentionLimit else {
+                throw CapsuleError.invalidBackup
+            }
         } catch {
             throw CapsuleError.invalidBackup
         }
@@ -409,7 +527,7 @@ public actor MetadataStore {
             throw CapsuleError.storageWriteFailed
         }
         let data = try JSONEncoder.capsule.encode(candidate)
-        try AtomicFileWriter.write(data, to: fileURL)
+        try atomicWrite(data, fileURL)
         document = candidate
     }
 
@@ -429,6 +547,17 @@ public actor MetadataStore {
         return document.commandSnippets.contains {
             $0.id != excludedID
                 && CommandSnippet.normalizedName($0.name) == normalized
+        }
+    }
+
+    private func containsPresetName(
+        _ name: String,
+        excluding excludedID: UUID? = nil
+    ) -> Bool {
+        let normalized = LocalRuntimePreset.normalizedName(name)
+        return document.localRuntimePresets.contains {
+            $0.id != excludedID
+                && LocalRuntimePreset.normalizedName($0.name) == normalized
         }
     }
 

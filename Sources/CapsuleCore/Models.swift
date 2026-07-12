@@ -317,6 +317,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
 }
 
 public struct MetadataDocument: Codable, Equatable, Sendable {
+    public static let currentFormatVersion = 2
+
     public var formatVersion: Int
     public var hosts: [Host]
     public var credentialReferences: [CredentialReference]
@@ -324,16 +326,22 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
     public var snapshots: [HostSnapshot]
     public var auditRecords: [AuditRecord]
     public var commandSnippets: [CommandSnippet]
+    public var localRuntimeHistory: [LocalRuntimeHistoryEntry]
+    public var localRuntimePresets: [LocalRuntimePreset]
+    public var localRuntimePreferences: LocalRuntimePreferences
     public var settings: AppSettings
 
     public init(
-        formatVersion: Int = 1,
+        formatVersion: Int = Self.currentFormatVersion,
         hosts: [Host] = [],
         credentialReferences: [CredentialReference] = [],
         knownHosts: [KnownHostRecord] = [],
         snapshots: [HostSnapshot] = [],
         auditRecords: [AuditRecord] = [],
         commandSnippets: [CommandSnippet] = [],
+        localRuntimeHistory: [LocalRuntimeHistoryEntry] = [],
+        localRuntimePresets: [LocalRuntimePreset] = [],
+        localRuntimePreferences: LocalRuntimePreferences = .init(),
         settings: AppSettings = AppSettings()
     ) {
         self.formatVersion = formatVersion
@@ -343,6 +351,9 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
         self.snapshots = snapshots
         self.auditRecords = auditRecords
         self.commandSnippets = commandSnippets
+        self.localRuntimeHistory = localRuntimeHistory
+        self.localRuntimePresets = localRuntimePresets
+        self.localRuntimePreferences = localRuntimePreferences
         self.settings = settings
     }
 
@@ -354,6 +365,9 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
         case snapshots
         case auditRecords
         case commandSnippets
+        case localRuntimeHistory
+        case localRuntimePresets
+        case localRuntimePreferences
         case settings
     }
 
@@ -381,6 +395,18 @@ public struct MetadataDocument: Codable, Equatable, Sendable {
             [CommandSnippet].self,
             forKey: .commandSnippets
         ) ?? []
+        localRuntimeHistory = try container.decodeIfPresent(
+            [LocalRuntimeHistoryEntry].self,
+            forKey: .localRuntimeHistory
+        ) ?? []
+        localRuntimePresets = try container.decodeIfPresent(
+            [LocalRuntimePreset].self,
+            forKey: .localRuntimePresets
+        ) ?? []
+        localRuntimePreferences = try container.decodeIfPresent(
+            LocalRuntimePreferences.self,
+            forKey: .localRuntimePreferences
+        ) ?? .init()
         settings = try container.decode(AppSettings.self, forKey: .settings)
     }
 }

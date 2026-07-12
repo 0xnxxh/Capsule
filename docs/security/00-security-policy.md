@@ -1,6 +1,6 @@
 # Capsule 安全与隐私策略
 
-状态：Gate 0–6 Verified
+状态：Gate 0–7 Verified
 最后更新：2026-07-12
 
 ## 核心原则
@@ -108,14 +108,15 @@
 
 ## Local Runtime ProcessRunner
 
-状态：Gate 5 foundation 与 Gate 6 resource mutation surface `Verified`
+状态：Gate 5–7 `Verified`
 
 - 使用固定 executable + argv，不通过 `/bin/sh -c` 拼接用户输入。
 - 明确可传递的 environment allowlist；默认不继承无关 secret-bearing variables。
 - stdout/stderr 有大小上限或 streaming backpressure。
 - timeout/cancellation 必须终止子进程并报告真实 termination status。
 - preview 与 execution 来自同一个 typed command model。
-- Gate 5–6 不持久化 local process command history；Gate 7 若新增 history，只能保存 redacted argv，不能保存 registry password、token 或 secret-looking env value。
+- Local Runtime History 只保存 typed action、redacted target、time 与 five-outcome result；不保存 argv、stdin、stdout/stderr、inspect JSON、registry password/token 或 secret-looking env value。
+- 普通 `LocalProcessRunner` 继续禁止 stdin。Registry login 仅使用固定 typed one-shot secret-input runner；bytes 只写 child stdin，随后关闭并清零本地 buffer。
 - unavailable capability 在执行前阻止，不以 command-not-found 作为正常 capability detection。
 
 ## Apple container 安装与版本更新
@@ -148,12 +149,15 @@ delete、prune、kill、Compose down、system stop 和 runtime update 等操作�
 
 ## Registry 与文件边界
 
-状态：Gate 6 fail-closed enforcement `Verified`；Gate 7 credential contract `Planned`
+状态：Gate 7 credential contract `Verified`
 
 - Registry secret 不进入 argv preview、history、logs、diagnostics 或 analytics。
-- Gate 6 不调用 login/logout/list，不读取、导入或保存现有 registry secret；authenticated/unclassified pull/push 在 dispatch 前阻断。
-- Gate 6 integration 只允许随机 `capsule-g6-*` host/path 的 anonymous loopback registry；外部 production registry push 禁止。
-- 是否使用 Keychain 保存未来 registry credential 必须独立决策，不改变 SSH Vault 的现有“不使用 Keychain”合同。
+- Registry list 只读取 endpoint/account/timestamp metadata，不读取、枚举、导入或保存现有 secret。
+- Apple CLI Keychain domain `com.apple.container.registry` 是 registry secret 的唯一 owner；Capsule Vault 只负责 SSH credential，禁止复制或 silent fallback。
+- Login argv 固定使用 `--password-stdin`；secret 不进入 argv、environment、preview、Audit、History、logs、Diagnostics、fixtures、metadata、backup 或 Git diff。
+- Logout 在 dispatch 前要求 normalized endpoint/account identity 精确匹配，即使官方 CLI 最终按 endpoint 删除。
+- Authenticated push/pull 只允许随机 `capsule-g7-*` loopback endpoint 和 exact `endpoint/runID/` reference boundary；外部 production registry push 禁止。
+- 受控集成仅在保存并可恢复 default/search-list 时短暂切换独立临时 Keychain；不读取既有 entry，cleanup failure 直接阻断 Verified。
 - Host mount 与 copy file 必须验证本地路径、授权、symlink 和目标覆盖。
 - SFTP overwrite 必须让用户选择 skip、overwrite、rename 或明确的 newer policy。
 
@@ -163,7 +167,8 @@ delete、prune、kill、Compose down、system stop 和 runtime update 等操作�
 - 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Command Snippet CRUD、Remote Command、Interactive Terminal，以及 Remote Docker read/mutation prepared/confirmed/blocked/start/terminal outcome。
 - Docker mutation Audit 只保存 allowlisted request/Host/action/count/flag/result code，不保存 raw output、exec argv、Compose config、path、secret 或完整资源 payload。
 - 当前 Audit 已覆盖 local runtime mutation prepared/confirmed/blocked/started/terminal outcome 与 runtime update；只保存 allowlisted non-secret identity/count/result code，不保存 command output、build context payload 或 registry secret。
-- retention、export 和 deletion 在对外发布前必须可配置或明确文档化。
+- Local Runtime History 是独立 metadata collection，默认上限 200、允许 1...1000，支持 filter、clear 与显式 redacted export；retention 更新与裁剪同一原子事务完成。
+- Diagnostics 先显示 sections/excluded categories preview，只导出 CLI/capability/service 与资源域汇总、redacted History；默认排除 Host/IP/username/path/secret/raw command/output/inspect payload，失败不留下部分文件。
 
 ## 隐私与遥测
 

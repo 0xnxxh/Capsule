@@ -60,9 +60,19 @@ printf '%s\n' \
   '[{"appName":"container","buildType":"release","commit":"ui-fixture-1.0.0","version":"1.0.0"}]' \
   > "$fixture_root/version.json"
 printf '%s\n' \
-  '{"apiServerAppName":"","apiServerBuild":"","apiServerCommit":"","apiServerVersion":"","appRoot":"","installRoot":"","status":"stopped"}' \
+  '{"apiServerAppName":"container-apiserver","apiServerBuild":"release","apiServerCommit":"ui-server","apiServerVersion":"1.1.0","appRoot":"/private/tmp/capsule-ui","installRoot":"/usr/local","status":"running"}' \
   > "$fixture_root/status.json"
 printf '%s\n' '[]' > "$fixture_root/containers.json"
+printf '%s\n' '[]' > "$fixture_root/images.json"
+printf '%s\n' \
+  '[{"id":"capsule-ui-volume","configuration":{"name":"capsule-ui-volume","driver":"local","format":"ext4","source":"/private/ui-volume","creationDate":10,"labels":{},"options":{},"sizeInBytes":1048576}}]' \
+  > "$fixture_root/volumes.json"
+printf '%s\n' \
+  '[{"id":"capsule-ui-network","configuration":{"name":"capsule-ui-network","mode":"host","creationDate":20,"labels":{},"plugin":"container-network-vmnet","options":{}},"status":{"ipv4Subnet":"192.168.65.0/24","ipv4Gateway":"192.168.65.1"}}]' \
+  > "$fixture_root/networks.json"
+printf '%s\n' \
+  '[{"id":"registry.ui.local","name":"registry.ui.local","username":"capsule-ui-account","creationDate":30,"modificationDate":40}]' \
+  > "$fixture_root/registries.json"
 
 receipt="$fixture_root/receipt.plist"
 plutil -create xml1 "$receipt"
@@ -141,6 +151,14 @@ test "$(plutil -extract containerAvailability raw "$output")" = "unavailable"
 test "$(plutil -extract containerCount raw "$output")" = "0"
 test "$(plutil -extract imageAvailability raw "$output")" = "unavailable"
 test "$(plutil -extract imageCount raw "$output")" = "0"
+test "$(plutil -extract volumeAvailability raw "$output")" = "available"
+test "$(plutil -extract volumeCount raw "$output")" = "1"
+test "$(plutil -extract networkAvailability raw "$output")" = "available"
+test "$(plutil -extract networkCount raw "$output")" = "1"
+test "$(plutil -extract registryAvailability raw "$output")" = "available"
+test "$(plutil -extract registryCount raw "$output")" = "1"
+test "$(plutil -extract gate7Service raw "$output")" = "running"
+test "$(plutil -extract dashboardAvailable raw "$output")" = "true"
 test "$(plutil -extract coreBinarySize raw "$output")" = "$(stat -f '%z' "$fixture_root/bin/container")"
 fixture_binary_identity=$(stat -f '%d:%i' "$fixture_root/bin/container")
 test "$(plutil -extract coreFileSystemIdentity raw "$output")" = "$fixture_binary_identity"
@@ -167,4 +185,5 @@ diff -ru "$fixture/real-before" "$fixture/real-after"
 echo "PASS packaged-local-runtime-ui-smoke"
 echo "PASS packaged-local-runtime-cli-service-parity"
 echo "PASS packaged-local-runtime-gate6-core-parity"
+echo "PASS packaged-local-runtime-gate7-resource-dashboard-parity"
 echo "PASS packaged-local-runtime-real-state-unchanged"

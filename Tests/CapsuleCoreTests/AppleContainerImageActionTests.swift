@@ -132,6 +132,43 @@ final class AppleContainerImageActionTests: XCTestCase {
         }
     }
 
+    func testAuthenticatedLoopbackBindsCredentialIdentityAndReference() throws {
+        let binding = try makeBinding()
+        let identity = try LocalRegistryIdentity(
+            binding: binding,
+            sampledAt: Date(timeIntervalSince1970: 10),
+            endpoint: LocalRegistryEndpoint("capsule-g7-run.localhost:5000"),
+            account: LocalRegistryAccount("capsule-user"),
+            modifiedAt: Date(timeIntervalSince1970: 20)
+        )
+        let authorization = try LocalRuntimeRegistryAuthorization
+            .controlledAuthenticatedLoopback(
+                identity: identity,
+                runID: "capsule-g7-run"
+            )
+        XCTAssertNoThrow(
+            try authorization.validate(
+                reference: LocalImageReference(
+                    "capsule-g7-run.localhost:5000/capsule-g7-run/image:one"
+                )
+            )
+        )
+        XCTAssertThrowsError(
+            try authorization.validate(
+                reference: LocalImageReference("registry.example/image:one")
+            )
+        )
+        XCTAssertThrowsError(
+            try authorization.validate(
+                reference: LocalImageReference(
+                    "capsule-g7-run.localhost:5000/capsule-g7-run-escape/image:one"
+                )
+            )
+        ) { error in
+            XCTAssertEqual(error as? LocalRuntimeActionFailure, .registryNotAuthorized)
+        }
+    }
+
     func testBuildContextRejectsEscapeSymlinkSecretAndOversize() throws {
         let root = try temporaryDirectory("build-guards")
         defer { try? FileManager.default.removeItem(at: root) }

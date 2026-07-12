@@ -2,6 +2,24 @@ import CapsuleCore
 import Foundation
 
 extension AppModel {
+    var localRuntimeDashboard: LocalRuntimeDashboard? {
+        switch localRuntimeResources {
+        case .loaded(let inventory): LocalRuntimeDashboard(inventory: inventory)
+        case .failed(let lastKnown?, _): LocalRuntimeDashboard(inventory: lastKnown)
+        case .idle, .refreshing, .failed(nil, _): nil
+        }
+    }
+
+    func revealLocalRuntimePathInFinder(_ path: String) {
+        do { try TerminalSystemHandoff.revealLocalRuntimePath(path) }
+        catch { show(error) }
+    }
+
+    func openLocalRuntimePathInTerminal(_ path: String) {
+        do { try TerminalSystemHandoff.openLocalRuntimePathInTerminal(path) }
+        catch { show(error) }
+    }
+
     func refreshLocalRuntime() async {
         let previous: LocalRuntimeResourceInventory? = switch localRuntimeResources {
         case .loaded(let value): value
@@ -86,6 +104,68 @@ extension AppModel {
                 )
                 guard !Task.isCancelled else { return }
                 localRuntimeDetail = .image(detail)
+            } catch let failure as LocalRuntimeActionFailure {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(failure)
+            } catch {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(.truthUnavailable)
+            }
+        }
+    }
+
+    func selectLocalRuntimeVolume(_ summary: LocalVolumeSummary) {
+        guard localRuntimeResourceTask == nil,
+              case .loaded(let inventory) = localRuntimeResources,
+              let sampledAt = inventory.volumes.provenance?.sampledAt else { return }
+        localRuntimeDetail = .loading(summary.id.rawValue)
+        localRuntimeResourceTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeResourceTask = nil }
+            do {
+                let identity = try LocalVolumeIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    id: summary.id
+                )
+                let detail = try await localRuntimeCoreDependencies.inspectVolume(
+                    identity,
+                    Date(),
+                    30
+                )
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .volume(detail)
+            } catch let failure as LocalRuntimeActionFailure {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(failure)
+            } catch {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(.truthUnavailable)
+            }
+        }
+    }
+
+    func selectLocalRuntimeNetwork(_ summary: LocalNetworkSummary) {
+        guard localRuntimeResourceTask == nil,
+              case .loaded(let inventory) = localRuntimeResources,
+              let sampledAt = inventory.networks.provenance?.sampledAt else { return }
+        localRuntimeDetail = .loading(summary.id.rawValue)
+        localRuntimeResourceTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeResourceTask = nil }
+            do {
+                let identity = try LocalNetworkIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    id: summary.id
+                )
+                let detail = try await localRuntimeCoreDependencies.inspectNetwork(
+                    identity,
+                    Date(),
+                    30
+                )
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .network(detail)
             } catch let failure as LocalRuntimeActionFailure {
                 guard !Task.isCancelled else { return }
                 localRuntimeDetail = .failed(failure)
@@ -222,6 +302,16 @@ extension AppModel {
                     value,
                     Date()
                 ))
+            case .resource(let value):
+                .resource(try await localRuntimeCoreDependencies.prepareResource(
+                    value,
+                    Date()
+                ))
+            case .registry(let value):
+                .registry(try await localRuntimeCoreDependencies.prepareRegistry(
+                    value,
+                    Date()
+                ))
             }
             guard !Task.isCancelled else { return }
             localRuntimeResourceAction = .reviewing(plan)
@@ -236,7 +326,8 @@ extension AppModel {
 
     func executeLocalRuntimeAction(
         _ plan: LocalRuntimeActionPlanState,
-        elevatedConfirmed: Bool
+        elevatedConfirmed: Bool,
+        registrySecret: OneShotRegistrySecret? = nil
     ) async {
         guard case .reviewing(let current) = localRuntimeResourceAction,
               current == plan else {
@@ -283,10 +374,34 @@ extension AppModel {
                     Date(),
                     Date()
                 ))
+            case .resource(let value):
+                .resource(try await localRuntimeCoreDependencies.executeResource(
+                    value,
+                    .init(
+                        plan: value,
+                        previewConfirmed: true,
+                        elevatedConfirmed: elevatedConfirmed
+                    ),
+                    Date(),
+                    Date()
+                ))
+            case .registry(let value):
+                .registry(try await localRuntimeCoreDependencies.executeRegistry(
+                    value,
+                    .init(
+                        plan: value,
+                        previewConfirmed: true,
+                        elevatedConfirmed: elevatedConfirmed
+                    ),
+                    registrySecret,
+                    Date(),
+                    Date()
+                ))
             }
             guard !Task.isCancelled else { return }
             localRuntimeResourceAction = .finished(plan, outcome)
             projectLocalRuntimeInventory(from: outcome)
+            await appendLocalRuntimeHistory(plan: plan, outcome: outcome)
         } catch let failure as LocalRuntimeActionFailure {
             guard !Task.isCancelled else { return }
             localRuntimeResourceAction = .failed(plan, failure)
@@ -298,7 +413,8 @@ extension AppModel {
 
     func startLocalRuntimeActionExecution(
         _ plan: LocalRuntimeActionPlanState,
-        elevatedConfirmed: Bool
+        elevatedConfirmed: Bool,
+        registrySecret: OneShotRegistrySecret? = nil
     ) {
         guard ensureWritable(), localRuntimeResourceTask == nil else { return }
         localRuntimeResourceTask = Task { [weak self] in
@@ -306,7 +422,8 @@ extension AppModel {
             defer { localRuntimeResourceTask = nil }
             await executeLocalRuntimeAction(
                 plan,
-                elevatedConfirmed: elevatedConfirmed
+                elevatedConfirmed: elevatedConfirmed,
+                registrySecret: registrySecret
             )
         }
     }
@@ -383,6 +500,8 @@ extension AppModel {
         case .container(let value): value.verification
         case .image(let value): value.verification
         case .system(let value): value.verification
+        case .resource(let value): value.verification
+        case .registry(let value): value.verification
         }
         switch verification {
         case .verified(let inventory),
@@ -393,6 +512,34 @@ extension AppModel {
             if let inventory { localRuntimeResources = .loaded(inventory) }
         case .notDispatched:
             break
+        }
+    }
+
+    private func appendLocalRuntimeHistory(
+        plan: LocalRuntimeActionPlanState,
+        outcome: LocalRuntimeActionOutcomeState
+    ) async {
+        do {
+            let entry: LocalRuntimeHistoryEntry = switch (plan, outcome) {
+            case (.container(let plan), .container(let outcome)):
+                try .container(plan: plan, outcome: outcome)
+            case (.image(let plan), .image(let outcome)):
+                try .image(plan: plan, outcome: outcome)
+            case (.system(let plan), .system(let outcome)):
+                try .system(plan: plan, outcome: outcome)
+            case (.resource(let plan), .resource(let outcome)):
+                try .resource(plan: plan, outcome: outcome)
+            case (.registry(let plan), .registry(let outcome)):
+                try .registry(plan: plan, outcome: outcome)
+            default:
+                throw LocalRuntimeActionFailure.requestMismatch
+            }
+            try await store.appendLocalRuntimeHistory(entry)
+            document = await store.currentDocument()
+            localRuntimeHistoryPersistenceFailed = false
+        } catch {
+            localRuntimeHistoryPersistenceFailed = true
+            show(error)
         }
     }
 
