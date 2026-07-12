@@ -118,7 +118,7 @@
 
 ## R9. 发现与管理 Apple container 版本
 
-状态：`Planned`
+状态：`Verified`
 
 作为用户，我可以知道本机是否支持 Apple `container`、当前安装和运行状态，并管理其安装与更新。
 
@@ -130,6 +130,8 @@
 - 用户明确确认后才执行；禁止静默自动安装或更新。
 - 执行失败展示真实 command/exit status/stderr；更新后重新验证 version、service 和关键 CLI smoke path。
 - 只有官方机制能可靠支持时才提供 downgrade/rollback；否则明确标记不支持。
+
+实现证据：typed discovery、official stable signed metadata/digest/signature、immutable plan/confirmation、两阶段 drift、System Installer handoff、post-update CLI/receipt/service/smoke truth、Local Runtime UI、隔离 fixtures 与 Gate 0–4 full integration 均通过。完整回归在用户明确授权下暂时启动/停止默认 service，最终 CLI/receipt/binary identity 不变且 service 恢复为 `unregistered`。
 
 ## R10. 查看与管理本地 Apple Container 资源
 

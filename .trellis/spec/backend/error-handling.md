@@ -1,5 +1,168 @@
 # Error Handling
 
+## Scenario: Typed local process and Apple container discovery
+
+### 1. Scope / Trigger
+
+- Trigger: any local executable submitted by `LocalProcessRunner` or any
+  read-only Apple `container` discovery operation.
+
+### 2. Signatures
+
+- `LocalProcessRequest.init(executableURL:arguments:environment:timeoutSeconds:outputPolicy:)`
+- `LocalProcessRunner.execute(_:)` / `cancel(requestID:)` / `cancelAll()` / `activity()`
+- `AppleContainerAdapter.render(_:)` / `parse(_:for:)`
+- `AppleContainerCoordinator.discover(sampledAt:)`
+
+### 3. Contracts
+
+- Local execution accepts an absolute executable URL plus argv, explicit
+  allowlisted environment, timeout `0.05...900` and bounded output. It never
+  accepts a shell command string, stdin or PTY.
+- Shell and launcher executables (`sh`, `bash`, `zsh`, `env`, `sudo`, etc.) are
+  rejected before process launch. Product adapters own every permitted argv.
+- stdout/stderr remain separate; per-stream and combined limits fail closed.
+  Non-zero exit remains a structured `LocalProcessResult` for the typed adapter
+  to interpret.
+- Discovery keeps host support, binary, version, service, capability and running
+  resource facts independent. A stopped service cannot erase a valid installed
+  version, and an unsupported host cannot execute the CLI.
+- Some Apple read commands can return structured truth with non-zero exit.
+  `container system status --format json` currently returns valid
+  `status: unregistered` JSON with exit `1`. The adapter may accept this only
+  after the exact typed payload parses to a documented state. Non-zero plus
+  missing/malformed/unknown output is still a command failure.
+
+### 4. Validation & Error Matrix
+
+- relative URL, control argv, invalid timeout -> `invalidRequest`.
+- shell/launcher executable -> `forbiddenExecutable`.
+- unapproved environment key/value -> `invalidEnvironment`.
+- output bounds invalid -> `invalidOutputPolicy`.
+- launch/pipe failure -> `launchFailed` / `ioFailure`.
+- timeout/cancel -> `timedOut` / `cancelled`, then zero tracked operations.
+- per-stream/combined overflow -> `outputLimitExceeded(stream)`.
+- unsupported host or missing binary -> discovery state; no CLI execution.
+- Apple version below supported lane -> `unsupportedVersion`.
+- typed status non-zero + recognized structured state -> parsed service truth.
+- typed status non-zero + malformed/unknown output -> `commandFailed(status)`.
+
+### 5. Good/Base/Bad Cases
+
+- Good: fixed `/usr/local/bin/container` argv returns bounded JSON and discovery
+  reconciles with direct CLI without changing service state.
+- Base: service is unregistered; version/capabilities remain visible and running
+  resource count is explicitly unavailable.
+- Bad: a generic runner accepts `/bin/sh -c`, inherits the full process
+  environment, or rejects all non-zero status before parsing typed CLI truth.
+
+### 6. Tests Required
+
+- Unit: request/environment/output validation, forbidden launchers, both
+  streams, non-zero preservation, independent/combined overflow, timeout,
+  cancellation and zero activity.
+- Adapter: exact argv, supported version lanes, service running/stopped/
+  unregistered, capability help, malformed output and non-zero priority.
+- Coordinator: unsupported/missing paths execute no CLI; partial discovery facts
+  remain visible after one parser failure.
+- Read-only integration: snapshot CLI version/status/receipt before and after,
+  assert direct parity and byte-for-byte unchanged runtime truth.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+let command = "container system status --format json"
+guard result.exitStatus == 0 else { throw unavailable }
+```
+
+## Scenario: Apple container signed update planning and outcome truth
+
+### 1. Scope / Trigger
+
+- Trigger: Local Runtime checks Apple official metadata, prepares a plan,
+  presents System Installer, or verifies the result.
+
+### 2. Signatures
+
+- `RuntimeUpdateRequest` / `RuntimeUpdatePlan` / `RuntimeUpdateConfirmation`
+- `AppleContainerVersionManager.prepare()` / `execute(...)`
+- `SystemRuntimeUpdateEnvironment`
+- `RuntimeUpdateVerification`
+
+### 3. Contracts
+
+- Update planning accepts only a supported host plus consistent binary,
+  version, official receipt, service/capability and running-resource evidence.
+  Installation planning requires the binary and receipt to be absent.
+- Metadata is stable/non-draft/non-prerelease and exact-bound to the
+  `apple/container` GitHub API, release tag path, signed package name, size,
+  SHA-256 digest and repository download path. No mirror or unsigned fallback.
+- Plan and confirmation bind the immutable request, host/binary/tool identities,
+  receipt, metadata, impact and expiry. Execution revalidates before download
+  and again immediately before Installer handoff.
+- A running service blocks execution. The only expected service transition is
+  reviewed running → explicit stopped/unregistered with zero unavailable
+  running-resource state; all other drift fails closed.
+- Download uses a private run-scoped directory and exact size/digest checks.
+  Package signature validation and System Installer presentation are separate
+  typed gates; no `sudo`, direct `installer`, password capture or helper.
+- Handoff is not success. Production polls bounded fresh CLI/receipt/service/
+  smoke truth for up to five minutes. Result remains `verified`,
+  `executedUnconfirmed`, `partialUpdate`, or `outcomeUnknown`.
+- Cancellation before handoff is `notDispatched`; cancellation after handoff is
+  `outcomeUnknown`. No branch claims rollback or mock success.
+
+### 4. Validation & Error Matrix
+
+- metadata/source/asset/digest/signature mismatch → blocked, no handoff.
+- receipt/version/helper/host/resource drift → `stateDrift`, no handoff.
+- service running → `serviceMustBeStopped`, no download.
+- cancellation before handoff → cleanup + `notDispatched(.cancelled)`.
+- cancellation/verification failure after handoff → `outcomeUnknown`.
+- CLI/receipt disagreement → `partialUpdate`.
+- matching CLI + receipt but failed smoke → `executedUnconfirmed`.
+
+### 5. Good/Base/Bad Cases
+
+- Good: exact plan is confirmed, service is explicitly stopped, signed package
+  is handed to Installer, and fresh CLI/receipt/service/smoke truth verifies.
+- Base: installed version is current, so no executable plan is produced.
+- Bad: treating `open Installer.app` exit zero as installed success, silently
+  running Apple's update script, or retrying through an unsigned/mirror asset.
+
+### 6. Tests Required
+
+- Metadata URL/release/asset/digest/size and immutable binding tests.
+- Private download, signature, receipt, tool identity and handoff argv tests.
+- Cancellation before/after handoff, drift, partial, unconfirmed and unknown.
+- Controlled fixture CLI parity plus initial/final real runtime fingerprints.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+try run("sudo installer -pkg \(path) -target /")
+return .verified
+```
+
+#### Correct
+
+```swift
+let outcome = try await manager.execute(plan: plan, confirmation: confirmation)
+// `verified` is available only after fresh CLI + receipt + service + smoke truth.
+```
+
+#### Correct
+
+```swift
+let request = AppleContainerReadRequest(operation: .systemStatus, ...)
+let service = try adapter.parse(result, for: request)
+// Exit 1 is accepted only when the typed JSON proves a documented service state.
+```
+
 ## Scenario: SSH timeout and cancellation
 
 ### 1. Scope / Trigger

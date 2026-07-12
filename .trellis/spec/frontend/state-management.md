@@ -159,6 +159,71 @@ while await scheduler.stopRequestCount() < expected { await Task.yield() }
 await cleanup.release()
 ```
 
+## Scenario: Local Runtime discovery, update plan and outcome projection
+
+### 1. Scope / Trigger
+
+- Trigger: Local Runtime selection, refresh, update check, confirmation,
+  cancellation, Installer handoff or post-update verification.
+
+### 2. Signatures
+
+- `AppModel.LocalRuntimeDiscoveryState`
+- `AppModel.LocalRuntimeUpdateState`
+- `AppModel.refreshLocalRuntime()` / `startLocalRuntimePreparation()` /
+  `startLocalRuntimeExecution(...)`
+- `LocalRuntimeView`
+
+### 3. Contracts
+
+- Discovery, immutable update plan and final outcome are separate state values.
+  Views never construct argv, metadata, version, receipt or service truth.
+- Review renders source, current/target, asset/digest, permission, interruption,
+  running count, expiry and verification plan from one Core plan.
+- All three acknowledgements are required. AppModel validates confirmation and
+  expiry before writing `runtimeUpdateConfirmed`; invalid confirmation writes a
+  blocked Audit and never reaches the manager.
+- UI never projects installed success optimistically. Discovery is replaced
+  only from a post-update observation carried by the Core outcome.
+- Cancellation, partial, executed-unconfirmed and unknown have distinct text;
+  cancellation never implies rollback.
+- Packaged fixture mode requires explicit safe temporary paths. Invalid fixture
+  configuration blocks startup rather than falling back to production updater.
+
+### 4. Validation & Error Matrix
+
+- missing acknowledgement → blocked state, zero handoff, no confirmed Audit.
+- audit persistence before execution → block execution.
+- post-outcome audit failure → retain observed outcome plus visible warning.
+- fixture path outside temporary root → startup blocker, no production fallback.
+
+### 5. Good/Base/Bad Cases
+
+- Good: typed discovery → review → exact confirmation → truthful outcome.
+- Base: current/unsupported/unknown shows explicit no-plan state.
+- Bad: one mutable boolean drives discovery, execution and success, or the view
+  rewrites Core failures into optimistic installed state.
+
+### 6. Tests Required
+
+- AppModel state separation, exact plan confirmation, audit order and cancel.
+- Packaged visible UI fixture with CLI/receipt/service parity and cleanup.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+isInstalled = true // immediately after opening Installer
+```
+
+#### Correct
+
+```swift
+localRuntimeUpdate = .finished(plan, outcome)
+projectDiscovery(from: outcome) // only if Core supplied an observation
+```
+
 ## Scenario: Offline terminal emulation and paste safety
 
 ### 1. Scope / Trigger

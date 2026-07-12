@@ -1,7 +1,7 @@
 # Capsule 工程架构
 
-状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read/Mutation Verified
-最后更新：2026-07-11
+状态：Gate 0–5 Verified
+最后更新：2026-07-12
 
 ## 当前仓库事实
 
@@ -10,7 +10,7 @@
 - `CapsuleCore`：domain、metadata、Vault、SSH、probe。
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
-- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal，以及 typed Remote Docker/Compose read + mutation adapter；不包含 Apple `container` product adapter/version manager。
+- 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal、typed Remote Docker/Compose read + mutation adapter，以及 typed LocalProcessRunner、AppleContainerAdapter/Coordinator、独立 AppleContainerVersionManager 与 Local Runtime UI。
 
 ## 当前模块与数据流
 
@@ -23,11 +23,16 @@ flowchart LR
   Model --> Command["RemoteCommandCoordinator"]
   Model --> Terminal["SSHTerminalCoordinator"]
   Model --> Docker["RemoteDockerCoordinator"]
+  Model --> LocalRuntime["AppleContainerCoordinator / VersionManager"]
   Refresh --> SSH["SSHProbeService"]
   Command --> CommandSSH["RemoteCommandService"]
   Terminal --> TerminalSSH["SSHTerminalService"]
   Docker --> DockerAdapter["RemoteDockerAdapter"]
   DockerAdapter --> DockerSSH["RemoteDockerService / bounded SSH exec"]
+  LocalRuntime --> LocalAdapter["AppleContainerAdapter / typed argv"]
+  LocalRuntime --> AppleMetadata["Apple official release metadata"]
+  LocalRuntime --> Installer["System Installer visible handoff"]
+  LocalAdapter --> LocalProcess["LocalProcessRunner"]
   Model --> Emulator["TerminalEmulatorAdapter / WKWebView"]
   SSH --> Trust["Known Host Verification"]
   SSH --> Probe["Fixed Linux Probe"]
@@ -46,6 +51,7 @@ flowchart LR
 - `AppModel` coordinates UI state and cross-store rollback；view 不直接持有 secret。
 - `BackgroundRefreshScheduler` 只在 active scene + unlocked Vault 运行；`HostRefreshCoordinator` owns Host reservation、全局并发 8 和 cancellation lifecycle。
 - UI 只消费 typed domain model，不解析 SSH raw output。
+- Local Runtime UI 分别持有 discovery、immutable update plan 与 outcome 状态；不构造 argv、不乐观写 installed state。
 
 ### `CapsuleCore`
 
@@ -64,6 +70,9 @@ flowchart LR
 - `TerminalEmulatorAdapter`：承载离线 xterm.js 6.0.0 的 ephemeral locked-down WebKit boundary；checksum、message schema、parser acknowledgement、bounded scrollback、paste interception 和 navigation/network denial。
 - `RemoteDockerAdapter`：typed read/mutation command rendering、Docker/Compose version detection、required flag probes、parser 与 capability mapping 的唯一 owner。
 - `RemoteDockerCoordinator`：current Host/Vault/Known Host revalidation、runtime-only sampled/Last-Known state、immutable mutation plan/confirmation、state drift、post-action truth、Audit 与 cancel-waits-for-cleanup lifecycle。
+- `LocalProcessRunner`：绝对 executable + argv、allowlisted environment、timeout/cancellation、stdout/stderr/combined bounds；拒绝 shell/launcher 及其 symlink。
+- `AppleContainerAdapter` / `AppleContainerCoordinator`：固定 `/usr/local/bin/container` 的 read-only version/status/help/list JSON discovery，独立报告 host/binary/version/service/capability/running-resource truth。
+- `AppleOfficialReleaseClient` / `AppleContainerVersionManager`：official stable signed metadata、immutable request/plan/confirmation、receipt/tool/host binding、两阶段 drift、private artifact/digest/signature、Installer handoff 与 bounded post-truth polling。
 - `RemoteDockerService`：把 adapter 生成的 typed command 交给共享 SSH exec transport；read 与 mutation 各自使用 bounded output policy、timeout、dispatch-state mapping 和 tracked cleanup。
 
 ## 当前 SSH runtime 边界

@@ -18,6 +18,9 @@ final class AppModel: ObservableObject {
     @Published var terminalSecurityPrompt: TerminalSecurityPrompt?
     @Published var remoteDockerPresentations: [UUID: RemoteDockerPresentation] = [:]
     @Published var activeRemoteDockerRequest: RemoteDockerActiveRequest?
+    @Published var localRuntimeDiscovery: LocalRuntimeDiscoveryState = .idle
+    @Published var localRuntimeUpdate: LocalRuntimeUpdateState = .idle
+    @Published var localRuntimeAuditPersistenceFailed = false
     @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
@@ -32,6 +35,7 @@ final class AppModel: ObservableObject {
     let terminalCoordinator: SSHTerminalCoordinator
     let remoteDockerCoordinator: RemoteDockerCoordinator
     let backupService: LocalBackupService
+    let localRuntimeDependencies: LocalRuntimeDependencies
     let backgroundRefreshScheduler = BackgroundRefreshScheduler(
         cadence: HostRefreshPolicy.cadence
     )
@@ -40,6 +44,7 @@ final class AppModel: ObservableObject {
     var terminalEventTask: Task<Void, Never>?
     var terminalPendingSize: TerminalSize?
     var cancelledRemoteDockerRequestIDs: Set<UUID> = []
+    var localRuntimeOperationTask: Task<Void, Never>?
     private var lastKnownAuditHostID: UUID?
 
     convenience init() {
@@ -63,6 +68,15 @@ final class AppModel: ObservableObject {
                 EncryptedCredentialVault(fileURL: blockedPaths.vaultURL),
                 "Capsule blocked writes because the existing metadata format could not be read. Data path: \(blockedPaths.metadataURL.path)"
             )
+        }
+        let localRuntimeDependencies: LocalRuntimeDependencies
+        let localRuntimeBlocker: String?
+        do {
+            localRuntimeDependencies = try .current()
+            localRuntimeBlocker = nil
+        } catch {
+            localRuntimeDependencies = .production()
+            localRuntimeBlocker = "Capsule blocked Local Runtime fixture mode because its paths or files were unsafe."
         }
         let refreshCoordinator = HostRefreshCoordinator(
             store: setup.1,
@@ -98,7 +112,8 @@ final class AppModel: ObservableObject {
                 store: setup.1,
                 vault: setup.2
             ),
-            startupBlocker: setup.3,
+            localRuntimeDependencies: localRuntimeDependencies,
+            startupBlocker: setup.3 ?? localRuntimeBlocker,
             autoReload: true
         )
     }
@@ -112,6 +127,7 @@ final class AppModel: ObservableObject {
         terminalCoordinator: SSHTerminalCoordinator,
         remoteDockerCoordinator: RemoteDockerCoordinator? = nil,
         backupService: LocalBackupService,
+        localRuntimeDependencies: LocalRuntimeDependencies = .production(),
         startupBlocker: String? = nil,
         autoReload: Bool = false
     ) {
@@ -128,12 +144,17 @@ final class AppModel: ObservableObject {
                 executor: RemoteDockerService()
             )
         self.backupService = backupService
+        self.localRuntimeDependencies = localRuntimeDependencies
         self.startupBlocker = startupBlocker
+        if localRuntimeDependencies.runsUISmoke {
+            destination = .localRuntime
+        }
         if autoReload { Task { await reload() } }
     }
 
     deinit {
         freshnessTicker?.cancel()
+        localRuntimeOperationTask?.cancel()
         let scheduler = backgroundRefreshScheduler
         let coordinator = refreshCoordinator
         let remoteCommands = remoteCommandCoordinator

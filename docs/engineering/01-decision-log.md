@@ -235,6 +235,33 @@
 
 - 该脚本的 command runner 或 capability detection 被产品代码复用。
 
+## D-20260712-apple-container-signed-installer-handoff
+
+状态：Accepted
+
+背景：
+
+- Apple 1.1.0 通过 GitHub Releases 分发 signed `.pkg` 与 SHA-256 digest。
+- Apple `update-container.sh` 可交互回退 unsigned package，且不校验 release digest。
+- Gate 5 不允许 Capsule 捕获管理员密码、运行 `sudo`、静默安装或把 Installer handoff 当成功。
+
+选择：
+
+- Capsule 只接受 `api.github.com/repos/apple/container/releases/latest`、精确 release/tag/download 路径、stable signed asset、bounded size 与 GitHub digest。
+- 下载到 `0700` run directory / `0600` file，流式校验 SHA-256，再由 typed `pkgutil --check-signature` 验证 Apple Containerization signer。
+- 通过 `/usr/bin/open -a Installer.app` 展示系统 Installer；执行前服务必须由用户显式停止。
+- handoff 后 bounded polling CLI、receipt、service 与 smoke；结果区分 verified、partial、executed-unconfirmed、unknown。
+
+影响：
+
+- 不提供 unsigned/mirror fallback、silent auto-update、downgrade 或 rollback。
+- AppModel 的 discovery/plan/outcome 状态独立，确认无效时不写 confirmed Audit。
+- 现有 Gate 0–4 full integration 会启动默认 service。Apple `SystemStart` 即使使用自定义 roots 仍硬编码默认 launchd label/Mach service，因此 custom roots 不能作为隔离证明。最终回归在用户明确授权覆盖该约束后执行；全部 lanes 通过，run-scoped fixtures 被清理，CLI/receipt/binary identity 未变化，service 恢复为原始 `unregistered`，Gate 5 据此标记 Verified。
+
+升级 ADR 条件：
+
+- 引入 privileged helper、后台 update policy、notarized distribution 或官方可隔离 service identity 时。
+
 ## D-20260710-gate1-immutable-bounded-remote-command
 
 状态：Accepted

@@ -1,7 +1,7 @@
 # Capsule 总体方案
 
 状态：Active  
-最后更新：2026-07-11
+最后更新：2026-07-12
 
 ## 目标
 
@@ -85,10 +85,13 @@
 
 ### Gate 5：Apple container Discovery 与 Version Management
 
+- 状态：Verified / Not Archived；Trellis parent task 为 `.trellis/tasks/07-12-gate5-apple-container-discovery-version-management/`，四个 child tasks 已按 Discovery/Local Process Runner、Official Metadata/Runtime Update Plan、Controlled Update Fixtures、UI/Verification 顺序完成，按用户要求未归档。
 - 检测 macOS、Apple silicon、CLI、system service、installed version 和 capability。
 - 支持缺失状态引导、官方来源更新检查、目标版本展示和用户确认的安装/更新流程。
 - 更新前展示下载来源、权限、service/container 影响和不可用能力；更新后重新验证 version、service 与 CLI parity。
-- 不静默自动更新；降级或回滚只有在官方机制可验证支持时才提供。
+- Apple 当前官方支持 Apple silicon + macOS 26，并通过 Apple GitHub Releases 分发 signed installer；Capsule 只接受 signed asset、官方 SHA-256 digest 与有效 package signature，不执行官方脚本的 unsigned fallback。
+- 不静默自动更新；Gate 5 不提供 downgrade/rollback，Installer handoff 后必须以 CLI/receipt/service/smoke truth 区分 verified、partial、unconfirmed 与 unknown outcome。
+- Gate 5 unit、只读 discovery parity、隔离 update integration、packaged UI parity 与 Gate 0–4 full integration 均通过。完整回归在用户明确授权覆盖约束后暂时启动/停止默认 `com.apple.container.apiserver`；结束后 version/commit、receipt、binary identity、service JSON/exit code 与前置快照一致，service 恢复为 `unregistered`。
 
 ### Gate 6：Local Apple Container Core
 

@@ -1,14 +1,14 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0、Gate 0、Gate 1、Gate 2、Gate 3 与 Gate 4 Verified
-最后更新：2026-07-11
+状态：SSH MVP-0、Gate 0–5 Verified
+最后更新：2026-07-12
 
 ## 原则
 
 - 能自动测就自动测；安全能力覆盖拒绝、失败、timeout 和 cancellation。
 - 发布声明回指 requirement、implementation、test 和 known risk。
 - `Implemented` 不自动等于 `Verified`。
-- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2/3/4 evidence 分别记录于对应 `docs/qa/gate*-evidence.md`。
+- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2–5 evidence 分别记录于对应 `docs/qa/gate*-evidence.md`。
 - 版本更新测试不得在无隔离、无恢复方案和无用户确认时修改开发机运行时。
 
 ## 当前验证命令
@@ -112,7 +112,7 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 
 ## Apple container version management matrix
 
-状态：`Planned`
+状态：`Verified`
 
 - missing、unsupported、outdated、current、unknown 状态 fixtures。
 - installed/current/target version parsing 与官方 update metadata 验证。
@@ -122,6 +122,8 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 - success 后重新验证 binary version、service status 和关键 CLI smoke path。
 - installer failure、partial update、service restart failure 与不支持 rollback 明确报告。
 - 所有测试优先使用隔离 fixture；任何真实本机 mutation 需单独人工门禁和恢复记录。
+
+当前证据：Core/AppModel unit、只读 discovery parity、`scripts/test-integration.sh --apple-runtime`、`scripts/test-apple-runtime-ui.sh` 与 Gate 0–4 full `scripts/test-integration.sh` 均通过。完整回归在用户明确授权下暂时启动/停止默认 service；最终 version/commit、receipt、binary identity、service JSON/exit code 与前置快照一致，service 恢复为 `unregistered`。
 
 ## Local Apple Container resource matrix
 

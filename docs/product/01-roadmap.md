@@ -82,12 +82,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 5：Apple container Discovery 与 Version Management
 
-状态：`Planned`
+状态：`Verified`
 目标：可信发现本机 Apple `container`，并让用户管理其安装和版本。
 
 范围：macOS/architecture、binary、installed version、service、capability、official update metadata、install/update preview、user confirmation、post-update verification、diagnostics。
 
 出口：missing/unsupported/outdated/current/service stopped 状态可区分；只使用经重新核对的官方来源；更新前展示版本变化、权限和运行中资源影响；更新后验证 version、service 和关键 CLI smoke path；禁止静默自动更新。
+
+已验证：typed local process runner、AppleContainerAdapter、独立版本管理器、official signed metadata/digest/signature 门禁、immutable plan/confirmation、两阶段 drift、System Installer handoff、bounded post-truth polling、Local Runtime UI、隔离 fixture、packaged UI parity 与 Gate 0–4 full integration。完整回归经用户明确授权暂时启动/停止默认 service，最终 runtime 恢复原始 `unregistered` 状态。
 
 ## Gate 6：Local Apple Container Core
 

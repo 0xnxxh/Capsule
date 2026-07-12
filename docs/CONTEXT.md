@@ -1,7 +1,7 @@
 # Capsule 上下文与术语
 
 状态：Active
-最后更新：2026-07-11
+最后更新：2026-07-12
 
 ## 产品边界
 
@@ -9,7 +9,9 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 
 - `Implemented / Verified`：SSH Server 管理、安全凭据、Known Host、只读状态与 Last-Known 基座、Remote Command 和 Command Snippets。
 - `Implemented / Verified`：Interactive SSH Terminal。
-- `Planned`：Remote Docker/Compose、Local Apple Container 和版本管理。
+- `Implemented / Verified`：Remote Docker/Compose discovery、read 与 typed mutation。
+- `Implemented / Verified`：Local Apple `container` discovery 与版本管理。
+- `Planned`：Local Apple Container resources 与 polish。
 - 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
 - Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 
@@ -85,7 +87,7 @@ Capsule 自有的本地加密凭据容器，保存 SSH password、private key �
 
 当前合同为单 Host、单前台 session；Trust/passphrase resume 保留 immutable request，显式 Reconnect 创建新 request。terminal byte stream、input 和 transcript 仅存于当前进程，scrollback 与 pending I/O 有界。
 
-## 计划中的远端容器术语
+## 当前远端容器术语
 
 ### Remote Docker Context
 
@@ -99,7 +101,7 @@ Capsule 自有的本地加密凭据容器，保存 SSH password、private key �
 
 远端 Docker/Compose 查询的结构化结果，必须记录 Host、采样时间、CLI/capability version 和 stale/error 状态。
 
-## 计划中的 Apple container 术语
+## Apple container 术语
 
 ### Local Runtime
 
@@ -144,4 +146,4 @@ Apple `container` 管理的 container、image、volume、network 或 registry co
 - Apple 官方产品和 CLI：Apple `container`；不要写成 Apple Container Engine 等自创名称。
 - Docker Compose 用户概念使用 `Compose Project`，命令能力按目标 Host 实际可用版本检测。
 - shell/path/container fixture：`capsule`；environment variables：`CAPSULE_*`。
-- 计划能力必须显式标记 `Planned`，不得用现在时暗示已实现；进入实现但尚未完成发布门禁时标记 `Implemented / Verification In Progress`。
+- 计划能力必须显式标记 `Planned`，不得用现在时暗示已实现；进入实现但尚未完成发布门禁时标记 `Implemented / Verification blocked` 或 `Implemented / Verification in progress`。

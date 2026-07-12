@@ -232,6 +232,14 @@ public enum AuditKind: String, Codable, CaseIterable, Sendable {
     case remoteDockerMutationStarted
     case remoteDockerMutationSucceeded
     case remoteDockerMutationFailed
+    case runtimeUpdatePrepared
+    case runtimeUpdateConfirmed
+    case runtimeUpdateBlocked
+    case runtimeInstallerPresented
+    case runtimeUpdateVerified
+    case runtimeUpdatePartial
+    case runtimeUpdateOutcomeUnknown
+    case runtimeUpdateCancelled
 }
 
 public enum AuditOutcome: String, Codable, CaseIterable, Sendable {

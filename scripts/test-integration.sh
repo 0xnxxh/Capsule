@@ -7,6 +7,51 @@ fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-integration.XXXXXX")
 run_id=$$
 docker_run_id=g4-$run_id
 mode=${1:-}
+
+snapshot_apple_runtime() {
+  destination=$1
+  mkdir -p "$destination"
+  container system version --format json > "$destination/version.json"
+  status_code=0
+  container system status --format json > "$destination/status.json" || status_code=$?
+  if [ "$status_code" -ne 0 ] && [ "$status_code" -ne 1 ]; then
+    echo "Apple container status snapshot failed with $status_code" >&2
+    exit 1
+  fi
+  printf '%s\n' "$status_code" > "$destination/status-code"
+  /usr/sbin/pkgutil --pkg-info-plist com.apple.container-installer \
+    > "$destination/receipt.plist"
+  stat -f '%d:%i:%z:%m' /usr/local/bin/container > "$destination/binary.identity"
+}
+
+if [ "$mode" = "--apple-runtime" ]; then
+  trap 'rm -rf "$fixture"' EXIT INT TERM
+  if ! command -v container >/dev/null 2>&1; then
+    echo "Apple container CLI is required for read-only parity evidence" >&2
+    exit 1
+  fi
+  before="$fixture/real-before"
+  after="$fixture/real-after"
+  fixture_root="$fixture/apple-runtime"
+  mkdir -p "$fixture_root"
+  snapshot_apple_runtime "$before"
+  swift build --product CapsuleAppleRuntimeFixture >/dev/null
+  fixture_binary="$(swift build --show-bin-path)/CapsuleAppleRuntimeFixture"
+  CAPSULE_APPLE_RUNTIME_INTEGRATION=1 \
+  CAPSULE_APPLE_RUNTIME_ROOT="$fixture_root" \
+  CAPSULE_APPLE_RUNTIME_FIXTURE_BINARY="$fixture_binary" \
+    swift test --filter AppleRuntimeUpdateIntegrationTests
+  snapshot_apple_runtime "$after"
+  diff -ru "$before" "$after"
+  if find "$fixture_root" -mindepth 1 -print -quit | grep . >/dev/null 2>&1; then
+    echo "Apple runtime fixture residue remains" >&2
+    exit 1
+  fi
+  echo "PASS apple-runtime-real-state-unchanged"
+  echo "PASS apple-runtime-integration"
+  exit 0
+fi
+
 ssh_container=capsule-product-ssh-test-$run_id
 blackhole_container=capsule-product-ssh-blackhole-$run_id
 rejected_pty_container=capsule-product-ssh-rejected-pty-$run_id
@@ -406,7 +451,7 @@ elif [ -z "$mode" ]; then
   start_host
   run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
 else
-  echo "usage: scripts/test-integration.sh [--benchmark|--docker|--terminal]" >&2
+  echo "usage: scripts/test-integration.sh [--apple-runtime|--benchmark|--docker|--terminal]" >&2
   exit 2
 fi
 

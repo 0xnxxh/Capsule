@@ -1,7 +1,7 @@
 # 产品简报
 
 状态：Active
-最后更新：2026-07-10
+最后更新：2026-07-12
 
 ## 一句话定位
 
@@ -47,12 +47,13 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 
 当前 `Verified` 还包括：
 
 - 单 Host Remote Command、Command Snippets、preview/confirmation、cancel 和结构化结果。
+- 单前台 Interactive SSH Terminal。
+- Remote Docker/Compose discovery、read 与 typed mutation。
+- 本地 Apple `container` discovery、official signed installer plan/handoff、truthful outcome 与 Local Runtime UI。
 
 当前 `Planned`：
 
-- 交互式 SSH Terminal。
-- 远端 Docker/Compose 的查看与管理。
-- 本地 Apple `container` GUI、安装与版本更新管理。
+- 本地 Apple `container` resources 与 polish。
 
 ## 目标用户
 

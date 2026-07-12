@@ -12,8 +12,10 @@ struct WorkspaceView: View {
         HSplitView {
             SidebarView(model: model, showingVault: $showingVault)
                 .frame(minWidth: 220, idealWidth: 220, maxWidth: 220)
-            HostListView(model: model, editorDraft: $editorDraft)
-                .frame(minWidth: 320, idealWidth: 360, maxWidth: 420)
+            if model.destination != .localRuntime {
+                HostListView(model: model, editorDraft: $editorDraft)
+                    .frame(minWidth: 320, idealWidth: 360, maxWidth: 420)
+            }
             detail
                 .frame(minWidth: 360, maxWidth: .infinity)
         }
@@ -115,6 +117,8 @@ struct WorkspaceView: View {
     @ViewBuilder
     private var detail: some View {
         switch model.destination {
+        case .localRuntime:
+            LocalRuntimeView(model: model)
         case .snippets:
             CommandSnippetLibraryView(model: model)
         case .audit:
@@ -164,6 +168,7 @@ private struct SidebarView: View {
             Divider()
             sidebarButton("All Hosts", icon: "rectangle.stack", destination: .allHosts)
             sidebarButton("Unhealthy", icon: "waveform.path.ecg", destination: .unhealthy)
+            sidebarButton("Local Runtime", icon: "shippingbox", destination: .localRuntime)
             sidebarButton("Command Snippets", icon: "chevron.left.forwardslash.chevron.right", destination: .snippets)
             Spacer()
             HStack {

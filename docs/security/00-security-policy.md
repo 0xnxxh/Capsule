@@ -1,7 +1,7 @@
 # Capsule 安全与隐私策略
 
-状态：SSH visibility foundation、Remote Command、Interactive SSH Terminal 与 Remote Docker Read/Mutation Verified
-最后更新：2026-07-11
+状态：Gate 0–5 Verified
+最后更新：2026-07-12
 
 ## 核心原则
 
@@ -127,7 +127,10 @@
 - 禁止后台静默安装、更新或降级；用户必须对具体版本计划明确确认。
 - 下载产物的真实性/完整性校验按官方分发机制执行；无法验证时必须阻止执行并说明原因。
 - 若需要 privilege escalation，必须单独设计最小权限流程，不持久化管理员密码，不把密码传入 argv/history/logs。
+- Gate 5 不使用 `sudo`、`/usr/sbin/installer`、Authorization Services helper 或 Apple `update-container.sh`；只通过 `/usr/bin/open -a /System/Library/CoreServices/Installer.app <signed.pkg>` 交给系统可见授权 UI。
+- release metadata、signed asset 名称/URL/大小/SHA-256、package signature、binary/receipt/tool identity 与 plan expiry 分别校验；任何 mirror、unsigned fallback 或 drift 都阻断。
 - installer/command exit success 不是最终成功条件；必须重新验证 binary version、service status 和关键 CLI smoke path。
+- Installer handoff 后最多轮询五分钟；CLI/receipt 不一致为 partial，smoke 未确认或超时为 unconfirmed/unknown，取消不声称 rollback。
 - partial update、service restart failure 和 resource unavailable 必须保留真实错误及恢复建议；无官方可靠机制时不承诺自动 rollback。
 
 ## Destructive Impact

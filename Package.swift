@@ -7,7 +7,11 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [
         .library(name: "CapsuleCore", targets: ["CapsuleCore"]),
-        .executable(name: "Capsule", targets: ["CapsuleApp"])
+        .executable(name: "Capsule", targets: ["CapsuleApp"]),
+        .executable(
+            name: "CapsuleAppleRuntimeFixture",
+            targets: ["CapsuleAppleRuntimeFixture"]
+        )
     ],
     dependencies: [
         .package(url: "https://github.com/orlandos-nl/Citadel.git", exact: "0.12.1"),
@@ -34,6 +38,10 @@ let package = Package(
             name: "CapsuleApp",
             dependencies: ["CapsuleCore"],
             resources: [.copy("Resources/Terminal")]
+        ),
+        .executableTarget(
+            name: "CapsuleAppleRuntimeFixture",
+            path: "Tests/Integration/apple-runtime-fixture"
         ),
         .testTarget(
             name: "CapsuleCoreTests",
