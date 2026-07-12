@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LocalRuntimeView: View {
     @ObservedObject var model: AppModel
+    let section: LocalRuntimeSection
     @State private var previewConfirmed = false
     @State private var interruptionConfirmed = false
     @State private var administratorAcknowledged = false
@@ -12,9 +13,7 @@ struct LocalRuntimeView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 fixtureWarning
-                discoveryCard
-                LocalRuntimeCoreView(model: model)
-                updateCard
+                sectionContent
             }
             .padding(22)
             .frame(maxWidth: 920, alignment: .leading)
@@ -29,6 +28,39 @@ struct LocalRuntimeView: View {
             }
         }
         .accessibilityIdentifier("local-runtime-view")
+    }
+
+    @ViewBuilder
+    private var sectionContent: some View {
+        switch section {
+        case .dashboard:
+            discoveryCard
+            LocalRuntimeDashboardHistoryView(
+                model: model,
+                sections: [.dashboard]
+            )
+        case .containers:
+            LocalRuntimeResourcesView(model: model, section: .containers)
+        case .images:
+            LocalRuntimeResourcesView(model: model, section: .images)
+        case .volumes:
+            LocalRuntimeManagedResourcesView(model: model, section: .volumes)
+        case .networks:
+            LocalRuntimeManagedResourcesView(model: model, section: .networks)
+        case .registries:
+            LocalRuntimeManagedResourcesView(model: model, section: .registries)
+        case .system:
+            LocalRuntimeCoreView(model: model, section: .system)
+            updateCard
+        case .history:
+            LocalRuntimeDashboardHistoryView(model: model, sections: [.history])
+        case .diagnostics:
+            LocalRuntimeDashboardHistoryView(
+                model: model,
+                sections: [.diagnostics]
+            )
+        }
+        LocalRuntimeActionView(model: model)
     }
 
     private var header: some View {

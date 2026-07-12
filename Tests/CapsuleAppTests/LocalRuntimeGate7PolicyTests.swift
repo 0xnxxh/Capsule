@@ -32,7 +32,7 @@ final class LocalRuntimeGate7PolicyTests: XCTestCase {
             source.contains(".keyboardShortcut(\"l\", modifiers: [.command, .shift])")
         )
         XCTAssertTrue(source.contains(".keyboardShortcut(\".\", modifiers: .command)"))
-        XCTAssertTrue(source.contains("await model.cancelLocalRuntimeResources()"))
+        XCTAssertTrue(source.contains("await model.cancelCurrentOperation()"))
         XCTAssertTrue(source.contains("model?.localRuntimeOperationTask != nil"))
     }
 

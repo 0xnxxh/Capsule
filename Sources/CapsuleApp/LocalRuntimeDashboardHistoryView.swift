@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct LocalRuntimeDashboardHistoryView: View {
     @ObservedObject var model: AppModel
+    let sections: Set<LocalRuntimeSection>
     @State private var actionFilter: LocalRuntimeHistoryAction?
     @State private var outcomeFilter: LocalRuntimeHistoryOutcome?
     @State private var retentionLimit = 200
@@ -14,9 +15,9 @@ struct LocalRuntimeDashboardHistoryView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            dashboardCard
-            historyCard
-            diagnosticsCard
+            if sections.contains(.dashboard) { dashboardCard }
+            if sections.contains(.history) { historyCard }
+            if sections.contains(.diagnostics) { diagnosticsCard }
         }
         .onAppear { retentionLimit = model.document.localRuntimePreferences.historyRetentionLimit }
         .onChange(of: model.document.localRuntimePreferences.historyRetentionLimit) {

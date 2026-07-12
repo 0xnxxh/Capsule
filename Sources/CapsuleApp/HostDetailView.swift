@@ -3,9 +3,13 @@ import SwiftUI
 
 struct HostDetailView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
+    let compactHeader: Bool
+    let openHostRail: (() -> Void)?
     let editAction: () -> Void
     let deleteAction: () -> Void
+    @State private var section = HostWorkspaceSection.overview
 
     private var snapshot: HostSnapshot? { model.snapshot(for: host.id) }
     private var health: HostHealth { model.health(for: host) }
@@ -20,25 +24,36 @@ struct HostDetailView: View {
         VStack(spacing: 0) {
             header
             Divider()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    if freshness.state == .lastKnown || freshness.state == .stale {
-                        SnapshotAgeBanner(freshness: freshness)
-                    }
-                    overview
-                    connection
-                    RemoteDockerView(model: model, host: host)
-                    RemoteCommandView(model: model, host: host)
-                }
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            hostTabs
+            Divider()
+            switch section {
+            case .overview:
+                overviewContent
+            case .docker:
+                featureContent { RemoteDockerView(model: model, host: host) }
+            case .commands:
+                featureContent { RemoteCommandView(model: model, host: host) }
+            case .terminal:
+                HostTerminalLauncher(model: model, host: host)
+            case .audit:
+                AuditLogView(model: model, hostID: host.id)
             }
         }
         .background(Theme.canvas)
+        .onChange(of: host.id) { _, _ in section = .overview }
     }
 
     private var header: some View {
         HStack(spacing: 14) {
+            if let openHostRail {
+                CapsuleIconButton(
+                    symbol: "sidebar.left",
+                    label: copy("shell.host.select.show"),
+                    help: copy("shell.host.select.show"),
+                    identifier: "workspace.host-rail.open",
+                    action: openHostRail
+                )
+            }
             VStack(alignment: .leading, spacing: 4) {
                 Text(host.name).font(.title3.weight(.semibold))
                 Text("\(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)")
@@ -46,19 +61,53 @@ struct HostDetailView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Terminal", systemImage: "terminal") {
-                Task { await model.openTerminal(for: host) }
+            if compactHeader {
+                CapsuleIconButton(
+                    symbol: "terminal",
+                    label: copy("shell.host.openTerminal"),
+                    help: copy("shell.host.openTerminal"),
+                    identifier: "workspace.host-terminal",
+                    action: { Task { await model.openTerminal(for: host) } }
+                )
+                .disabled(
+                    model.vaultState != .unlocked
+                        || model.terminalPresentation != nil
+                )
+                CapsuleIconButton(
+                    symbol: "arrow.clockwise",
+                    label: copy("shell.host.refresh"),
+                    help: copy("shell.host.refresh"),
+                    identifier: "workspace.host-refresh",
+                    action: {
+                        Task {
+                            await model.refresh(
+                                hostID: host.id,
+                                unsavedPassphrase: nil
+                            )
+                        }
+                    }
+                )
+                .disabled(model.activeProbeHostIDs.contains(host.id))
+            } else {
+                Button("Terminal", systemImage: "terminal") {
+                    Task { await model.openTerminal(for: host) }
+                }
+                .buttonStyle(.capsuleSecondary)
+                .disabled(
+                    model.vaultState != .unlocked
+                        || model.terminalPresentation != nil
+                )
+                Button("Refresh", systemImage: "arrow.clockwise") {
+                    Task {
+                        await model.refresh(
+                            hostID: host.id,
+                            unsavedPassphrase: nil
+                        )
+                    }
+                }
+                .buttonStyle(.capsulePrimary)
+                .disabled(model.activeProbeHostIDs.contains(host.id))
             }
-            .disabled(
-                model.vaultState != .unlocked
-                    || model.terminalPresentation != nil
-            )
-            Button("Refresh", systemImage: "arrow.clockwise") {
-                Task { await model.refresh(hostID: host.id, unsavedPassphrase: nil) }
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .disabled(model.activeProbeHostIDs.contains(host.id))
             Menu {
                 Button("Edit Host", systemImage: "pencil", action: editAction)
                 Button("Delete Host", systemImage: "trash", role: .destructive, action: deleteAction)
@@ -70,6 +119,41 @@ struct HostDetailView: View {
         }
         .padding(.horizontal, 20)
         .frame(height: 72)
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
+
+    private var hostTabs: some View {
+        CapsuleSegmentedControl(selection: $section) { copy($0.copyKey) }
+            .padding(.horizontal, CapsuleSpacing.md)
+            .padding(.vertical, CapsuleSpacing.sm)
+            .accessibilityIdentifier("workspace.host-tabs")
+    }
+
+    private var overviewContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                if freshness.state == .lastKnown || freshness.state == .stale {
+                    SnapshotAgeBanner(freshness: freshness)
+                }
+                overview
+                connection
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func featureContent<Content: View>(
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            content()
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var overview: some View {
@@ -123,6 +207,34 @@ struct HostDetailView: View {
     private func uptime(_ value: Double?) -> String {
         guard let value else { return "Unknown" }
         return Duration.seconds(value).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated))
+    }
+}
+
+private struct HostTerminalLauncher: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+    let host: CapsuleCore.Host
+
+    var body: some View {
+        CapsuleEmptyState(
+            symbol: "terminal",
+            title: copy("shell.host.terminal.title"),
+            detail: copy("shell.host.terminal.detail"),
+            actionTitle: copy("shell.host.openTerminal"),
+            action: { Task { await model.openTerminal(for: host) } }
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(theme.palette.mainBackground.color)
+        .disabled(
+            model.vaultState != .unlocked
+                || model.terminalPresentation != nil
+        )
+        .accessibilityIdentifier("workspace.host-terminal-launcher")
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 

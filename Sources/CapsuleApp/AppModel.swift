@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     @Published var document = MetadataDocument()
     @Published var destination: Destination = .allHosts
     @Published var selectedHostID: UUID?
+    @Published var shellCommand: WorkspaceShellCommand?
     @Published var vaultState: EncryptedCredentialVault.State = .missing
     @Published var pendingTrust: PendingTrust?
     @Published var pendingPassphrase: PendingPassphrase?

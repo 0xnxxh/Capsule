@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LocalRuntimeManagedResourcesView: View {
     @ObservedObject var model: AppModel
+    let section: LocalRuntimeSection
     @State private var volumeName = ""
     @State private var volumeSizeBytes = ""
     @State private var networkName = ""
@@ -16,10 +17,12 @@ struct LocalRuntimeManagedResourcesView: View {
 
     var body: some View {
         if case .loaded(let inventory) = model.localRuntimeResources {
-            volumesCard(inventory)
-            networksCard(inventory)
-            registriesCard(inventory)
-            presetsCard
+            if section == .volumes { volumesCard(inventory) }
+            if section == .networks { networksCard(inventory) }
+            if section == .registries {
+                registriesCard(inventory)
+                presetsCard
+            }
         }
     }
 

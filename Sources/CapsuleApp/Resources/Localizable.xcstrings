@@ -247,6 +247,330 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "语言" } }
       }
     },
+    "shell.app.audit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Audit Log" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "审计日志" } }
+      }
+    },
+    "shell.app.commandSnippets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Command Snippets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令片段" } }
+      }
+    },
+    "shell.app.hosts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机" } }
+      }
+    },
+    "shell.app.localRuntime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Runtime" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地运行时" } }
+      }
+    },
+    "shell.command.cancelCurrent" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel Current Operation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消当前操作" } }
+      }
+    },
+    "shell.command.refreshHost" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Current Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新当前主机" } }
+      }
+    },
+    "shell.command.refreshLocalRuntime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Local Runtime" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新本地运行时" } }
+      }
+    },
+    "shell.command.searchHosts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索主机" } }
+      }
+    },
+    "shell.command.showLocalRuntime" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show Local Runtime" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示本地运行时" } }
+      }
+    },
+    "shell.closeNavigationDrawer" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close navigation drawer" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭导航抽屉" } }
+      }
+    },
+    "shell.host.add" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加主机" } }
+      }
+    },
+    "shell.host.add.unlock" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock the Vault before adding a Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先解锁凭据库，再添加主机" } }
+      }
+    },
+    "shell.host.all" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "All Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部主机" } }
+      }
+    },
+    "shell.host.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭主机列表" } }
+      }
+    },
+    "shell.host.empty.addDetail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add a Host to begin known-host verification and read-only status checks." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加主机，以开始已知主机校验和只读状态检查。" } }
+      }
+    },
+    "shell.host.empty.lockedDetail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock the encrypted credential Vault to add a Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "解锁加密凭据库后即可添加主机。" } }
+      }
+    },
+    "shell.host.empty.noHosts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "暂无主机" } }
+      }
+    },
+    "shell.host.empty.noMatches" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的主机" } }
+      }
+    },
+    "shell.host.freshness.lastKnown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "LAST-KNOWN" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次已知" } }
+      }
+    },
+    "shell.host.freshness.offline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "OFFLINE" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离线" } }
+      }
+    },
+    "shell.host.freshness.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "STALE" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已过期" } }
+      }
+    },
+    "shell.host.needsAttention" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Needs attention" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要处理" } }
+      }
+    },
+    "shell.host.openTerminal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开终端" } }
+      }
+    },
+    "shell.host.refresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新主机" } }
+      }
+    },
+    "shell.host.searchPlaceholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Search hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "搜索主机" } }
+      }
+    },
+    "shell.host.section.audit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Audit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "审计" } }
+      }
+    },
+    "shell.host.section.commands" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Commands" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令" } }
+      }
+    },
+    "shell.host.section.docker" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker" } }
+      }
+    },
+    "shell.host.section.overview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Overview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "概览" } }
+      }
+    },
+    "shell.host.section.terminal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端" } }
+      }
+    },
+    "shell.host.terminal.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open one foreground SSH PTY session for this Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为此主机打开一个前台 SSH PTY 会话。" } }
+      }
+    },
+    "shell.host.terminal.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Interactive Terminal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "交互式终端" } }
+      }
+    },
+    "shell.host.select.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host details and last-known status appear here." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机详情和上次已知状态会显示在这里。" } }
+      }
+    },
+    "shell.host.select.show" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Show Hosts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示主机列表" } }
+      }
+    },
+    "shell.host.select.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Select a Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择主机" } }
+      }
+    },
+    "shell.runtime.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close Local Runtime navigation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭本地运行时导航" } }
+      }
+    },
+    "shell.runtime.eyebrow" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "APPLE CONTAINER" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "APPLE CONTAINER" } }
+      }
+    },
+    "shell.runtime.section.containers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器" } }
+      }
+    },
+    "shell.runtime.section.dashboard" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dashboard" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仪表盘" } }
+      }
+    },
+    "shell.runtime.section.diagnostics" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Diagnostics" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "诊断" } }
+      }
+    },
+    "shell.runtime.section.history" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "History" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "历史记录" } }
+      }
+    },
+    "shell.runtime.section.images" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Images" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像" } }
+      }
+    },
+    "shell.runtime.section.networks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Networks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络" } }
+      }
+    },
+    "shell.runtime.section.registries" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Registries" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "注册表" } }
+      }
+    },
+    "shell.runtime.section.system" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "System service" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "系统服务" } }
+      }
+    },
+    "shell.runtime.section.volumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "存储卷" } }
+      }
+    },
+    "shell.runtime.service.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Service %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务状态：%@" } }
+      }
+    },
+    "shell.runtime.service.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Service state unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务状态不可用" } }
+      }
+    },
+    "shell.startup.category" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local data needs attention" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地数据需要处理" } }
+      }
+    },
+    "shell.startup.loading" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Loading local workspace…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在加载本地工作区…" } }
+      }
+    },
+    "shell.startup.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resolve the data issue, then relaunch Capsule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "解决数据问题后，重新启动 Capsule。" } }
+      }
+    },
+    "shell.vault.locked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault locked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据库已锁定" } }
+      }
+    },
+    "shell.vault.missing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault not created" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据库尚未创建" } }
+      }
+    },
+    "shell.vault.unlocked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Vault unlocked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据库已解锁" } }
+      }
+    },
     "settings.credential.detail" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule does not use Apple Keychain. The master password is never persisted and cannot be recovered." } },

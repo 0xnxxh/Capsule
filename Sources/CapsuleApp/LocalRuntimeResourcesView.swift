@@ -3,6 +3,7 @@ import SwiftUI
 
 struct LocalRuntimeResourcesView: View {
     @ObservedObject var model: AppModel
+    let section: LocalRuntimeSection
     @State private var runID = ""
     @State private var runArguments = ""
     @State private var selectedRunImage = ""
@@ -37,8 +38,8 @@ struct LocalRuntimeResourcesView: View {
             .runtimeCard(color: Theme.warning)
             .accessibilityIdentifier("local-runtime-resources-last-known")
         case .loaded(let inventory):
-            containersCard(inventory)
-            imagesCard(inventory)
+            if section == .containers { containersCard(inventory) }
+            if section == .images { imagesCard(inventory) }
             detailCard
             logsCard
         }

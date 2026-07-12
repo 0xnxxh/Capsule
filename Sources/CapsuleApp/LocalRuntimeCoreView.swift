@@ -3,15 +3,14 @@ import SwiftUI
 
 struct LocalRuntimeCoreView: View {
     @ObservedObject var model: AppModel
+    let section: LocalRuntimeSection
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            systemCard
-            LocalRuntimeDashboardHistoryView(model: model)
-            LocalRuntimeResourcesView(model: model)
-            LocalRuntimeManagedResourcesView(model: model)
-            LocalRuntimeActionView(model: model)
-            scopeCard
+            if section == .system {
+                systemCard
+                scopeCard
+            }
         }
     }
 

@@ -4,15 +4,22 @@ import UniformTypeIdentifiers
 
 struct AuditLogView: View {
     @ObservedObject var model: AppModel
+    let hostID: UUID?
     @State private var selectedKind: AuditKind?
     @State private var selectedOutcome: AuditOutcome?
     @State private var showingClear = false
 
     private var records: [AuditRecord] {
         model.document.auditRecords
+            .filter { hostID == nil || $0.hostID == hostID }
             .filter { selectedKind == nil || $0.kind == selectedKind }
             .filter { selectedOutcome == nil || $0.outcome == selectedOutcome }
             .sorted { $0.occurredAt > $1.occurredAt }
+    }
+
+    init(model: AppModel, hostID: UUID? = nil) {
+        self.model = model
+        self.hostID = hostID
     }
 
     var body: some View {

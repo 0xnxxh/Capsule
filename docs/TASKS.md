@@ -4,16 +4,16 @@
 
 ## 当前任务：Gate 8 Precision Workbench UI/UX Redesign
 
-状态：In progress / Responsive Shell next
+状态：In progress / Hosts & Security next
 Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
-当前 child：`.trellis/tasks/07-12-gate8-design-foundation/`
+当前 child：`.trellis/tasks/07-12-gate8-hosts-security/`
 
 - [x] 建立 Gate 8 parent 与 8 个有序 child tasks，并为每个任务写入 `prd.md`、`design.md`、`implement.md`。
 - [x] 使用隔离 `CAPSULE_DATA_DIR` 启动当前原生应用，捕获 1220×760 empty workspace 与 Settings 基线；未连接真实 Host 或修改 runtime。
 - [x] 在 1220×760 验证 prototype 的 Dark/English 与 Light/简体中文 Settings 即时切换，确认无 document-level overflow。
 - [x] 完成原生与 prototype 同尺寸基线审计：当前原生仍为固定三栏、dark-only Boolean、无 locale/String Catalog、系统默认 visible controls；不能按 cosmetic-only restyle 处理。
 - [x] Child 1 — Design Foundation：quality gate、focused/full unit、build、secret/package/sign/launch、原生 theme/locale/size/200% text proof 与 task archive 已完成。
-- [ ] Child 2 — Responsive Shell。
+- [x] Child 2 — Responsive Shell：adaptive shell、Host tabs、Local Runtime subnav、narrow drawers、keyboard/focus/AX、完整单测/build/secret/package/sign/isolated launch 与同尺寸 Design QA 已通过。
 - [ ] Child 3 — Hosts & Security。
 - [ ] Child 4 — Commands & Terminal。
 - [ ] Child 5 — Remote Docker/Compose。

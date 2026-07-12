@@ -23,15 +23,18 @@ struct CapsuleApp: App {
                 }
             }
                 .frame(
-                    minWidth: galleryFixture.isEnabled ? 760 : 900,
-                    minHeight: galleryFixture.isEnabled ? 480 : 620
+                    minWidth: 760,
+                    minHeight: 480
                 )
                 .preferredColorScheme(appearanceMode.preferredColorScheme)
                 .environment(\.locale, language.locale)
                 .task(id: scenePhase) {
                     await model.handleScenePhase(scenePhase)
                 }
-                .onAppear { appDelegate.model = model }
+                .onAppear {
+                    appDelegate.model = model
+                    galleryFixture.applyWindowSizeIfNeeded()
+                }
         }
         .defaultSize(
             width: galleryFixture.defaultWidth,
@@ -48,7 +51,13 @@ struct CapsuleApp: App {
                 .keyboardShortcut("q", modifiers: .command)
             }
             CommandGroup(after: .sidebar) {
-                Button(model.destination == .localRuntime ? "Refresh Local Runtime" : "Refresh Current Host") {
+                Button(
+                    copy(
+                        model.destination == .localRuntime
+                            ? "shell.command.refreshLocalRuntime"
+                            : "shell.command.refreshHost"
+                    )
+                ) {
                     Task {
                         if model.destination == .localRuntime {
                             await model.refreshLocalRuntime()
@@ -60,19 +69,34 @@ struct CapsuleApp: App {
                 .keyboardShortcut("r", modifiers: .command)
                 .disabled(model.destination != .localRuntime && model.selectedHost == nil)
 
-                Button("Show Local Runtime") {
+                Button(copy("shell.command.searchHosts")) {
+                    model.shellCommand = nil
+                    Task { @MainActor in
+                        await Task.yield()
+                        model.shellCommand = .focusHostSearch
+                    }
+                }
+                .keyboardShortcut("k", modifiers: .command)
+                .disabled(
+                    model.destination != .allHosts
+                        && model.destination != .unhealthy
+                )
+
+                Button(copy("shell.command.showLocalRuntime")) {
                     model.destination = .localRuntime
                 }
                 .keyboardShortcut("l", modifiers: [.command, .shift])
 
-                Button("Cancel Local Runtime Operation") {
-                    Task { await model.cancelLocalRuntimeResources() }
+                Button(copy("shell.command.cancelCurrent")) {
+                    Task { await model.cancelCurrentOperation() }
                 }
                 .keyboardShortcut(".", modifiers: .command)
                 .disabled(
-                    model.destination != .localRuntime
-                        || (model.localRuntimeResourceTask == nil
-                            && model.localRuntimeLogTask == nil)
+                    model.activeRemoteCommandRequest == nil
+                        && model.activeRemoteDockerRequest == nil
+                        && model.localRuntimeOperationTask == nil
+                        && model.localRuntimeResourceTask == nil
+                        && model.localRuntimeLogTask == nil
                 )
             }
         }
@@ -85,10 +109,15 @@ struct CapsuleApp: App {
     private var language: AppLanguage {
         AppLanguage(storedValue: languageRawValue)
     }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: language.locale)
+    }
 }
 
 struct DesignSystemGalleryFixture {
     let isEnabled: Bool
+    let hasExplicitWindowSize: Bool
     let defaultWidth: CGFloat
     let defaultHeight: CGFloat
     let dynamicTypeSize: DynamicTypeSize
@@ -99,19 +128,42 @@ struct DesignSystemGalleryFixture {
 
     init(environment: [String: String]) {
         isEnabled = environment["CAPSULE_DESIGN_SYSTEM_GALLERY_FIXTURE"] == "1"
+        let widthKey = isEnabled
+            ? "CAPSULE_DESIGN_SYSTEM_GALLERY_WIDTH"
+            : "CAPSULE_WINDOW_WIDTH"
+        let heightKey = isEnabled
+            ? "CAPSULE_DESIGN_SYSTEM_GALLERY_HEIGHT"
+            : "CAPSULE_WINDOW_HEIGHT"
+        hasExplicitWindowSize = environment[widthKey] != nil
+            || environment[heightKey] != nil
         defaultWidth = Self.dimension(
-            environment["CAPSULE_DESIGN_SYSTEM_GALLERY_WIDTH"],
+            environment[widthKey],
             fallback: isEnabled ? 760 : 1_220,
-            minimum: isEnabled ? 760 : 900
+            minimum: 760
         )
         defaultHeight = Self.dimension(
-            environment["CAPSULE_DESIGN_SYSTEM_GALLERY_HEIGHT"],
+            environment[heightKey],
             fallback: isEnabled ? 600 : 760,
-            minimum: isEnabled ? 480 : 620
+            minimum: 480
         )
         dynamicTypeSize = environment[
             "CAPSULE_DESIGN_SYSTEM_GALLERY_TEXT_SCALE"
         ] == "200" ? .accessibility1 : .large
+    }
+
+    @MainActor
+    func applyWindowSizeIfNeeded() {
+        guard hasExplicitWindowSize else { return }
+        Task { @MainActor in
+            await Task.yield()
+            guard let window = NSApp.windows.first(where: { $0.canBecomeKey }) else {
+                return
+            }
+            var frame = window.frame
+            frame.origin.y += frame.height - defaultHeight
+            frame.size = NSSize(width: defaultWidth, height: defaultHeight)
+            window.setFrame(frame, display: true)
+        }
     }
 
     private static func dimension(
