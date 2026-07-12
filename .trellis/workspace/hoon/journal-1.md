@@ -274,3 +274,37 @@ Implemented and verified typed Remote Docker/Compose mutations with immutable im
 ### Next Steps
 
 - None - task complete
+
+
+## Session 9: Gate 5 Apple container Discovery and Version Management
+
+**Date**: 2026-07-12
+**Task**: Gate 5 Apple container Discovery and Version Management
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified typed Apple container discovery and signed version management with immutable planning, drift validation, truthful outcomes, isolated fixtures, Local Runtime UI, full Gate 0-4 regression, benchmark, packaging, codesign and runtime cleanup; archived the Gate 5 parent and four child tasks.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `d87f26f` | (see git log) |
+| `f15f04b` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete

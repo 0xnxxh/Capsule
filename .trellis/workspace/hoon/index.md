@@ -8,8 +8,8 @@
 
 <!-- @@@auto:current-status -->
 - **Active File**: `journal-1.md`
-- **Total Sessions**: 8
-- **Last Active**: 2026-07-11
+- **Total Sessions**: 9
+- **Last Active**: 2026-07-12
 <!-- @@@/auto:current-status -->
 
 ---
@@ -19,7 +19,7 @@
 <!-- @@@auto:active-documents -->
 | File | Lines | Status |
 |------|-------|--------|
-| `journal-1.md` | ~276 | Active |
+| `journal-1.md` | ~310 | Active |
 <!-- @@@/auto:active-documents -->
 
 ---
@@ -29,6 +29,7 @@
 <!-- @@@auto:session-history -->
 | # | Date | Title | Commits | Branch |
 |---|------|-------|---------|--------|
+| 9 | 2026-07-12 | Gate 5 Apple container Discovery and Version Management | `d87f26f`, `f15f04b` | `main` |
 | 8 | 2026-07-11 | Gate 4 Remote Docker Mutations | `83c23f6` | `main` |
 | 7 | 2026-07-11 | Gate 3 Remote Docker Read Path | `4712b04`, `a96e680` | `main` |
 | 6 | 2026-07-11 | Gate 2 Interactive SSH Terminal | `a817d8a` | `main` |
