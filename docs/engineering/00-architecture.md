@@ -1,6 +1,6 @@
 # Capsule 工程架构
 
-状态：Gate 0–5 Verified
+状态：Gate 0–6 Verified
 最后更新：2026-07-12
 
 ## 当前仓库事实
@@ -177,6 +177,7 @@ flowchart TB
 | Remote Docker/Compose mutation | Verified | destructive dependency、stale impact、wrong target、unknown remote outcome | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
 | Local process execution | Verified | argv injection、env leak、hung process | `LocalProcessRunner` |
 | Apple runtime update | Verified | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
+| Apple container resources/actions | Verified | arbitrary argv、resource drift、unbounded stream、unknown local outcome | `AppleContainerResourceCoordinator` / typed action coordinators |
 | Registry credentials | Planned | secret in argv/history/logs | future credential policy |
 
 ## 测试分层
@@ -186,7 +187,7 @@ flowchart TB
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
 - SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
 - Remote Docker/Compose integration：多版本 Linux fixtures、read + mutation CLI parity、impact/confirmation/drift、partial application、timeout/cancellation、large output、post-action refresh 与 cleanup。
-- Local Apple `container` integration：Gate 5 discovery/version/update fixtures 与 CLI/service/receipt/smoke parity 已验证；Gate 6 resource/action parity 尚未实现。真实 runtime mutation 必须有明确用户确认与前后恢复证据。
+- Local Apple `container` integration：Gate 5 discovery/version/update 与 Gate 6 system/container/image typed resource/action 均已验证，包含 immutable plan、impact、drift、five outcomes、streaming 和 Audit。真实验证使用 run-ID scoped APFS clone app-root、loopback anonymous registry、完整前后 inventory 与 service restoration；full regression/release matrix 已通过。
 - App release：package、codesign、plist、launch with isolated data directory。
 
 ## 依赖与变更规则

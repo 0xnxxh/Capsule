@@ -13,6 +13,7 @@ struct LocalRuntimeView: View {
                 header
                 fixtureWarning
                 discoveryCard
+                LocalRuntimeCoreView(model: model)
                 updateCard
             }
             .padding(22)
@@ -283,7 +284,7 @@ struct LocalRuntimeView: View {
     }
 }
 
-private extension View {
+extension View {
     func runtimeCard(color: Color = Theme.elevated) -> some View {
         padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)

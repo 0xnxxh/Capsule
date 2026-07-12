@@ -11,7 +11,8 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 - `Implemented / Verified`：Interactive SSH Terminal。
 - `Implemented / Verified`：Remote Docker/Compose discovery、read 与 typed mutation。
 - `Implemented / Verified`：Local Apple `container` discovery 与版本管理。
-- `Planned`：Local Apple Container resources 与 polish。
+- `Implemented / Verified`：Local Apple Container system、container 与 image core。
+- `Planned`：Local volumes/networks、registry credential management、Dashboard、Command History、Diagnostics 与 macOS polish。
 - 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
 - Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 

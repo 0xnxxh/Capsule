@@ -16,7 +16,7 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 5. 通过 SSH 查看和管理远端 Docker images、containers 与 Compose projects。
 6. 作为本地 Apple `container` GUI，管理资源、system 和 Apple `container` 版本更新。
 
-当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets、Gate 2 Interactive SSH Terminal、Gate 3–4 Remote Docker/Compose，以及 Gate 5 Apple `container` discovery/version management。Gate 6–7 Local Apple Container resources/polish 仍为 `Planned`。
+当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets、Gate 2 Interactive SSH Terminal、Gate 3–4 Remote Docker/Compose、Gate 5 Apple `container` discovery/version management，以及 Gate 6 Local Apple Container system/container/image Core。Gate 7 resources/polish 仍为 `Planned`。
 
 ## 核心原则
 

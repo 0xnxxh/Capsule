@@ -1,6 +1,6 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0、Gate 0–5 Verified
+状态：SSH MVP-0、Gate 0–6 Verified
 最后更新：2026-07-12
 
 ## 原则
@@ -8,7 +8,7 @@
 - 能自动测就自动测；安全能力覆盖拒绝、失败、timeout 和 cancellation。
 - 发布声明回指 requirement、implementation、test 和 known risk。
 - `Implemented` 不自动等于 `Verified`。
-- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2–5 evidence 分别记录于对应 `docs/qa/gate*-evidence.md`。
+- Remote Docker/Compose 或 Apple `container` 功能没有代码和真实 parity evidence 前只能标记 `Planned`；Gate 2–6 evidence 分别记录于对应 `docs/qa/gate*-evidence.md`。
 - 版本更新测试不得在无隔离、无恢复方案和无用户确认时修改开发机运行时。
 
 ## 当前验证命令
@@ -127,18 +127,20 @@ Gate 0 当前与最终验证证据：`docs/qa/gate0-ssh-foundation-evidence.md`�
 
 ## Local Apple Container resource matrix
 
-状态：`Planned`
+状态：`Verified`
 
 - Discovery：binary/macOS/architecture/version/service/capabilities。
-- Read：container/image/volume/network fixtures 与同时间 CLI parity。
-- Mutation：preview=executed argv、impact target、timeout/cancellation、post-refresh。
-- Run/build：nginx smoke path、sample build success/failure、streaming output。
-- Resources：in-use protection、registry secret absence from history/logs/diagnostics。
+- Read：container/image list/detail/inspect/stats/logs；empty/unavailable/stale/last-known/partial/unknown。
+- Mutation：system/container/image preview=executed argv、exact impact、timeout/cancellation、drift、post-refresh 与 five outcomes。
+- Run/build：run-ID scoped APFS-clone app-root、local build context、streaming output/backpressure、loopback anonymous push/pull。
+- Resources：protected pre-existing inventory、prune guard、zero run-scoped residue、registry secret fail-closed、packaged UI CLI identity parity。
+- Gate 7 保留 volume/network、registry credential、Dashboard/history/Diagnostics/polish。
+- Clean build、Core 330/App 45 tests、只读 discovery、Gate 5 isolation、Gate 6 controlled real CLI、Gate 0–5 full integration、20-host benchmark、secret scan、package/plist/codesign、isolated launch 与 packaged UI parity 全部通过。
 
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
-- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command、Command Snippets、Interactive SSH Terminal 与 Remote Docker Read/Mutation。
+- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command、Command Snippets、Interactive SSH Terminal、Remote Docker Read/Mutation 与 Local Apple Container Gate 5–6。
 - 正式文档不得继续把 Remote Host、Compose 或 Apple `container` version update 写为产品非目标。
 - Remote Docker/Compose 与 Local Apple Container 不得写成共享 adapter/resource model。
 

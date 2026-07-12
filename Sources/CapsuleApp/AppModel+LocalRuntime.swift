@@ -3,233 +3,397 @@ import Foundation
 
 extension AppModel {
     func refreshLocalRuntime() async {
+        let previous: LocalRuntimeResourceInventory? = switch localRuntimeResources {
+        case .loaded(let value): value
+        case .failed(let value, _): value
+        case .idle, .refreshing: nil
+        }
         localRuntimeDiscovery = .loading
         let snapshot = await localRuntimeDependencies.discover()
         localRuntimeDiscovery = .loaded(snapshot)
+        localRuntimeResources = .refreshing
+        do {
+            localRuntimeResources = .loaded(
+                try await localRuntimeCoreDependencies.refresh(Date(), 30)
+            )
+        } catch let failure as LocalRuntimeActionFailure {
+            localRuntimeResources = .failed(
+                lastKnown: previous,
+                failure: failure
+            )
+        } catch {
+            localRuntimeResources = .failed(
+                lastKnown: previous,
+                failure: .truthUnavailable
+            )
+        }
     }
 
-    func startLocalRuntimePreparation() {
-        guard ensureWritable(), localRuntimeOperationTask == nil else { return }
-        localRuntimeUpdate = .preparing
-        localRuntimeAuditPersistenceFailed = false
-        localRuntimeOperationTask = Task { [weak self] in
+    func selectLocalRuntimeContainer(_ summary: LocalContainerSummary) {
+        guard localRuntimeResourceTask == nil,
+              case .loaded(let inventory) = localRuntimeResources,
+              let sampledAt = inventory.containers.provenance?.sampledAt else {
+            return
+        }
+        localRuntimeDetail = .loading(summary.id.rawValue)
+        localRuntimeResourceTask = Task { [weak self] in
             guard let self else { return }
-            await prepareLocalRuntimeUpdate()
-            localRuntimeOperationTask = nil
-        }
-    }
-
-    func startLocalRuntimeExecution(
-        plan: RuntimeUpdatePlan,
-        previewConfirmed: Bool,
-        interruptionConfirmed: Bool,
-        administratorAuthorizationAcknowledged: Bool
-    ) {
-        guard ensureWritable(), localRuntimeOperationTask == nil else { return }
-        guard case .reviewing(let currentPlan) = localRuntimeUpdate,
-              currentPlan == plan else {
-            localRuntimeUpdate = .failed(
-                plan,
-                .runtime(.confirmationMismatch)
-            )
-            return
-        }
-        let confirmation = RuntimeUpdateConfirmation(
-            plan: plan,
-            previewConfirmed: previewConfirmed,
-            interruptionConfirmed: interruptionConfirmed,
-            administratorAuthorizationAcknowledged: administratorAuthorizationAcknowledged
-        )
-        localRuntimeUpdate = .executing(plan)
-        localRuntimeOperationTask = Task { [weak self] in
-            guard let self else { return }
-            await executeLocalRuntimeUpdate(plan: plan, confirmation: confirmation)
-            localRuntimeOperationTask = nil
-        }
-    }
-
-    func dismissLocalRuntimeUpdate() {
-        guard localRuntimeOperationTask == nil else { return }
-        localRuntimeUpdate = .idle
-        localRuntimeAuditPersistenceFailed = false
-    }
-
-    func cancelLocalRuntimeOperation() async {
-        guard let task = localRuntimeOperationTask else { return }
-        task.cancel()
-        await task.value
-    }
-
-    private func prepareLocalRuntimeUpdate() async {
-        do {
-            let plan = try await localRuntimeDependencies.versionManager.prepare()
-            try await store.appendAudit(RuntimeUpdateAudit.prepared(plan))
-            await reload()
-            localRuntimeUpdate = .reviewing(plan)
-        } catch let failure as RuntimeUpdateFailure {
-            localRuntimeUpdate = .failed(nil, .runtime(failure))
-        } catch {
-            localRuntimeUpdate = .failed(nil, .auditPersistence)
-            show(error)
-        }
-    }
-
-    private func executeLocalRuntimeUpdate(
-        plan: RuntimeUpdatePlan,
-        confirmation: RuntimeUpdateConfirmation
-    ) async {
-        let executionDate = Date()
-        do {
-            try plan.validateExecutionTime(executionDate)
-            try RuntimeUpdateConfirmation.validate(
-                plan: plan,
-                confirmation: confirmation
-            )
-        } catch let failure as RuntimeUpdateFailure {
-            await appendBlockedAudit(plan: plan, failure: failure)
-            localRuntimeUpdate = .failed(plan, .runtime(failure))
-            return
-        } catch {
-            localRuntimeUpdate = .failed(plan, .unexpected)
-            return
-        }
-        do {
-            try await store.appendAudit(
-                RuntimeUpdateAudit.confirmed(plan, at: executionDate)
-            )
-        } catch {
-            localRuntimeUpdate = .failed(plan, .auditPersistence)
-            show(error)
-            return
-        }
-        do {
-            let outcome = try await localRuntimeDependencies.versionManager.execute(
-                plan: plan,
-                confirmation: confirmation,
-                now: executionDate
-            )
-            projectDiscovery(from: outcome)
+            defer { localRuntimeResourceTask = nil }
             do {
-                try await store.appendAudit(RuntimeUpdateAudit.outcome(outcome, at: Date()))
-                await reload()
+                let identity = try LocalContainerIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    id: summary.id
+                )
+                let detail = try await localRuntimeCoreDependencies.inspectContainer(
+                    identity,
+                    Date(),
+                    30
+                )
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .container(detail)
+            } catch let failure as LocalRuntimeActionFailure {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(failure)
             } catch {
-                localRuntimeAuditPersistenceFailed = true
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(.truthUnavailable)
+            }
+        }
+    }
+
+    func selectLocalRuntimeImage(_ summary: LocalImageSummary) {
+        guard localRuntimeResourceTask == nil,
+              case .loaded(let inventory) = localRuntimeResources,
+              let sampledAt = inventory.images.provenance?.sampledAt else {
+            return
+        }
+        localRuntimeDetail = .loading(summary.reference.rawValue)
+        localRuntimeResourceTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeResourceTask = nil }
+            do {
+                let identity = try LocalImageIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    reference: summary.reference,
+                    digest: summary.digest
+                )
+                let detail = try await localRuntimeCoreDependencies.inspectImage(
+                    identity,
+                    Date(),
+                    30
+                )
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .image(detail)
+            } catch let failure as LocalRuntimeActionFailure {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(failure)
+            } catch {
+                guard !Task.isCancelled else { return }
+                localRuntimeDetail = .failed(.truthUnavailable)
+            }
+        }
+    }
+
+    func refreshLocalRuntimeStats() async {
+        guard case .loaded(let inventory) = localRuntimeResources,
+              inventory.containers.availability == .available,
+              let sampledAt = inventory.containers.provenance?.sampledAt else {
+            return
+        }
+        do {
+            let identities = try inventory.containers.values.map {
+                try LocalContainerIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    id: $0.id
+                )
+            }
+            let request = try AppleContainerObservationRequest(
+                executableURL: inventory.binding.binary.executableURL,
+                binding: inventory.binding,
+                operation: .stats(identities),
+                sampledAt: Date(),
+                timeoutSeconds: 30
+            )
+            localRuntimeStats = try await localRuntimeCoreDependencies.stats(request)
+        } catch {
+            localRuntimeStats = nil
+            show(error)
+        }
+    }
+
+    func startLocalRuntimeLogs(
+        _ summary: LocalContainerSummary,
+        follow: Bool = true,
+        tail: Int = 500
+    ) {
+        guard localRuntimeLogTask == nil,
+              case .loaded(let inventory) = localRuntimeResources,
+              let sampledAt = inventory.containers.provenance?.sampledAt else {
+            return
+        }
+        localRuntimeLogTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeLogTask = nil }
+            do {
+                let identity = try LocalContainerIdentity(
+                    binding: inventory.binding,
+                    sampledAt: sampledAt,
+                    id: summary.id
+                )
+                let request = try AppleContainerObservationRequest(
+                    executableURL: inventory.binding.binary.executableURL,
+                    binding: inventory.binding,
+                    operation: .logs(identity, boot: false, follow: follow, tail: tail),
+                    sampledAt: Date(),
+                    timeoutSeconds: 900
+                )
+                localRuntimeLogs = LocalRuntimeLogPresentation(
+                    requestID: request.id,
+                    containerID: summary.id
+                )
+                let session = try await localRuntimeCoreDependencies.logs(request)
+                while let event = await session.nextEvent() {
+                    applyLocalRuntimeLogEvent(event, requestID: request.id)
+                }
+                let result = await session.result()
+                guard localRuntimeLogs?.requestID == request.id else { return }
+                localRuntimeLogs?.result = result
+                localRuntimeLogs?.standardOutputBytes = result.standardOutputBytes
+                localRuntimeLogs?.standardErrorBytes = result.standardErrorBytes
+                localRuntimeLogs?.truncatedStreams = result.truncatedStreams
+            } catch {
+                guard !Task.isCancelled else { return }
                 show(error)
             }
-            localRuntimeUpdate = .finished(plan, outcome)
-        } catch let failure as RuntimeUpdateFailure {
-            await appendBlockedAudit(plan: plan, failure: failure)
-            localRuntimeUpdate = .failed(plan, .runtime(failure))
-        } catch {
-            localRuntimeUpdate = .failed(plan, .unexpected)
-            show(error)
         }
     }
 
-    private func appendBlockedAudit(
-        plan: RuntimeUpdatePlan,
-        failure: RuntimeUpdateFailure
+    func cancelLocalRuntimeLogs() async {
+        guard let task = localRuntimeLogTask else { return }
+        task.cancel()
+        await localRuntimeCoreDependencies.cancelAll()
+        await task.value
+        localRuntimeLogTask = nil
+    }
+
+    func prepareLocalRuntimeAction(_ intent: LocalRuntimeActionIntent) async {
+        await prepareLocalRuntimeActionPlan(.container(intent))
+    }
+
+    func prepareLocalRuntimeAction(_ intent: LocalRuntimeImageActionIntent) async {
+        await prepareLocalRuntimeActionPlan(.image(intent))
+    }
+
+    func prepareLocalRuntimeAction(_ intent: LocalRuntimeSystemActionIntent) async {
+        await prepareLocalRuntimeActionPlan(.system(intent))
+    }
+
+    func startLocalRuntimeActionPreparation(_ intent: LocalRuntimeActionIntentState) {
+        guard ensureWritable(), localRuntimeResourceTask == nil else { return }
+        localRuntimeResourceTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeResourceTask = nil }
+            await prepareLocalRuntimeActionPlan(intent)
+        }
+    }
+
+    private func prepareLocalRuntimeActionPlan(
+        _ intent: LocalRuntimeActionIntentState
     ) async {
+        localRuntimeResourceAction = .preparing
+        localRuntimeActionProgress = nil
         do {
-            try await store.appendAudit(
-                RuntimeUpdateAudit.blocked(plan, failure: failure, at: Date())
-            )
-            await reload()
+            let plan: LocalRuntimeActionPlanState = switch intent {
+            case .container(let value):
+                .container(try await localRuntimeCoreDependencies.prepareContainer(
+                    value,
+                    Date()
+                ))
+            case .image(let value):
+                .image(try await localRuntimeCoreDependencies.prepareImage(
+                    value,
+                    Date()
+                ))
+            case .system(let value):
+                .system(try await localRuntimeCoreDependencies.prepareSystem(
+                    value,
+                    Date()
+                ))
+            }
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .reviewing(plan)
+        } catch let failure as LocalRuntimeActionFailure {
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .failed(nil, failure)
         } catch {
-            localRuntimeAuditPersistenceFailed = true
-            show(error)
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .failed(nil, .truthUnavailable)
         }
     }
 
-    private func projectDiscovery(from outcome: RuntimeUpdateOutcome) {
-        let observation: RuntimePostUpdateObservation? = switch outcome.verification {
-        case .verified(let value), .partialUpdate(let value),
-             .executedUnconfirmed(let value, _): value
-        case .notDispatched, .outcomeUnknown: nil
-        }
-        if let observation {
-            localRuntimeDiscovery = .loaded(observation.environment.discovery)
-        }
-    }
-
-    func runLocalRuntimeUISmoke() async {
-        guard localRuntimeDependencies.runsUISmoke,
-              let outputURL = localRuntimeDependencies.uiSmokeOutputURL else {
+    func executeLocalRuntimeAction(
+        _ plan: LocalRuntimeActionPlanState,
+        elevatedConfirmed: Bool
+    ) async {
+        guard case .reviewing(let current) = localRuntimeResourceAction,
+              current == plan else {
+            localRuntimeResourceAction = .failed(plan, .confirmationMismatch)
             return
         }
-        await refreshLocalRuntime()
-        await prepareLocalRuntimeUpdate()
-        guard case .reviewing(let plan) = localRuntimeUpdate else {
-            try? writeLocalRuntimeUISmoke(
-                outputURL: outputURL,
-                result: "prepareFailed",
-                plan: nil,
-                outcome: nil
+        localRuntimeResourceAction = .executing(plan)
+        localRuntimeActionProgress = LocalRuntimeActionProgress()
+        do {
+            let outcome: LocalRuntimeActionOutcomeState = switch plan {
+            case .container(let value):
+                .container(try await localRuntimeCoreDependencies.executeContainer(
+                    value,
+                    .init(
+                        plan: value,
+                        previewConfirmed: true,
+                        elevatedConfirmed: elevatedConfirmed
+                    ),
+                    Date(),
+                    Date()
+                ))
+            case .image(let value):
+                .image(try await localRuntimeCoreDependencies.executeImage(
+                    value,
+                    .init(
+                        plan: value,
+                        previewConfirmed: true,
+                        elevatedConfirmed: elevatedConfirmed
+                    ),
+                    Date(),
+                    Date(),
+                    { [weak self] event in
+                        await self?.applyLocalRuntimeActionEvent(event)
+                    }
+                ))
+            case .system(let value):
+                .system(try await localRuntimeCoreDependencies.executeSystem(
+                    value,
+                    .init(
+                        plan: value,
+                        previewConfirmed: true,
+                        elevatedConfirmed: elevatedConfirmed
+                    ),
+                    Date(),
+                    Date()
+                ))
+            }
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .finished(plan, outcome)
+            projectLocalRuntimeInventory(from: outcome)
+        } catch let failure as LocalRuntimeActionFailure {
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .failed(plan, failure)
+        } catch {
+            guard !Task.isCancelled else { return }
+            localRuntimeResourceAction = .failed(plan, .truthUnavailable)
+        }
+    }
+
+    func startLocalRuntimeActionExecution(
+        _ plan: LocalRuntimeActionPlanState,
+        elevatedConfirmed: Bool
+    ) {
+        guard ensureWritable(), localRuntimeResourceTask == nil else { return }
+        localRuntimeResourceTask = Task { [weak self] in
+            guard let self else { return }
+            defer { localRuntimeResourceTask = nil }
+            await executeLocalRuntimeAction(
+                plan,
+                elevatedConfirmed: elevatedConfirmed
             )
-            return
         }
-        let confirmation = RuntimeUpdateConfirmation(
-            plan: plan,
-            previewConfirmed: true,
-            interruptionConfirmed: true,
-            administratorAuthorizationAcknowledged: true
-        )
-        localRuntimeUpdate = .executing(plan)
-        await executeLocalRuntimeUpdate(plan: plan, confirmation: confirmation)
-        let outcome: RuntimeUpdateOutcome? = if case .finished(_, let value) = localRuntimeUpdate {
-            value
-        } else {
-            nil
-        }
-        try? await Task.sleep(for: .milliseconds(500))
-        try? writeLocalRuntimeUISmoke(
-            outputURL: outputURL,
-            result: outcome?.verification.uiSmokeResult ?? "executionFailed",
-            plan: plan,
-            outcome: outcome
-        )
     }
 
-    private func writeLocalRuntimeUISmoke(
-        outputURL: URL,
-        result: String,
-        plan: RuntimeUpdatePlan?,
-        outcome: RuntimeUpdateOutcome?
-    ) throws {
-        let snapshot: LocalRuntimeDiscoverySnapshot? = if case .loaded(let value) = localRuntimeDiscovery {
-            value
-        } else {
-            nil
-        }
-        let payload: [String: Any] = [
-            "fixture": localRuntimeDependencies.isFixture,
-            "result": result,
-            "currentVersion": snapshot?.installedVersion?.description ?? "unknown",
-            "service": snapshot?.serviceState.state.rawValue ?? "unknown",
-            "targetVersion": plan?.releaseSource.version.description ?? "unknown",
-            "installerPresented": outcome?.handoff != nil,
-            "auditPersistenceFailed": localRuntimeAuditPersistenceFailed
-        ]
-        try JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys])
-            .write(to: outputURL, options: .atomic)
+    func dismissLocalRuntimeResourceAction() {
+        guard localRuntimeResourceTask == nil else { return }
+        localRuntimeResourceAction = .idle
+        localRuntimeActionProgress = nil
     }
-}
 
-private extension LocalRuntimeDiscoverySnapshot {
-    var installedVersion: AppleContainerVersion? {
-        guard case .installed(let info) = versionState else { return nil }
-        return info.version
-    }
-}
-
-private extension RuntimeUpdateVerification {
-    var uiSmokeResult: String {
-        switch self {
-        case .notDispatched: "notDispatched"
-        case .verified: "verified"
-        case .executedUnconfirmed: "executedUnconfirmed"
-        case .partialUpdate: "partialUpdate"
-        case .outcomeUnknown: "outcomeUnknown"
+    func cancelLocalRuntimeResources() async {
+        localRuntimeResourceTask?.cancel()
+        localRuntimeLogTask?.cancel()
+        await localRuntimeCoreDependencies.cancelAll()
+        await localRuntimeResourceTask?.value
+        await localRuntimeLogTask?.value
+        localRuntimeResourceTask = nil
+        localRuntimeLogTask = nil
+        if case .loading = localRuntimeDetail { localRuntimeDetail = .idle }
+        if case .preparing = localRuntimeResourceAction {
+            localRuntimeResourceAction = .failed(nil, .localProcess(.cancelled))
+        } else if case .executing(let plan) = localRuntimeResourceAction {
+            localRuntimeResourceAction = .failed(plan, .localProcess(.cancelled))
         }
     }
+
+    private func applyLocalRuntimeLogEvent(
+        _ event: LocalProcessStreamEvent,
+        requestID: UUID
+    ) {
+        guard localRuntimeLogs?.requestID == requestID else { return }
+        switch event {
+        case .chunk(let chunk):
+            let text = String(decoding: chunk.bytes, as: UTF8.self)
+            localRuntimeLogs?.output = boundedLocalRuntimeOutput(
+                localRuntimeLogs?.output ?? "",
+                appending: text
+            )
+        case .truncated(let value):
+            localRuntimeLogs?.truncatedStreams.insert(value.stream)
+        }
+    }
+
+    private func applyLocalRuntimeActionEvent(
+        _ event: LocalProcessStreamEvent
+    ) {
+        guard localRuntimeActionProgress != nil else { return }
+        switch event {
+        case .chunk(let chunk):
+            let text = String(decoding: chunk.bytes, as: UTF8.self)
+            localRuntimeActionProgress?.output = boundedLocalRuntimeOutput(
+                localRuntimeActionProgress?.output ?? "",
+                appending: text
+            )
+        case .truncated(let value):
+            localRuntimeActionProgress?.truncatedStreams.insert(value.stream)
+        }
+    }
+
+    private func boundedLocalRuntimeOutput(
+        _ current: String,
+        appending value: String,
+        maximumCharacters: Int = 64_000
+    ) -> String {
+        let combined = current + value
+        guard combined.count > maximumCharacters else { return combined }
+        return String(combined.suffix(maximumCharacters))
+    }
+
+    private func projectLocalRuntimeInventory(
+        from outcome: LocalRuntimeActionOutcomeState
+    ) {
+        let verification: LocalRuntimeActionVerification = switch outcome {
+        case .container(let value): value.verification
+        case .image(let value): value.verification
+        case .system(let value): value.verification
+        }
+        switch verification {
+        case .verified(let inventory),
+             .partialApplication(let inventory, _):
+            localRuntimeResources = .loaded(inventory)
+        case .executedUnconfirmed(let inventory, _),
+             .outcomeUnknown(let inventory, _):
+            if let inventory { localRuntimeResources = .loaded(inventory) }
+        case .notDispatched:
+            break
+        }
+    }
+
 }

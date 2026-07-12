@@ -75,3 +75,112 @@ extension RuntimeUpdateFailure {
         }
     }
 }
+
+extension LocalRuntimeResourceAvailability {
+    var localRuntimeTitle: String {
+        switch self {
+        case .available: "Current"
+        case .partial: "Partial parse"
+        case .unavailable: "Unavailable"
+        case .stale: "Stale"
+        case .lastKnown: "Last known"
+        case .unknown: "Unknown"
+        }
+    }
+
+    var localRuntimeMessage: String {
+        switch self {
+        case .available: "CLI truth was read successfully."
+        case .partial: "Valid resources are shown; malformed CLI items were excluded."
+        case .unavailable(let reason): "No current resource truth: \(reason.localRuntimeMessage)"
+        case .stale(let reason): "The displayed current values are stale: \(reason.localRuntimeMessage)"
+        case .lastKnown(let reason): "Only retained last-known values are shown: \(reason.localRuntimeMessage)"
+        case .unknown: "The CLI result could not be classified safely."
+        }
+    }
+}
+
+extension LocalRuntimeResourceUnavailableReason {
+    var localRuntimeMessage: String {
+        switch self {
+        case .binaryMissing: "container CLI is missing."
+        case .serviceNotRunning: "the Apple container service is not running."
+        case .capabilityUnavailable: "the required CLI capability is unavailable."
+        case .commandFailed: "the typed CLI read failed."
+        case .parserFailure: "the CLI JSON did not match a proven schema."
+        case .cancelled: "the read was cancelled."
+        }
+    }
+}
+
+extension LocalRuntimeActionFailure {
+    var localRuntimeMessage: String {
+        switch self {
+        case .invalidRequest: "The typed request is invalid. No command was dispatched."
+        case .requestStale: "The request is stale. Refresh CLI truth and prepare a new plan."
+        case .unsupportedCapability(let capability):
+            "The bound CLI does not prove \(capability.rawValue)."
+        case .serviceUnavailable: "The required service state is unavailable."
+        case .truthUnavailable: "Current CLI truth could not be established."
+        case .impactUnavailable: "Exact affected resources could not be established."
+        case .confirmationMismatch: "Confirmation no longer matches the immutable plan."
+        case .confirmationRequired: "Review and acknowledge the exact plan and elevated impact."
+        case .planExpired: "The plan expired. Refresh and prepare it again."
+        case .stateDrift: "CLI, service, capability, dependency, or resource identity drifted."
+        case .auditPersistenceFailed: "Required Audit evidence could not be persisted."
+        case .requestMismatch: "The process result did not match the typed request."
+        case .postActionVerificationFailed: "The command ran, but fresh CLI truth did not verify it."
+        case .commandFailed(let status): "The CLI exited with status \(status)."
+        case .registryNotAuthorized:
+            "Registry credentials remain Gate 7. Capsule did not read, import, or save a registry secret."
+        case .unsafeBuildContext: "The build context failed path, size, symlink, or secret-file checks."
+        case .buildReadinessUnavailable: "Builder, base-image, kernel, or content readiness is incomplete."
+        case .fixtureNotAuthorized: "The requested fixture roots are not run-ID scoped."
+        case .serviceStartReadinessUnavailable:
+            "Local vminit snapshot and kernel readiness was not proven; network install is blocked."
+        case .localProcess(let failure): failure.localRuntimeMessage
+        }
+    }
+}
+
+extension LocalProcessFailure {
+    var localRuntimeMessage: String {
+        switch self {
+        case .invalidRequest: "The local process request is invalid."
+        case .forbiddenExecutable: "The executable identity is not allowed."
+        case .invalidEnvironment: "The allowlisted process environment is invalid."
+        case .invalidOutputPolicy: "The bounded output policy is invalid."
+        case .launchFailed: "The typed executable could not be launched."
+        case .timedOut: "The operation timed out; its outcome requires fresh truth."
+        case .cancelled: "The operation was cancelled. Cancellation does not imply rollback."
+        case .outputLimitExceeded: "The bounded output limit was exceeded."
+        case .invalidEncoding: "CLI output was not valid UTF-8."
+        case .ioFailure: "Local process I/O failed."
+        }
+    }
+}
+
+extension LocalRuntimeActionVerification {
+    var localRuntimeTitle: String {
+        switch self {
+        case .notDispatched: "Not dispatched"
+        case .verified: "Verified"
+        case .executedUnconfirmed: "Executed, unconfirmed"
+        case .partialApplication: "Partial application"
+        case .outcomeUnknown: "Outcome unknown"
+        }
+    }
+
+    var localRuntimeMessage: String {
+        switch self {
+        case .notDispatched(let failure): failure.localRuntimeMessage
+        case .verified: "Fresh CLI truth matches the requested operation."
+        case .executedUnconfirmed(_, let failure):
+            "Execution returned, but independent truth is incomplete. \(failure.localRuntimeMessage)"
+        case .partialApplication(_, let failure):
+            "Some requested effects are present. No rollback is claimed. \(failure.localRuntimeMessage)"
+        case .outcomeUnknown(_, let failure):
+            "Dispatch may have occurred and truth is insufficient. No rollback is claimed. \(failure.localRuntimeMessage)"
+        }
+    }
+}

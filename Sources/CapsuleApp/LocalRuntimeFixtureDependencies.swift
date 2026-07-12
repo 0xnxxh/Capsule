@@ -20,6 +20,7 @@ extension LocalRuntimeDependencies {
             binaryLocator: PackagedLocalRuntimeBinaryLocator(binaryURL: paths.binaryURL),
             reader: AppleContainerService()
         )
+        let resources = AppleContainerResourceCoordinator()
         let metadata = AppleOfficialReleaseClient(
             transport: PackagedLocalRuntimeMetadataTransport(
                 metadataURL: paths.metadataURL
@@ -38,7 +39,14 @@ extension LocalRuntimeDependencies {
             isFixture: true,
             fixtureRootURL: paths.rootURL,
             uiSmokeOutputURL: URL(fileURLWithPath: outputPath).standardizedFileURL,
-            runsUISmoke: true
+            runsUISmoke: true,
+            coreFactory: { store in
+                .production(
+                    store: store,
+                    discovery: coordinator,
+                    resources: resources
+                )
+            }
         )
     }
 }

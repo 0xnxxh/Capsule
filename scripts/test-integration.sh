@@ -104,7 +104,7 @@ fi
 
 if ! container system status >/dev/null 2>&1; then
   started_service=1
-  container system start --enable-kernel-install --timeout 120 >/dev/null
+  container system start --disable-kernel-install --timeout 120 >/dev/null
 fi
 
 password=$(openssl rand -hex 24)

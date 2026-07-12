@@ -32,6 +32,8 @@ public struct LocalProcessEnvironment: Equatable, Sendable {
 
     public let values: [String: String]
 
+    public static let empty = LocalProcessEnvironment(values: [:], validated: ())
+
     public init(values: [String: String] = [:]) throws {
         guard values.count <= Self.allowedKeys.count else {
             throw LocalProcessFailure.invalidEnvironment
@@ -43,6 +45,10 @@ public struct LocalProcessEnvironment: Equatable, Sendable {
                 throw LocalProcessFailure.invalidEnvironment
             }
         }
+        self.values = values
+    }
+
+    private init(values: [String: String], validated: Void) {
         self.values = values
     }
 

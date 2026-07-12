@@ -21,6 +21,12 @@ final class AppModel: ObservableObject {
     @Published var localRuntimeDiscovery: LocalRuntimeDiscoveryState = .idle
     @Published var localRuntimeUpdate: LocalRuntimeUpdateState = .idle
     @Published var localRuntimeAuditPersistenceFailed = false
+    @Published var localRuntimeResources: LocalRuntimeResourceState = .idle
+    @Published var localRuntimeDetail: LocalRuntimeDetailState = .idle
+    @Published var localRuntimeStats: LocalRuntimeResourceSnapshot<LocalContainerStats>?
+    @Published var localRuntimeResourceAction: LocalRuntimeResourceActionState = .idle
+    @Published var localRuntimeActionProgress: LocalRuntimeActionProgress?
+    @Published var localRuntimeLogs: LocalRuntimeLogPresentation?
     @Published var freshnessNow = Date()
     @Published var alertMessage: String?
     @Published var startupBlocker: String?
@@ -36,6 +42,7 @@ final class AppModel: ObservableObject {
     let remoteDockerCoordinator: RemoteDockerCoordinator
     let backupService: LocalBackupService
     let localRuntimeDependencies: LocalRuntimeDependencies
+    let localRuntimeCoreDependencies: LocalRuntimeCoreDependencies
     let backgroundRefreshScheduler = BackgroundRefreshScheduler(
         cadence: HostRefreshPolicy.cadence
     )
@@ -45,6 +52,8 @@ final class AppModel: ObservableObject {
     var terminalPendingSize: TerminalSize?
     var cancelledRemoteDockerRequestIDs: Set<UUID> = []
     var localRuntimeOperationTask: Task<Void, Never>?
+    var localRuntimeResourceTask: Task<Void, Never>?
+    var localRuntimeLogTask: Task<Void, Never>?
     private var lastKnownAuditHostID: UUID?
 
     convenience init() {
@@ -113,6 +122,9 @@ final class AppModel: ObservableObject {
                 vault: setup.2
             ),
             localRuntimeDependencies: localRuntimeDependencies,
+            localRuntimeCoreDependencies: localRuntimeDependencies.makeCoreDependencies(
+                store: setup.1
+            ),
             startupBlocker: setup.3 ?? localRuntimeBlocker,
             autoReload: true
         )
@@ -128,6 +140,7 @@ final class AppModel: ObservableObject {
         remoteDockerCoordinator: RemoteDockerCoordinator? = nil,
         backupService: LocalBackupService,
         localRuntimeDependencies: LocalRuntimeDependencies = .production(),
+        localRuntimeCoreDependencies: LocalRuntimeCoreDependencies? = nil,
         startupBlocker: String? = nil,
         autoReload: Bool = false
     ) {
@@ -145,6 +158,8 @@ final class AppModel: ObservableObject {
             )
         self.backupService = backupService
         self.localRuntimeDependencies = localRuntimeDependencies
+        self.localRuntimeCoreDependencies = localRuntimeCoreDependencies
+            ?? .production(store: store)
         self.startupBlocker = startupBlocker
         if localRuntimeDependencies.runsUISmoke {
             destination = .localRuntime
@@ -155,11 +170,14 @@ final class AppModel: ObservableObject {
     deinit {
         freshnessTicker?.cancel()
         localRuntimeOperationTask?.cancel()
+        localRuntimeResourceTask?.cancel()
+        localRuntimeLogTask?.cancel()
         let scheduler = backgroundRefreshScheduler
         let coordinator = refreshCoordinator
         let remoteCommands = remoteCommandCoordinator
         let terminals = terminalCoordinator
         let remoteDocker = remoteDockerCoordinator
+        let localRuntimeCore = localRuntimeCoreDependencies
         Task {
             await scheduler.stop {
                 await coordinator.cancelAll()
@@ -167,6 +185,7 @@ final class AppModel: ObservableObject {
             await remoteCommands.cancelAll()
             await terminals.cancelAll()
             await remoteDocker.cancelAll()
+            await localRuntimeCore.cancelAll()
         }
     }
 
@@ -471,49 +490,4 @@ final class AppModel: ObservableObject {
         }
     }
 
-    func saveSettings(_ settings: AppSettings) async {
-        guard ensureWritable() else { return }
-        await perform { try await store.updateSettings(settings) }
-    }
-
-    func clearAudit() async {
-        guard ensureWritable() else { return }
-        await perform { try await store.clearAudit() }
-    }
-
-    private func perform(_ operation: () async throws -> Void) async {
-        do {
-            try await operation()
-            await reload()
-        } catch {
-            show(error)
-        }
-    }
-
-    func show(_ error: Error) {
-        alertMessage = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
-    }
-
-    @discardableResult
-    func ensureWritable() -> Bool {
-        guard !localDataRestoreInProgress else {
-            alertMessage = "Wait for the current local data restore to finish."
-            return false
-        }
-        guard startupBlocker == nil else {
-            alertMessage = startupBlocker
-            return false
-        }
-        return true
-    }
-
-    func beginLocalDataRestore() -> Bool {
-        guard ensureWritable() else { return false }
-        localDataRestoreInProgress = true
-        return true
-    }
-
-    func endLocalDataRestore() {
-        localDataRestoreInProgress = false
-    }
 }

@@ -95,12 +95,17 @@
 
 ### Gate 6：Local Apple Container Core
 
-- Containers、Images、run、logs、stats、inspect、start/stop/kill/delete。
-- 统一 typed command、preview、redaction、timeout、cancellation 和 structured failure。
+- 状态：Verified；parent 与四个 child tasks 已完成但按用户要求保持未归档，Git changes 未暂存/提交/push。
+- System service status/start/stop；start 固定 `--disable-kernel-install` 并要求本地 vminit/kernel readiness。
+- Containers list/detail/logs/stats/inspect/run/start/stop/kill/delete。
+- Images list/pull/build/inspect/tag/push/delete/prune；authenticated/unclassified registry workflow 在 Gate 7 credential contract 前 fail closed。
+- immutable typed request/impact/confirmation、preview/execution 同源、执行前 CLI/service/capability/resource/dependency/config drift revalidation、执行后 CLI truth refresh。
+- bounded streaming/backpressure、timeout/cancellation/exactly-once cleanup；结果区分 notDispatched、verified、executedUnconfirmed、partialApplication、outcomeUnknown。
+- 证据：`docs/qa/gate6-local-apple-container-core-evidence.md`；clean build、full tests/integration、benchmark、secret scan、package/plist/codesign、isolated launch 与 packaged UI parity 全部通过。
 
 ### Gate 7：Local Resources 与 Polish
 
-- Volumes、Networks、Registries、build/pull/push/prune。
+- Volumes、Networks、registry login/logout 与凭据管理。
 - Dashboard、Command History、Diagnostics、keyboard、menu bar、Finder/Terminal handoff。
 
 ## 关键边界

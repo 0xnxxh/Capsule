@@ -3,7 +3,9 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
-fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-apple-runtime-ui.XXXXXX")
+temporary_root=${TMPDIR:-/tmp}
+temporary_root=${temporary_root%/}
+fixture=$(mktemp -d "$temporary_root/capsule-apple-runtime-ui.XXXXXX")
 fixture_root="$fixture/runtime"
 output="$fixture/ui-result.json"
 log="$fixture/app.log"
@@ -33,6 +35,7 @@ snapshot_real() {
   /usr/sbin/pkgutil --pkg-info-plist com.apple.container-installer \
     > "$destination/receipt.plist"
   stat -f '%d:%i:%z:%m' /usr/local/bin/container > "$destination/binary.identity"
+  shasum -a 256 /usr/local/bin/container > "$destination/binary.sha256"
 }
 
 mkdir -p \
@@ -130,6 +133,17 @@ test "$(plutil -extract targetVersion raw "$output")" = "1.1.0"
 test "$(plutil -extract service raw "$output")" = "stopped"
 test "$(plutil -extract installerPresented raw "$output")" = "true"
 test "$(plutil -extract auditPersistenceFailed raw "$output")" = "false"
+test "$(plutil -extract coreExecutable raw "$output")" = "$fixture_root/bin/container"
+test "$(plutil -extract coreCLIVersion raw "$output")" = "1.1.0"
+test "$(plutil -extract coreCLICommit raw "$output")" = "ui-fixture-1.1.0"
+test "$(plutil -extract coreService raw "$output")" = "stopped"
+test "$(plutil -extract containerAvailability raw "$output")" = "unavailable"
+test "$(plutil -extract containerCount raw "$output")" = "0"
+test "$(plutil -extract imageAvailability raw "$output")" = "unavailable"
+test "$(plutil -extract imageCount raw "$output")" = "0"
+test "$(plutil -extract coreBinarySize raw "$output")" = "$(stat -f '%z' "$fixture_root/bin/container")"
+fixture_binary_identity=$(stat -f '%d:%i' "$fixture_root/bin/container")
+test "$(plutil -extract coreFileSystemIdentity raw "$output")" = "$fixture_binary_identity"
 
 direct_version=$(
   "$fixture_root/bin/container" system version --format json \
@@ -152,4 +166,5 @@ snapshot_real "$fixture/real-after"
 diff -ru "$fixture/real-before" "$fixture/real-after"
 echo "PASS packaged-local-runtime-ui-smoke"
 echo "PASS packaged-local-runtime-cli-service-parity"
+echo "PASS packaged-local-runtime-gate6-core-parity"
 echo "PASS packaged-local-runtime-real-state-unchanged"

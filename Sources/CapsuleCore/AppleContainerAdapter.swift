@@ -146,6 +146,9 @@ public struct AppleContainerAdapter: Sendable {
             let apiServerBuild: String
             let apiServerCommit: String
             let apiServerVersion: String
+            let appRoot: String
+            let installRoot: String
+            let logRoot: String?
             let status: String
         }
         do {
@@ -160,7 +163,10 @@ public struct AppleContainerAdapter: Sendable {
                 state: state,
                 apiServerVersion: status.apiServerVersion.nilIfEmpty,
                 buildType: status.apiServerBuild.nilIfEmpty,
-                commit: status.apiServerCommit.nilIfEmpty
+                commit: status.apiServerCommit.nilIfEmpty,
+                appRoot: status.appRoot.fileURL,
+                installRoot: status.installRoot.fileURL,
+                logRoot: status.logRoot?.fileURL
             )
         } catch {
             throw AppleContainerFailure.parserFailure(.systemStatus)
@@ -180,6 +186,13 @@ public struct AppleContainerAdapter: Sendable {
         } catch {
             throw AppleContainerFailure.parserFailure(.containerList)
         }
+    }
+}
+
+private extension String {
+    var fileURL: URL? {
+        guard !isEmpty, hasPrefix("/") else { return nil }
+        return URL(fileURLWithPath: self)
     }
 }
 

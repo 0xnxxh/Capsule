@@ -450,3 +450,61 @@
 
 - interactive exec/PTTY 与 Terminal 跨模块复用、Docker TCP/API transport、registry
   credential flow、持久化 mutation queue/history 或通用跨 runtime mutation engine。
+
+## D-20260712-gate6-local-apple-container-core-contract
+
+状态：Accepted
+
+背景：
+
+- Gate 6 在 Gate 5 已验证的 `LocalProcessRunner` 与 typed `AppleContainerAdapter`
+  边界上增加 system service、container 和 image 的 read/mutation；不能退化为任意
+  本机 command runner，也不能读取 Apple registry Keychain credential。
+- Apple `container` 1.0.0/1.1.0 的 command placement、JSON、service readiness、
+  image reference normalization 与 build/prune 隐含资源存在版本和配置差异。
+- logs、pull、build、push 和 stats 可能长时间或大量输出；普通一次性 process result
+  无法表达 backpressure、用户取消、截断、termination status 与 exactly-once cleanup。
+- timeout/cancellation 或 post-truth failure 可能发生在本机 CLI 已 dispatch 后；没有可靠
+  rollback 证明时不能把取消或 exit 0 宣称为 verified。
+
+选择：
+
+- `AppleContainerAdapter` 继续只暴露 typed operation；UI/AppModel 不接收 subcommand、
+  shell string、PATH lookup、sudo 或任意 argv。所有 command 使用 absolute executable + argv。
+- 新增 typed streaming local-process contract：单一 bounded admission window、consumer ack
+  backpressure、独立 stdout/stderr event、sticky truncation、timeout/cancellation、精确
+  termination/dispatch state，并等待 owned process/read sources exactly-once cleanup 后发布终态。
+- Resource snapshot 独立表达 empty、unavailable、stale、last-known、partial parse 与 unknown，
+  携带 `sampledAt`、CLI identity 与 capability version；不持久化第二套 runtime database。
+- Mutation 使用 immutable `LocalRuntimeActionRequest`、impact 与 bound confirmation；preview
+  与 dispatch argv 同源。prepare/execute 前分别重验 host、binary、service、capability、
+  target、dependencies、affected resources、build/config/reference identity；drift fail closed。
+- Post-dispatch 重新查询 CLI truth，结果固定为 `notDispatched`、`verified`、
+  `executedUnconfirmed`、`partialApplication` 或 `outcomeUnknown`；cancellation 不声称 rollback。
+- System start 固定 `--disable-kernel-install`，并在 dispatch 前验证 exact kernel/vminit
+  readiness。Authenticated/unclassified registry pull/push 在 process dispatch 和 credential
+  query 前阻断；唯一允许的 integration registry 是 anonymous loopback run-scoped fixture。
+- Controlled real integration 使用 APFS clone app-root 与唯一 `capsule-g6-*` resource，保存
+  完整前后 CLI/receipt/binary/service/inventory，禁止修改 pre-existing resource、真实软件
+  install/update/downgrade/uninstall 或 external production registry push。
+
+影响：
+
+- 长输出对 slow consumer 有显式内存边界；取消后的资源回收与 outcome truth 可测试。
+- Push 缺少独立 remote truth 时即使 exit 0 仍为 `executedUnconfirmed`。
+- Real prune 发现 non-run-ID/infrastructure candidates 时阻断；不以虚假 rollback 或 mock
+  success 代替 destructive proof。
+- Gate 7 继续拥有 volumes、networks、registry login/logout/credential、Dashboard、
+  Command History、Diagnostics 和 macOS polish。
+
+官方依据：
+
+- Apple `container` 1.0.0 commit `ee848e3ebfd7c73b04dd419683be54fb450b8779`、
+  1.1.0 commit `5973b9cc626a3e7a499bb316a958237ebe14e2ed`、2026-07-12
+  current source commit `5f277a9cbf8640d166e0c166df5ebbd31bf16408`，以及本机 1.1.0
+  CLI/help/JSON/receipt/binary identity capture。
+
+升级 ADR 条件：
+
+- registry credential storage/login、持久化 local runtime history/database、通用跨 runtime
+  streaming/mutation engine、privileged helper、后台 update/install 或任意 local command UI。

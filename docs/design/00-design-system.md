@@ -172,4 +172,4 @@ Apple `container` 安装/更新 sheet 还必须显示 current/target version、�
 
 ## 概念图边界
 
-`docs/images/` 记录早期功能方向，不是当前 UI 证据；SFTP 与 Gate 6–7 Local Apple Container resources/polish 仍为 `Planned`。Command/Terminal、Remote Docker/Compose 与 Gate 5 Local Runtime UI 必须分别以当前 SwiftUI 实现和 Gate 1–5 evidence 为准；概念图不能扩大已交付范围。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。
+`docs/images/` 记录早期功能方向，不是当前 UI 证据；SFTP 与 Gate 7 Local Apple Container volumes/networks/registry credentials/Dashboard/history/Diagnostics/polish 仍为 `Planned`。Command/Terminal、Remote Docker/Compose 与 Gate 5–6 Local Runtime UI 必须分别以当前 SwiftUI 实现和 Gate evidence 为准；概念图不能扩大已交付范围。任何 Keychain、System SSH 或旧 Credential Source 文案均无效；当前凭据入口必须显示 Capsule Encrypted Credential Vault。

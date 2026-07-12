@@ -135,7 +135,7 @@
 
 ## R10. 查看与管理本地 Apple Container 资源
 
-状态：`Planned`
+状态：Gate 6 containers/images/system `Verified`；Gate 7 resources/polish `Planned`
 
 作为用户，我可以查看和管理 local containers、images、volumes、networks、registries 和 system service。
 
@@ -143,8 +143,9 @@
 
 - Containers：list/detail/logs/stats/inspect/run/start/stop/kill/delete。
 - Images：list/pull/build/inspect/tag/push/delete/prune。
-- Volumes/Networks：list/create/inspect/delete/prune 与 dependency hints。
-- Registries：login/logout，secret 不进入 preview/history/logs/diagnostics。
+- System：status/start/stop；start 禁止 silent kernel install，执行前验证 vminit/kernel readiness。
+- Volumes/Networks：Gate 7 list/create/inspect/delete/prune 与 dependency hints。
+- Registries：Gate 7 login/logout 与 credential management；Gate 6 authenticated/unclassified pull/push fail closed。
 - mutation preview 与 execution 共享 typed command；destructive action 展示影响对象。
 - UI 数据可与 Apple `container` CLI truth 对账。
 

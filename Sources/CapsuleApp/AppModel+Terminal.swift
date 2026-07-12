@@ -230,6 +230,7 @@ extension AppModel {
         await cancelAllRemoteCommands()
         await cancelRemoteDocker()
         await cancelLocalRuntimeOperation()
+        await cancelLocalRuntimeResources()
         await refreshCoordinator.cancelAll()
     }
 

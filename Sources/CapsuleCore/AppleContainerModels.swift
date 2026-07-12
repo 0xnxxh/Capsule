@@ -43,6 +43,128 @@ public struct AppleContainerVersionInfo: Equatable, Sendable {
     }
 }
 
+public enum AppleContainerOperationCapability: String, CaseIterable, Equatable, Sendable {
+    case systemStatus, systemStart, systemStop
+    case containerList, containerInspect, containerLogs, containerStats
+    case containerRun, containerStart, containerStop, containerKill, containerDelete
+    case imageList, imagePull, imageBuild, imageInspect
+    case imageTag, imagePush, imageDelete, imagePrune
+}
+
+public enum AppleContainerOperationOutput: Equatable, Sendable {
+    case json
+    case text
+    case streamingText
+}
+
+public enum AppleContainerServiceRequirement: Equatable, Sendable {
+    case any
+    case running
+    case notRunning
+}
+
+public struct AppleContainerOperationRequirement: Equatable, Sendable {
+    public let output: AppleContainerOperationOutput
+    public let service: AppleContainerServiceRequirement
+    public let isMutation: Bool
+
+    public var requiresService: Bool { service == .running }
+
+    public init(
+        output: AppleContainerOperationOutput,
+        service: AppleContainerServiceRequirement,
+        isMutation: Bool
+    ) {
+        self.output = output
+        self.service = service
+        self.isMutation = isMutation
+    }
+}
+
+public struct AppleContainerCLISurface: Equatable, Sendable {
+    public let schemaVersion: Int
+    public let version: AppleContainerVersionInfo
+    private let capabilities: Set<AppleContainerOperationCapability>
+
+    private init(
+        schemaVersion: Int,
+        version: AppleContainerVersionInfo,
+        capabilities: Set<AppleContainerOperationCapability>
+    ) {
+        self.schemaVersion = schemaVersion
+        self.version = version
+        self.capabilities = capabilities
+    }
+
+    public static func proven(version: AppleContainerVersionInfo) throws -> Self {
+        guard version.version.major == 1,
+              [0, 1].contains(version.version.minor) else {
+            throw AppleContainerFailure.unsupportedVersion
+        }
+        return Self(
+            schemaVersion: 1,
+            version: version,
+            capabilities: Set(AppleContainerOperationCapability.allCases)
+        )
+    }
+
+    public func supports(_ capability: AppleContainerOperationCapability) -> Bool {
+        capabilities.contains(capability)
+    }
+
+    public func commandPath(for capability: AppleContainerOperationCapability) -> [String] {
+        switch capability {
+        case .systemStatus: ["system", "status"]
+        case .systemStart: ["system", "start"]
+        case .systemStop: ["system", "stop"]
+        case .imageList: ["image", "list"]
+        case .imagePull: ["image", "pull"]
+        case .imageBuild: ["build"]
+        case .imageInspect: ["image", "inspect"]
+        case .imageTag: ["image", "tag"]
+        case .imagePush: ["image", "push"]
+        case .imageDelete: ["image", "delete"]
+        case .imagePrune: ["image", "prune"]
+        case .containerList: ["list"]
+        case .containerInspect: ["inspect"]
+        case .containerLogs: ["logs"]
+        case .containerStats: ["stats"]
+        case .containerRun: ["run"]
+        case .containerStart: ["start"]
+        case .containerStop: ["stop"]
+        case .containerKill: ["kill"]
+        case .containerDelete: ["delete"]
+        }
+    }
+
+    public func requirement(
+        for capability: AppleContainerOperationCapability
+    ) -> AppleContainerOperationRequirement {
+        let output: AppleContainerOperationOutput = switch capability {
+        case .containerLogs, .imagePull, .imageBuild, .imagePush: .streamingText
+        case .systemStart, .systemStop, .containerRun, .containerStart,
+             .containerStop, .containerKill, .containerDelete, .imageTag,
+             .imageDelete, .imagePrune: .text
+        default: .json
+        }
+        let service: AppleContainerServiceRequirement = switch capability {
+        case .systemStatus: .any
+        case .systemStart: .notRunning
+        default: .running
+        }
+        let isMutation: Bool = switch capability {
+        case .systemStatus, .containerList, .containerInspect, .containerLogs,
+             .containerStats, .imageList, .imageInspect: false
+        default: true
+        }
+        return AppleContainerOperationRequirement(
+            output: output,
+            service: service,
+            isMutation: isMutation
+        )
+    }
+}
+
 public enum AppleContainerCapability: String, CaseIterable, Equatable, Sendable {
     case systemVersionJSON
     case systemStatusJSON
@@ -74,17 +196,26 @@ public struct AppleContainerServiceInfo: Equatable, Sendable {
     public let apiServerVersion: String?
     public let buildType: String?
     public let commit: String?
+    public let appRoot: URL?
+    public let installRoot: URL?
+    public let logRoot: URL?
 
     public init(
         state: AppleContainerServiceStateValue,
         apiServerVersion: String?,
         buildType: String?,
-        commit: String?
+        commit: String?,
+        appRoot: URL? = nil,
+        installRoot: URL? = nil,
+        logRoot: URL? = nil
     ) {
         self.state = state
         self.apiServerVersion = apiServerVersion
         self.buildType = buildType
         self.commit = commit
+        self.appRoot = appRoot?.standardizedFileURL
+        self.installRoot = installRoot?.standardizedFileURL
+        self.logRoot = logRoot?.standardizedFileURL
     }
 }
 
@@ -111,11 +242,17 @@ public enum AppleContainerParser: String, Equatable, Sendable {
     case systemStatus
     case capability
     case containerList
+    case containerInspect
+    case containerStats
+    case imageList
+    case imageInspect
 }
 
 public enum AppleContainerFailure: Error, Equatable, Sendable {
     case invalidRequest
     case unsupportedVersion
+    case unsupportedCapability(AppleContainerOperationCapability)
+    case serviceUnavailable
     case parserFailure(AppleContainerParser)
     case commandFailed(AppleContainerParser, exitStatus: Int32)
     case localProcess(LocalProcessFailure)

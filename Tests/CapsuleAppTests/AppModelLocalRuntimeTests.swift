@@ -103,6 +103,105 @@ final class AppModelLocalRuntimeTests: XCTestCase {
         XCTAssertEqual(outcome.verification, .notDispatched(.cancelled))
         XCTAssertNil(outcome.handoff)
     }
+
+    func testResourceRefreshAndDetailKeepSnapshotIdentity() async throws {
+        let core = try AppLocalRuntimeCoreFixture()
+        let fixture = try await AppModelLocalRuntimeFixture(core: core.dependencies)
+
+        await fixture.model.refreshLocalRuntime()
+        guard case .loaded(let inventory) = fixture.model.localRuntimeResources,
+              let container = inventory.containers.values.first else {
+            return XCTFail("Expected resource truth")
+        }
+
+        fixture.model.selectLocalRuntimeContainer(container)
+        await fixture.waitForIdleResourceOperation()
+        guard case .container(let detail) = fixture.model.localRuntimeDetail else {
+            return XCTFail("Expected typed detail")
+        }
+        XCTAssertEqual(detail.summary.id, container.id)
+        let inspectedIdentity = await core.inspectedIdentity()
+        XCTAssertEqual(inspectedIdentity, container.id)
+    }
+
+    func testResourceActionUsesExactPlanConfirmationAndProjectsTruth() async throws {
+        let core = try AppLocalRuntimeCoreFixture()
+        let fixture = try await AppModelLocalRuntimeFixture(core: core.dependencies)
+        await fixture.model.refreshLocalRuntime()
+        guard case .loaded(let inventory) = fixture.model.localRuntimeResources,
+              let summary = inventory.containers.values.first,
+              let sampledAt = inventory.containers.provenance?.sampledAt else {
+            return XCTFail("Expected resource truth")
+        }
+        let identity = try LocalContainerIdentity(
+            binding: inventory.binding,
+            sampledAt: sampledAt,
+            id: summary.id
+        )
+        let intent = try LocalRuntimeActionIntent(
+            expectedBinding: inventory.binding,
+            action: .containerDelete(identity, force: true),
+            timeoutSeconds: 30
+        )
+
+        await fixture.model.prepareLocalRuntimeAction(intent)
+        guard case .reviewing(.container(let plan)) =
+            fixture.model.localRuntimeResourceAction else {
+            return XCTFail("Expected action review")
+        }
+        await fixture.model.executeLocalRuntimeAction(
+            .container(plan),
+            elevatedConfirmed: true
+        )
+
+        guard case .finished(.container(let finished), .container(let outcome)) =
+            fixture.model.localRuntimeResourceAction,
+              case .verified(let after) = outcome.verification else {
+            return XCTFail("Expected verified action")
+        }
+        XCTAssertEqual(finished, plan)
+        XCTAssertTrue(after.containers.values.isEmpty)
+        let executedPlan = await core.executedPlan()
+        let executedConfirmation = await core.executedConfirmation()
+        XCTAssertEqual(executedPlan, plan)
+        XCTAssertEqual(executedConfirmation?.binding, plan.binding)
+    }
+
+    func testResourceCancellationPreventsLateDetailWrite() async throws {
+        let core = try AppLocalRuntimeCoreFixture(suspendDetail: true)
+        let fixture = try await AppModelLocalRuntimeFixture(core: core.dependencies)
+        await fixture.model.refreshLocalRuntime()
+        guard case .loaded(let inventory) = fixture.model.localRuntimeResources,
+              let container = inventory.containers.values.first else {
+            return XCTFail("Expected resource truth")
+        }
+
+        fixture.model.selectLocalRuntimeContainer(container)
+        await core.waitForDetailAdmission()
+        let cancellation = Task { await fixture.model.cancelLocalRuntimeResources() }
+        await core.releaseDetail()
+        await cancellation.value
+
+        XCTAssertEqual(fixture.model.localRuntimeDetail, .idle)
+        XCTAssertNil(fixture.model.localRuntimeResourceTask)
+    }
+
+    func testFailedResourceRefreshRetainsExplicitLastKnownTruth() async throws {
+        let core = try AppLocalRuntimeCoreFixture(failAfterRefresh: true)
+        let fixture = try await AppModelLocalRuntimeFixture(core: core.dependencies)
+
+        await fixture.model.refreshLocalRuntime()
+        guard case .loaded(let first) = fixture.model.localRuntimeResources else {
+            return XCTFail("Expected initial resource truth")
+        }
+        await fixture.model.refreshLocalRuntime()
+
+        guard case .failed(let lastKnown, .truthUnavailable) =
+            fixture.model.localRuntimeResources else {
+            return XCTFail("Expected retained last-known truth")
+        }
+        XCTAssertEqual(lastKnown, first)
+    }
 }
 
 @MainActor
@@ -113,7 +212,10 @@ private struct AppModelLocalRuntimeFixture {
     let initialEnvironment: RuntimeUpdateEnvironmentEvidence
     let release: AppleOfficialRelease
 
-    init(downloadFailure: RuntimeUpdateFailure? = nil) async throws {
+    init(
+        downloadFailure: RuntimeUpdateFailure? = nil,
+        core: LocalRuntimeCoreDependencies? = nil
+    ) async throws {
         let root = FileManager.default.temporaryDirectory
             .appendingPathComponent("capsule-app-runtime-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -164,7 +266,8 @@ private struct AppModelLocalRuntimeFixture {
             ),
             terminalCoordinator: terminal,
             backupService: LocalBackupService(store: store, vault: vault),
-            localRuntimeDependencies: dependencies
+            localRuntimeDependencies: dependencies,
+            localRuntimeCoreDependencies: core
         )
         await model.reload()
         model.localRuntimeDiscovery = .loaded(coreFixture.environment.discovery)
@@ -177,6 +280,256 @@ private struct AppModelLocalRuntimeFixture {
         }
         XCTFail("Local runtime operation did not finish")
     }
+
+    func waitForIdleResourceOperation() async {
+        for _ in 0..<1_000 {
+            if model.localRuntimeResourceTask == nil { return }
+            await Task.yield()
+        }
+        XCTFail("Local runtime resource operation did not finish")
+    }
+}
+
+private struct AppLocalRuntimeCoreFixture {
+    let dependencies: LocalRuntimeCoreDependencies
+    private let state: AppLocalRuntimeCoreState
+
+    init(
+        suspendDetail: Bool = false,
+        failAfterRefresh: Bool = false
+    ) throws {
+        let binding = try appRuntimeBinding()
+        let state = try AppLocalRuntimeCoreState(
+            binding: binding,
+            suspendDetail: suspendDetail,
+            failAfterRefresh: failAfterRefresh
+        )
+        self.state = state
+        dependencies = LocalRuntimeCoreDependencies(
+            refresh: { _, _ in try await state.currentInventory() },
+            inspectContainer: { identity, _, _ in
+                try await state.inspectContainer(identity)
+            },
+            inspectImage: { _, _, _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            stats: { _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            logs: { _ in throw LocalRuntimeActionFailure.truthUnavailable },
+            prepareContainer: { intent, sampledAt in
+                try await state.prepare(intent: intent, sampledAt: sampledAt)
+            },
+            executeContainer: { plan, confirmation, _, _ in
+                await state.execute(plan: plan, confirmation: confirmation)
+            },
+            prepareImage: { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            executeImage: { _, _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            prepareSystem: { _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            executeSystem: { _, _, _, _ in throw LocalRuntimeActionFailure.invalidRequest },
+            cancelAll: {}
+        )
+    }
+
+    func inspectedIdentity() async -> LocalContainerResourceID? {
+        await state.inspectedIdentity()
+    }
+
+    func executedPlan() async -> LocalRuntimeActionPlan? {
+        await state.executedPlan()
+    }
+
+    func executedConfirmation() async -> LocalRuntimeActionConfirmation? {
+        await state.executedConfirmation()
+    }
+
+    func waitForDetailAdmission() async {
+        await state.waitForDetailAdmission()
+    }
+
+    func releaseDetail() async {
+        await state.releaseDetail()
+    }
+}
+
+private actor AppLocalRuntimeCoreState {
+    private let inventory: LocalRuntimeResourceInventory
+    private let after: LocalRuntimeResourceInventory
+    private var inspected: LocalContainerResourceID?
+    private var plan: LocalRuntimeActionPlan?
+    private var confirmation: LocalRuntimeActionConfirmation?
+    private let suspendDetail: Bool
+    private var detailAdmitted = false
+    private var detailContinuation: CheckedContinuation<Void, Never>?
+    private let failAfterRefresh: Bool
+    private var refreshCount = 0
+
+    init(
+        binding: AppleContainerRuntimeBinding,
+        suspendDetail: Bool,
+        failAfterRefresh: Bool
+    ) throws {
+        self.suspendDetail = suspendDetail
+        self.failAfterRefresh = failAfterRefresh
+        let sampledAt = Date(timeIntervalSince1970: 100)
+        let provenance = LocalRuntimeResourceProvenance(
+            binding: binding,
+            sampledAt: sampledAt
+        )
+        let container = LocalContainerSummary(
+            id: try LocalContainerResourceID("capsule-g6-app-container"),
+            imageReference: "capsule-g6/image:one",
+            state: .stopped,
+            createdAt: nil,
+            labels: [:],
+            mountCount: 0,
+            networkCount: 0
+        )
+        let image = LocalImageSummary(
+            reference: try LocalImageReference("capsule-g6/image:one"),
+            digest: "sha256:abc",
+            createdAt: nil,
+            variants: []
+        )
+        inventory = LocalRuntimeResourceInventory(
+            binding: binding,
+            attemptedAt: sampledAt,
+            containers: .available([container], provenance: provenance),
+            images: .available([image], provenance: provenance)
+        )
+        after = LocalRuntimeResourceInventory(
+            binding: binding,
+            attemptedAt: Date(timeIntervalSince1970: 300),
+            containers: .available([], provenance: provenance),
+            images: .available([image], provenance: provenance)
+        )
+    }
+
+    func currentInventory() throws -> LocalRuntimeResourceInventory {
+        defer { refreshCount += 1 }
+        if failAfterRefresh && refreshCount > 0 {
+            throw LocalRuntimeActionFailure.truthUnavailable
+        }
+        return inventory
+    }
+
+    func inspectContainer(
+        _ identity: LocalContainerIdentity
+    ) async throws -> LocalContainerDetail {
+        inspected = identity.id
+        await awaitDetailReleaseIfNeeded()
+        guard let container = inventory.containers.values.first else {
+            throw LocalRuntimeActionFailure.truthUnavailable
+        }
+        return LocalContainerDetail(
+            summary: container,
+            mountSources: [],
+            networkNames: [],
+            readOnly: false,
+            runtimeHandler: nil
+        )
+    }
+
+    func prepare(
+        intent: LocalRuntimeActionIntent,
+        sampledAt: Date
+    ) throws -> LocalRuntimeActionPlan {
+        guard case .containerDelete(let identity, let force) = intent.action else {
+            throw LocalRuntimeActionFailure.invalidRequest
+        }
+        let request = try LocalRuntimeActionRequest(
+            id: intent.id,
+            executableURL: intent.expectedBinding.binary.executableURL,
+            binding: intent.expectedBinding,
+            action: .containerDelete(identity, force: force),
+            baselineSampledAt: identity.sampledAt,
+            timeoutSeconds: 30
+        )
+        let impact = LocalRuntimeActionImpact(
+            binding: intent.expectedBinding,
+            sampledAt: sampledAt,
+            risk: .elevated,
+            targets: [.init(kind: .container, id: identity.id.rawValue, state: "stopped")],
+            dependencies: [],
+            running: false,
+            inUse: false,
+            force: force,
+            irreversible: true,
+            dataLossRisk: true,
+            recoveryGuidance: "No rollback."
+        )
+        let value = LocalRuntimeActionPlan(
+            request: request,
+            impact: impact,
+            preview: try LocalRuntimeActionAdapter().preview(request),
+            preparedAt: sampledAt,
+            expiresAt: sampledAt.addingTimeInterval(300)
+        )
+        plan = value
+        return value
+    }
+
+    func execute(
+        plan value: LocalRuntimeActionPlan,
+        confirmation valueConfirmation: LocalRuntimeActionConfirmation
+    ) -> LocalRuntimeActionOutcome {
+        plan = value
+        confirmation = valueConfirmation
+        return LocalRuntimeActionOutcome(
+            planID: value.id,
+            requestID: value.request.id,
+            processResult: nil,
+            verification: .verified(after),
+            auditPersistenceFailed: false
+        )
+    }
+
+    func inspectedIdentity() -> LocalContainerResourceID? { inspected }
+    func executedPlan() -> LocalRuntimeActionPlan? { plan }
+    func executedConfirmation() -> LocalRuntimeActionConfirmation? { confirmation }
+
+    func awaitDetailReleaseIfNeeded() async {
+        guard suspendDetail else { return }
+        detailAdmitted = true
+        await withCheckedContinuation { detailContinuation = $0 }
+    }
+
+    func waitForDetailAdmission() async {
+        while !detailAdmitted { await Task.yield() }
+    }
+
+    func releaseDetail() {
+        detailContinuation?.resume()
+        detailContinuation = nil
+    }
+}
+
+private func appRuntimeBinding() throws -> AppleContainerRuntimeBinding {
+    let version = AppleContainerVersionInfo(
+        version: try AppleContainerVersion.parse("1.1.0"),
+        buildType: "release",
+        commit: "fixture"
+    )
+    return AppleContainerRuntimeBinding(
+        host: AppleContainerHostPlatform(
+            operatingSystemVersion: OperatingSystemVersion(
+                majorVersion: 27,
+                minorVersion: 0,
+                patchVersion: 0
+            ),
+            buildVersion: "fixture-build",
+            architecture: "arm64"
+        ),
+        binary: AppleContainerBinaryIdentity(
+            executableURL: URL(fileURLWithPath: "/tmp/container"),
+            fileSystemIdentifier: "fixture:container",
+            sizeBytes: 1,
+            modificationDate: Date(timeIntervalSince1970: 1)
+        ),
+        surface: try AppleContainerCLISurface.proven(version: version),
+        service: AppleContainerServiceInfo(
+            state: .running,
+            apiServerVersion: "1.1.0",
+            buildType: "release",
+            commit: "fixture"
+        )
+    )
 }
 
 private actor AppLocalRuntimeMetadata: AppleOfficialReleaseProviding {

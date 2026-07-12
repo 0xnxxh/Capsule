@@ -105,9 +105,12 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-containe
 
 ### Gate 6：Local Apple Container Core
 
-- [ ] Container list/detail/logs/stats/inspect。
-- [ ] Run/start/stop/kill/delete 与 typed command preview。
-- [ ] Image list/pull/build/tag/push/delete/prune。
+- [x] System service status/start/stop typed high-gate contract。
+- [x] Container list/detail/logs/stats/inspect/run/start/stop/kill/delete。
+- [x] Image list/pull/build/inspect/tag/push/delete/prune；registry auth fail closed。
+- [x] Immutable plan/confirmation、drift binding、five outcomes、streaming/backpressure/cancel/cleanup、Audit。
+- [x] AppModel/SwiftUI、packaged Gate 6 CLI parity、controlled real CLI fixture 与 source inventory preservation。
+- [x] 完成 full build/tests/integration/benchmark/secret/package/plist/codesign/launch 矩阵并标记 Verified。
 
 ### Gate 7：Local Resources 与 Polish
 
@@ -117,8 +120,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-containe
 
 ## Review
 
-完成情况：Gate 0–5 已验证；Gate 5 parent 与四个 child tasks 已归档。
+完成情况：Gate 0–6 已验证；Gate 6 parent 与四个 child tasks 已完成但按用户要求保持未归档。
 
-遗留问题：Gate 6–7 未实现。
+遗留问题：Gate 7 未实现；Gate 6 Git changes 未暂存、提交或 push。
 
-完成门：Gate 5 evidence、全部发布验证、实现提交与 task archive 已完成；未 push。
+完成门：Gate 6 evidence 与全部发布验证已完成；commit/archive/push 等待用户另行明确授权。

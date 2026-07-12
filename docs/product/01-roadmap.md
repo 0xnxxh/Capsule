@@ -93,12 +93,14 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 
 ## Gate 6：Local Apple Container Core
 
-状态：`Planned`
+状态：`Verified`
 目标：提供本地容器和镜像的日常 GUI 操作。
 
-范围：containers list/detail/logs/stats/inspect、run、start/stop/kill/delete、images list/pull/build/tag/push/delete/prune、typed command、redaction、history。
+范围：system service status/start/stop；containers list/detail/logs/stats/inspect/run/start/stop/kill/delete；images list/pull/build/inspect/tag/push/delete/prune；typed plan/impact/confirmation、streaming、Audit 和 five-outcome truth。
 
-出口：用户完成 discovery → pull/build → run → logs/inspect → stop → delete；UI 与 CLI truth 可对账。
+边界：authenticated/unclassified registry workflow fail closed；不读取、导入或保存现有 registry secret。Command History 不属于 Gate 6。
+
+出口：用户完成 discovery → controlled pull/build → run → logs/stats/inspect → lifecycle → delete；UI 与 CLI truth 可对账；full regression/release matrix 已通过。证据：`docs/qa/gate6-local-apple-container-core-evidence.md`。
 
 ## Gate 7：Local Resources 与 Polish
 
