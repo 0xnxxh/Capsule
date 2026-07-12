@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 struct LocalRuntimeDashboardHistoryView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let sections: Set<LocalRuntimeSection>
     @State private var actionFilter: LocalRuntimeHistoryAction?
     @State private var outcomeFilter: LocalRuntimeHistoryOutcome?
@@ -14,12 +16,14 @@ struct LocalRuntimeDashboardHistoryView: View {
     @State private var showDiagnosticsPreview = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            if sections.contains(.dashboard) { dashboardCard }
-            if sections.contains(.history) { historyCard }
-            if sections.contains(.diagnostics) { diagnosticsCard }
+        VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+            if sections.contains(.dashboard) { dashboardPanel }
+            if sections.contains(.history) { historyPanel }
+            if sections.contains(.diagnostics) { diagnosticsPanel }
         }
-        .onAppear { retentionLimit = model.document.localRuntimePreferences.historyRetentionLimit }
+        .onAppear {
+            retentionLimit = model.document.localRuntimePreferences.historyRetentionLimit
+        }
         .onChange(of: model.document.localRuntimePreferences.historyRetentionLimit) {
             retentionLimit = model.document.localRuntimePreferences.historyRetentionLimit
         }
@@ -35,42 +39,214 @@ struct LocalRuntimeDashboardHistoryView: View {
     }
 
     @ViewBuilder
-    private var dashboardCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Dashboard", systemImage: "gauge.with.dots.needle.50percent")
-                .font(.headline)
-            if let dashboard = model.localRuntimeDashboard {
-                runtimeFact("CLI", dashboard.cliVersion)
-                runtimeFact("Capability schema", "v\(dashboard.capabilitySchemaVersion)")
-                runtimeFact("Service", dashboard.service.rawValue)
-                runtimeFact("Attempted", dashboard.sampledAt.formatted(date: .abbreviated, time: .standard))
-                Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
-                    dashboardHeader
-                    dashboardRow("Containers", dashboard.containers)
-                    dashboardRow("Images", dashboard.images)
-                    dashboardRow("Volumes", dashboard.volumes)
-                    dashboardRow("Networks", dashboard.networks)
-                    dashboardRow("Registries", dashboard.registries)
+    private var dashboardPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                CapsuleSectionHeader(
+                    title: copy("runtime.dashboard.title"),
+                    detail: copy("runtime.dashboard.detail")
+                )
+                if let dashboard = model.localRuntimeDashboard {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: CapsuleSpacing.sm) {
+                            metric(copy("runtime.fact.cli"), dashboard.cliVersion)
+                            metric(copy("runtime.fact.service"), dashboard.service.rawValue)
+                            metric(copy("runtime.dashboard.schema"), "v\(dashboard.capabilitySchemaVersion)")
+                        }
+                        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                            metric(copy("runtime.fact.cli"), dashboard.cliVersion)
+                            metric(copy("runtime.fact.service"), dashboard.service.rawValue)
+                            metric(copy("runtime.dashboard.schema"), "v\(dashboard.capabilitySchemaVersion)")
+                        }
+                    }
+                    Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
+                        GridRow {
+                            header(copy("runtime.table.domain"))
+                            header(copy("runtime.table.state"))
+                            header(copy("runtime.table.current"))
+                            header(copy("runtime.table.lastKnown"))
+                            header(copy("runtime.table.issues"))
+                        }
+                        dashboardRow(copy("shell.runtime.section.containers"), dashboard.containers)
+                        dashboardRow(copy("shell.runtime.section.images"), dashboard.images)
+                        dashboardRow(copy("shell.runtime.section.volumes"), dashboard.volumes)
+                        dashboardRow(copy("shell.runtime.section.networks"), dashboard.networks)
+                        dashboardRow(copy("shell.runtime.section.registries"), dashboard.registries)
+                    }
+                    .font(CapsuleTypography.caption)
+                } else {
+                    CapsuleEmptyState(
+                        symbol: "arrow.clockwise",
+                        title: copy("runtime.empty.refresh.title"),
+                        detail: copy("runtime.empty.refresh.detail"),
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .frame(maxWidth: .infinity)
                 }
-                .font(.caption)
-                .accessibilityElement(children: .contain)
-            } else {
-                Text("Refresh Local Runtime to aggregate current CLI truth.")
-                    .foregroundStyle(.secondary)
             }
         }
-        .runtimeCard()
         .accessibilityIdentifier("local-runtime-dashboard")
     }
 
-    private var dashboardHeader: some View {
-        GridRow {
-            Text("Domain").foregroundStyle(.secondary)
-            Text("State").foregroundStyle(.secondary)
-            Text("Current").foregroundStyle(.secondary)
-            Text("Last known").foregroundStyle(.secondary)
-            Text("Issues").foregroundStyle(.secondary)
+    private var historyPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                CapsuleSectionHeader(
+                    title: copy("runtime.history.title"),
+                    detail: copy("runtime.history.detail")
+                )
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: CapsuleSpacing.sm) { historyFilters; Spacer(); historyActions }
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                        historyFilters
+                        historyActions
+                    }
+                }
+                if filteredHistory.isEmpty {
+                    CapsuleEmptyState(
+                        symbol: "clock.arrow.circlepath",
+                        title: copy("runtime.history.empty"),
+                        detail: copy("runtime.history.empty.detail"),
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .frame(maxWidth: .infinity)
+                } else {
+                    ForEach(filteredHistory.reversed()) { entry in
+                        HStack(alignment: .firstTextBaseline, spacing: CapsuleSpacing.sm) {
+                            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                                Text(actionName(entry.action)).font(CapsuleTypography.label)
+                                Text("\(entry.target.kind.rawValue): \(entry.target.value)")
+                                    .font(CapsuleTypography.mono)
+                                    .textSelection(.enabled)
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: CapsuleSpacing.xxs) {
+                                StatusPill(
+                                    text: outcomeName(entry.outcome),
+                                    kind: entry.outcome == .verified ? .healthy : .warning
+                                )
+                                Text(entry.occurredAt.formatted(date: .abbreviated, time: .standard))
+                                    .font(CapsuleTypography.metadata)
+                            }
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                        }
+                        Divider().overlay(theme.palette.subtleBorder.color)
+                    }
+                }
+                if model.localRuntimeHistoryPersistenceFailed {
+                    Label(copy("runtime.history.persistenceFailure"), systemImage: "exclamationmark.triangle")
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.warning.color)
+                }
+            }
         }
+        .accessibilityIdentifier("local-runtime-history")
+    }
+
+    private var historyFilters: some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            CapsuleSelect(
+                label: copy("runtime.history.filter.action"),
+                selection: $actionFilter,
+                options: [nil] + LocalRuntimeHistoryAction.allCases.map(Optional.some),
+                optionLabel: { $0.map(actionName) ?? copy("runtime.history.filter.allActions") }
+            )
+            CapsuleSelect(
+                label: copy("runtime.history.filter.outcome"),
+                selection: $outcomeFilter,
+                options: [nil] + LocalRuntimeHistoryOutcome.allCases.map(Optional.some),
+                optionLabel: { $0.map(outcomeName) ?? copy("runtime.history.filter.allOutcomes") }
+            )
+        }
+    }
+
+    private var historyActions: some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            CapsuleSelect(
+                label: copy("runtime.history.retention"),
+                selection: $retentionLimit,
+                options: [50, 100, 200, 500, 1_000],
+                optionLabel: { "\($0)" }
+            )
+            Button(copy("runtime.history.saveRetention")) {
+                Task { await model.updateLocalRuntimeHistoryRetention(retentionLimit) }
+            }
+            .buttonStyle(.capsuleSecondary)
+            Button(copy("runtime.history.export")) { exportHistory() }
+                .buttonStyle(.capsuleSecondary)
+                .disabled(filteredHistory.isEmpty)
+            Button(copy("runtime.history.clear")) {
+                Task { await model.clearLocalRuntimeHistory() }
+            }
+            .buttonStyle(.capsuleDanger)
+            .disabled(model.document.localRuntimeHistory.isEmpty)
+        }
+    }
+
+    private var diagnosticsPanel: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                CapsuleSectionHeader(
+                    title: copy("runtime.diagnostics.title"),
+                    detail: copy("runtime.diagnostics.detail")
+                )
+                if showDiagnosticsPreview {
+                    let preview = LocalRuntimeDiagnostics.preview()
+                    RuntimeFactRow(title: copy("runtime.diagnostics.format"), value: "v\(preview.formatVersion)")
+                    RuntimeFactRow(
+                        title: copy("runtime.diagnostics.included"),
+                        value: preview.sections.map { diagnosticSectionName($0) }.sorted().joined(separator: ", ")
+                    )
+                    RuntimeFactRow(
+                        title: copy("runtime.diagnostics.excluded"),
+                        value: preview.excludedCategories.map { diagnosticExcludedName($0) }.sorted().joined(separator: ", ")
+                    )
+                } else {
+                    CapsuleEmptyState(
+                        symbol: "doc.badge.gearshape",
+                        title: copy("runtime.diagnostics.preview.title"),
+                        detail: copy("runtime.diagnostics.preview.detail"),
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .frame(maxWidth: .infinity)
+                }
+                HStack {
+                    Button(copy(showDiagnosticsPreview ? "runtime.diagnostics.hide" : "runtime.diagnostics.preview")) {
+                        showDiagnosticsPreview.toggle()
+                    }
+                    .buttonStyle(.capsuleSecondary)
+                    Spacer()
+                    Button(copy("runtime.diagnostics.export")) { exportDiagnostics() }
+                        .buttonStyle(.capsulePrimary)
+                        .disabled(model.localRuntimeDashboard == nil || !showDiagnosticsPreview)
+                }
+            }
+        }
+        .accessibilityIdentifier("local-runtime-diagnostics")
+    }
+
+    private func metric(_ title: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+            Text(title)
+                .font(CapsuleTypography.metadata)
+                .foregroundStyle(theme.palette.secondaryText.color)
+            Text(value)
+                .font(CapsuleTypography.sectionTitle)
+                .foregroundStyle(theme.palette.primaryText.color)
+        }
+        .padding(CapsuleSpacing.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            theme.palette.raisedBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+    }
+
+    private func header(_ title: String) -> some View {
+        Text(title).foregroundStyle(theme.palette.secondaryText.color)
     }
 
     private func dashboardRow(
@@ -79,120 +255,14 @@ struct LocalRuntimeDashboardHistoryView: View {
     ) -> some View {
         GridRow {
             Text(title)
-            Text(domain.availability.localRuntimeTitle)
+            StatusPill(
+                text: domain.availability.localizedTitle(locale: locale),
+                kind: domain.availability.statusKind
+            )
             Text("\(domain.currentCount)")
             Text("\(domain.lastKnownCount)")
             Text("\(domain.issueCount)")
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(
-            "\(title), \(domain.availability.localRuntimeTitle), "
-                + "\(domain.currentCount) current, \(domain.lastKnownCount) last known, "
-                + "\(domain.issueCount) issues"
-        )
-    }
-
-    private var historyCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Command History", systemImage: "clock.arrow.circlepath")
-                .font(.headline)
-            Text("User-visible typed outcomes only. Audit remains separate; raw commands, output, inspect payloads, stdin, and secrets are never stored here.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                Picker("Action", selection: $actionFilter) {
-                    Text("All actions").tag(nil as LocalRuntimeHistoryAction?)
-                    ForEach(LocalRuntimeHistoryAction.allCases, id: \.self) {
-                        Text($0.displayName).tag($0 as LocalRuntimeHistoryAction?)
-                    }
-                }
-                Picker("Outcome", selection: $outcomeFilter) {
-                    Text("All outcomes").tag(nil as LocalRuntimeHistoryOutcome?)
-                    ForEach(LocalRuntimeHistoryOutcome.allCases, id: \.self) {
-                        Text($0.displayName).tag($0 as LocalRuntimeHistoryOutcome?)
-                    }
-                }
-            }
-            .pickerStyle(.menu)
-            if filteredHistory.isEmpty {
-                Text("No matching history entries.").foregroundStyle(.secondary)
-            } else {
-                ForEach(filteredHistory.reversed()) { entry in
-                    HStack(alignment: .firstTextBaseline) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.action.displayName).fontWeight(.medium)
-                            Text("\(entry.target.kind.rawValue): \(entry.target.value)")
-                                .font(.caption.monospaced())
-                                .textSelection(.enabled)
-                        }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Text(entry.outcome.displayName)
-                            Text(entry.occurredAt.formatted(date: .abbreviated, time: .standard))
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            Divider()
-            HStack {
-                Stepper("Retain \(retentionLimit)", value: $retentionLimit, in: 1...1_000)
-                    .frame(maxWidth: 190)
-                Button("Save Retention") {
-                    Task { await model.updateLocalRuntimeHistoryRetention(retentionLimit) }
-                }
-                Spacer()
-                Button("Export Filtered") { exportHistory() }
-                    .disabled(filteredHistory.isEmpty)
-                Button("Clear", role: .destructive) {
-                    Task { await model.clearLocalRuntimeHistory() }
-                }
-                .disabled(model.document.localRuntimeHistory.isEmpty)
-            }
-            if model.localRuntimeHistoryPersistenceFailed {
-                Label("A runtime outcome was observed, but its History entry could not be persisted.", systemImage: "exclamationmark.triangle")
-                    .font(.caption)
-                    .foregroundStyle(Theme.warning)
-            }
-        }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-history")
-    }
-
-    private var diagnosticsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Privacy-safe Diagnostics", systemImage: "doc.badge.gearshape")
-                .font(.headline)
-            Text("Preview the allowlisted summary before choosing a destination. Runtime items and History target values are not included.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if showDiagnosticsPreview {
-                let preview = LocalRuntimeDiagnostics.preview()
-                runtimeFact("Format", "v\(preview.formatVersion)")
-                runtimeFact(
-                    "Included",
-                    preview.sections.map(\.displayName).sorted().joined(separator: ", ")
-                )
-                runtimeFact(
-                    "Excluded",
-                    preview.excludedCategories.map(\.displayName).sorted().joined(separator: ", ")
-                )
-            }
-            HStack {
-                Button(showDiagnosticsPreview ? "Hide Preview" : "Preview Contents") {
-                    showDiagnosticsPreview.toggle()
-                }
-                Spacer()
-                Button("Export Diagnostics") { exportDiagnostics() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.accent)
-                    .disabled(model.localRuntimeDashboard == nil || !showDiagnosticsPreview)
-            }
-        }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-diagnostics")
     }
 
     private var filteredHistory: [LocalRuntimeHistoryEntry] {
@@ -229,6 +299,28 @@ struct LocalRuntimeDashboardHistoryView: View {
             model.show(error)
         }
     }
+
+    private func actionName(_ value: LocalRuntimeHistoryAction) -> String {
+        copy("runtime.history.action.\(value.rawValue)")
+    }
+
+    private func outcomeName(_ value: LocalRuntimeHistoryOutcome) -> String {
+        copy("runtime.history.outcome.\(value.rawValue)")
+    }
+
+    private func diagnosticSectionName(_ value: LocalRuntimeDiagnosticSection) -> String {
+        copy("runtime.diagnostics.section.\(value.rawValue)")
+    }
+
+    private func diagnosticExcludedName(
+        _ value: LocalRuntimeDiagnosticExcludedCategory
+    ) -> String {
+        copy("runtime.diagnostics.excluded.\(value.rawValue)")
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
 }
 
 struct LocalRuntimeJSONDocument: FileDocument {
@@ -246,32 +338,5 @@ struct LocalRuntimeJSONDocument: FileDocument {
 
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
         FileWrapper(regularFileWithContents: data)
-    }
-}
-
-private extension LocalRuntimeHistoryAction {
-    var displayName: String { rawValue.camelCaseDisplayName }
-}
-
-private extension LocalRuntimeHistoryOutcome {
-    var displayName: String { rawValue.camelCaseDisplayName }
-}
-
-private extension LocalRuntimeDiagnosticSection {
-    var displayName: String { rawValue.camelCaseDisplayName }
-}
-
-private extension LocalRuntimeDiagnosticExcludedCategory {
-    var displayName: String { rawValue.camelCaseDisplayName }
-}
-
-private extension String {
-    var camelCaseDisplayName: String {
-        unicodeScalars.reduce(into: "") { result, scalar in
-            if CharacterSet.uppercaseLetters.contains(scalar), !result.isEmpty {
-                result.append(" ")
-            }
-            result.append(Character(scalar))
-        }.capitalized
     }
 }

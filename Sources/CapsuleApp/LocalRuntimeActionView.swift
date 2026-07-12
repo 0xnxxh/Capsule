@@ -3,6 +3,8 @@ import SwiftUI
 
 struct LocalRuntimeActionView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     @State private var previewConfirmed = false
     @State private var elevatedConfirmed = false
     @State private var registrySecret = ""
@@ -12,116 +14,173 @@ struct LocalRuntimeActionView: View {
         case .idle:
             EmptyView()
         case .preparing:
-            ProgressView("Re-reading truth and calculating exact impact…")
-                .runtimeCard()
+            overlay {
+                CapsuleModal {
+                    CapsuleSectionHeader(
+                        title: copy("runtime.action.preparing.title"),
+                        detail: copy("runtime.action.preparing.detail")
+                    )
+                } bodyContent: {
+                    ProgressView(copy("runtime.action.preparing.progress"))
+                } footer: {
+                    Button(copy("common.cancel")) {
+                        Task { await model.cancelLocalRuntimeResources() }
+                    }
+                    .buttonStyle(.capsuleDanger)
+                }
+                .frame(width: 620, height: 260)
                 .accessibilityIdentifier("local-runtime-action-preparing")
+            }
         case .reviewing(let plan):
-            review(plan)
+            overlay { review(plan) }
         case .executing(let plan):
-            executing(plan)
+            overlay { executing(plan) }
         case .finished(let plan, let outcome):
-            finished(plan: plan, outcome: outcome)
+            overlay { finished(plan: plan, outcome: outcome) }
         case .failed(let plan, let failure):
-            failed(plan: plan, failure: failure)
+            overlay { failed(plan: plan, failure: failure) }
         }
     }
 
     private func review(_ plan: AppModel.LocalRuntimeActionPlanState) -> some View {
         let presentation = PlanPresentation(plan)
-        return VStack(alignment: .leading, spacing: 10) {
-            Label("Review Exact Local Runtime Plan", systemImage: "checklist.checked")
-                .font(.headline)
-            runtimeFact("Operation", presentation.operation)
-            runtimeFact("Executable", presentation.preview.executableURL.path)
-            runtimeFact("Arguments", presentation.preview.arguments.joined(separator: " ⏎ "))
-            runtimeFact("Affected count", "\(presentation.impact.affectedCount)")
-            runtimeFact("Running", presentation.impact.running ? "Yes" : "No")
-            runtimeFact("In use", presentation.impact.inUse ? "Yes" : "No")
-            runtimeFact("Force", presentation.impact.force ? "Yes" : "No")
-            runtimeFact("Irreversible", presentation.impact.irreversible ? "Yes" : "No")
-            runtimeFact("Data loss risk", presentation.impact.dataLossRisk ? "Yes" : "No")
-            if !presentation.impact.targets.isEmpty {
-                impactObjects("Targets", presentation.impact.targets)
+        return CapsuleModal {
+            CapsuleSectionHeader(
+                title: copy("runtime.action.review.title"),
+                detail: copy(
+                    presentation.impact.risk == .elevated
+                        ? "runtime.action.review.elevated"
+                        : "runtime.action.review.standard"
+                )
+            )
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                HStack(spacing: CapsuleSpacing.sm) {
+                    StatusPill(
+                        text: copy(
+                            presentation.impact.risk == .elevated
+                                ? "runtime.risk.elevated"
+                                : "runtime.risk.standard"
+                        ),
+                        kind: presentation.impact.risk == .elevated ? .danger : .info
+                    )
+                    StatusPill(
+                        text: copy(
+                            presentation.impact.irreversible
+                                ? "runtime.impact.irreversible"
+                                : "runtime.impact.reversible"
+                        ),
+                        kind: presentation.impact.irreversible ? .danger : .neutral
+                    )
+                }
+                facts([
+                    (copy("runtime.fact.operation"), presentation.operation),
+                    (copy("runtime.fact.executable"), presentation.preview.executableURL.path),
+                    (copy("runtime.fact.arguments"), presentation.preview.arguments.joined(separator: " ⏎ ")),
+                    (copy("runtime.fact.affectedCount"), "\(presentation.impact.affectedCount)"),
+                    (copy("runtime.fact.running"), yesNo(presentation.impact.running)),
+                    (copy("runtime.fact.inUse"), yesNo(presentation.impact.inUse)),
+                    (copy("runtime.fact.force"), yesNo(presentation.impact.force)),
+                    (copy("runtime.fact.dataLoss"), yesNo(presentation.impact.dataLossRisk))
+                ])
+                impactObjects(copy("runtime.fact.targets"), presentation.impact.targets)
+                impactObjects(copy("runtime.fact.dependencies"), presentation.impact.dependencies)
+                Text(presentation.impact.recoveryGuidance)
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                CapsuleToggle(
+                    isOn: $previewConfirmed,
+                    label: copy("runtime.action.review.confirmExact"),
+                    detail: copy("runtime.action.review.confirmExact.detail")
+                )
+                if presentation.impact.risk == .elevated {
+                    CapsuleToggle(
+                        isOn: $elevatedConfirmed,
+                        label: copy("runtime.action.review.confirmImpact"),
+                        detail: copy("runtime.action.review.confirmImpact.detail")
+                    )
+                }
+                if presentation.requiresRegistrySecret {
+                    CapsuleField(
+                        label: copy("runtime.field.registrySecret"),
+                        hint: copy("runtime.field.registrySecret.hint"),
+                        error: nil
+                    ) {
+                        SecureField(copy("runtime.field.registrySecret"), text: $registrySecret)
+                            .accessibilityIdentifier("local-runtime-registry-secret")
+                    }
+                }
             }
-            if !presentation.impact.dependencies.isEmpty {
-                impactObjects("Dependencies", presentation.impact.dependencies)
-            }
-            Text(presentation.impact.recoveryGuidance)
-                .font(.caption).foregroundStyle(.secondary)
-            Toggle("I reviewed the exact executable, argv, resource IDs, state, dependencies, and affected count.", isOn: $previewConfirmed)
-            if presentation.impact.risk == .elevated {
-                Toggle("I accept force, interruption, data-loss, or irreversible impact. Cancellation does not imply rollback.", isOn: $elevatedConfirmed)
-            }
-            if presentation.requiresRegistrySecret {
-                SecureField("One-time registry secret", text: $registrySecret)
-                    .accessibilityIdentifier("local-runtime-registry-secret")
-                Text("The value is copied once, cleared before async execution, and sent only through stdin.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        } footer: {
             HStack {
-                Button("Dismiss") {
+                Button(copy("common.cancel")) {
                     resetConfirmation()
                     model.dismissLocalRuntimeResourceAction()
                 }
+                .buttonStyle(.capsuleSecondary)
+                .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Execute Bound Plan") {
-                    let secret: OneShotRegistrySecret?
-                    if presentation.requiresRegistrySecret {
-                        let submitted = OneTimeSecretInput.take(&registrySecret)
-                        do {
-                            secret = try OneShotRegistrySecret(submitted)
-                        } catch {
-                            model.show(error)
-                            return
-                        }
-                    } else {
-                        secret = nil
-                    }
-                    model.startLocalRuntimeActionExecution(
-                        plan,
-                        elevatedConfirmed: elevatedConfirmed,
-                        registrySecret: secret
-                    )
+                Button(copy("runtime.action.execute")) {
+                    execute(plan, presentation: presentation)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(presentation.impact.risk == .elevated ? Theme.warning : Theme.accent)
+                .buttonStyle(
+                    presentation.impact.risk == .elevated
+                        ? .capsuleDanger
+                        : .capsulePrimary
+                )
                 .disabled(
                     !previewConfirmed
                         || (presentation.impact.risk == .elevated && !elevatedConfirmed)
                         || (presentation.requiresRegistrySecret && registrySecret.isEmpty)
                 )
+                .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("local-runtime-action-execute")
             }
         }
-        .runtimeCard(color: presentation.impact.risk == .elevated ? Theme.warning : Theme.accent)
+        .frame(
+            minWidth: 560,
+            idealWidth: 720,
+            maxWidth: 720,
+            minHeight: 420,
+            idealHeight: 680,
+            maxHeight: 680
+        )
         .accessibilityIdentifier("local-runtime-action-review")
     }
 
     private func executing(_ plan: AppModel.LocalRuntimeActionPlanState) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ProgressView("Executing \(PlanPresentation(plan).operation)…")
-            if let progress = model.localRuntimeActionProgress {
-                ScrollView {
-                    Text(progress.output.isEmpty ? "Waiting for bounded output…" : progress.output)
-                        .font(.system(size: 11, design: .monospaced))
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+        CapsuleModal {
+            CapsuleSectionHeader(
+                title: copy("runtime.action.executing.title"),
+                detail: PlanPresentation(plan).operation
+            )
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                ProgressView(copy("runtime.action.executing.progress"))
+                if let progress = model.localRuntimeActionProgress {
+                    SurfacePanel(padding: CapsuleSpacing.sm) {
+                        Text(progress.output.isEmpty ? copy("runtime.logs.waiting") : progress.output)
+                            .font(CapsuleTypography.mono)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if !progress.truncatedStreams.isEmpty {
+                        Label(copy("runtime.logs.truncated"), systemImage: "scissors")
+                            .foregroundStyle(theme.palette.warning.color)
+                    }
                 }
-                .frame(minHeight: 80, maxHeight: 220)
-                if !progress.truncatedStreams.isEmpty {
-                    Label("Output truncated", systemImage: "scissors")
-                        .foregroundStyle(Theme.warning)
-                }
+                Text(copy("runtime.action.cancelBoundary"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
             }
-            Button("Cancel and Await Cleanup") {
+        } footer: {
+            Button(copy("runtime.action.cancelCleanup")) {
                 Task { await model.cancelLocalRuntimeResources() }
             }
+            .buttonStyle(.capsuleDanger)
             .accessibilityIdentifier("local-runtime-action-cancel")
-            Text("Cancellation does not claim rollback. Fresh CLI truth is required before another action.")
-                .font(.caption).foregroundStyle(.secondary)
         }
-        .runtimeCard(color: Theme.warning)
+        .frame(width: 680, height: 460)
         .accessibilityIdentifier("local-runtime-action-executing")
     }
 
@@ -130,59 +189,128 @@ struct LocalRuntimeActionView: View {
         outcome: AppModel.LocalRuntimeActionOutcomeState
     ) -> some View {
         let verification = verification(outcome)
-        return VStack(alignment: .leading, spacing: 9) {
-            Label(verification.localRuntimeTitle, systemImage: verificationIcon(verification))
-                .font(.headline)
-            Text(verification.localRuntimeMessage)
-            runtimeFact("Operation", PlanPresentation(plan).operation)
-            Text("No result class implies rollback. Partial or unknown outcomes must be resolved from fresh CLI truth.")
-                .font(.caption).foregroundStyle(.secondary)
+        return CapsuleModal {
+            CapsuleSectionHeader(
+                title: localizedTitle(verification),
+                detail: PlanPresentation(plan).operation
+            )
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                StatusPill(
+                    text: localizedTitle(verification),
+                    kind: verification.statusKind
+                )
+                Text(localizedMessage(verification))
+                    .font(CapsuleTypography.body)
+                Text(copy("runtime.action.result.boundary"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        } footer: {
             HStack {
-                Button("Dismiss") {
+                Button(copy("common.close")) {
                     resetConfirmation()
                     model.dismissLocalRuntimeResourceAction()
                 }
+                .buttonStyle(.capsuleSecondary)
                 Spacer()
-                Button("Refresh CLI Truth") {
+                Button(copy("runtime.action.refreshTruth")) {
                     resetConfirmation()
                     model.dismissLocalRuntimeResourceAction()
                     Task { await model.refreshLocalRuntime() }
                 }
+                .buttonStyle(.capsulePrimary)
             }
         }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-action-outcome-\(verification.localRuntimeTitle)")
+        .frame(width: 660, height: 390)
+        .accessibilityIdentifier("local-runtime-action-result")
     }
 
     private func failed(
         plan: AppModel.LocalRuntimeActionPlanState?,
         failure: LocalRuntimeActionFailure
     ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label("Local runtime action blocked", systemImage: "exclamationmark.shield")
-                .font(.headline).foregroundStyle(Theme.warning)
-            Text(failure.localRuntimeMessage)
-            if let plan { runtimeFact("Operation", PlanPresentation(plan).operation) }
-            Text("No success or rollback is claimed.")
-                .font(.caption).foregroundStyle(.secondary)
-            Button("Dismiss") {
+        CapsuleModal {
+            CapsuleSectionHeader(
+                title: copy("runtime.action.failed.title"),
+                detail: plan.map { PlanPresentation($0).operation }
+            )
+        } bodyContent: {
+            FailurePanel(
+                category: copy("runtime.failure.title"),
+                summary: failure.localizedMessage(locale: locale),
+                evidence: nil,
+                recovery: copy("runtime.failure.recovery"),
+                retry: nil
+            )
+        } footer: {
+            Button(copy("common.close")) {
                 resetConfirmation()
                 model.dismissLocalRuntimeResourceAction()
             }
+            .buttonStyle(.capsuleSecondary)
         }
-        .runtimeCard(color: Theme.warning)
-        .accessibilityIdentifier("local-runtime-action-failed")
+        .frame(width: 660, height: 390)
+        .accessibilityIdentifier("local-runtime-action-result")
+    }
+
+    private func overlay<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ZStack {
+            theme.palette.appBackground.color.opacity(0.76)
+                .ignoresSafeArea()
+            content()
+                .shadow(radius: 22)
+                .padding(CapsuleSpacing.lg)
+        }
+    }
+
+    private func execute(
+        _ plan: AppModel.LocalRuntimeActionPlanState,
+        presentation: PlanPresentation
+    ) {
+        let secret: OneShotRegistrySecret?
+        if presentation.requiresRegistrySecret {
+            let submitted = OneTimeSecretInput.take(&registrySecret)
+            do {
+                secret = try OneShotRegistrySecret(submitted)
+            } catch {
+                model.show(error)
+                return
+            }
+        } else {
+            secret = nil
+        }
+        model.startLocalRuntimeActionExecution(
+            plan,
+            elevatedConfirmed: elevatedConfirmed,
+            registrySecret: secret
+        )
     }
 
     private func impactObjects(
         _ title: String,
         _ values: [LocalRuntimeActionImpactObject]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.caption.weight(.semibold))
-            ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                Text("\(value.kind.rawValue) · \(value.id) · \(value.state)")
-                    .font(.caption.monospaced()).textSelection(.enabled)
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            Text(title).font(CapsuleTypography.label)
+            if values.isEmpty {
+                Text(copy("common.none"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            } else {
+                ForEach(Array(values.enumerated()), id: \.offset) { _, value in
+                    Text("\(value.kind.rawValue) · \(value.id) · \(value.state)")
+                        .font(CapsuleTypography.mono)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+    }
+
+    private func facts(_ facts: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+                RuntimeFactRow(title: fact.0, value: fact.1)
             }
         }
     }
@@ -199,19 +327,49 @@ struct LocalRuntimeActionView: View {
         }
     }
 
-    private func verificationIcon(_ value: LocalRuntimeActionVerification) -> String {
+    private func localizedTitle(_ value: LocalRuntimeActionVerification) -> String {
+        copy(value.titleCopyKey)
+    }
+
+    private func localizedMessage(_ value: LocalRuntimeActionVerification) -> String {
         switch value {
-        case .verified: "checkmark.seal"
-        case .notDispatched: "xmark.circle"
-        case .partialApplication: "circle.lefthalf.filled"
-        case .executedUnconfirmed, .outcomeUnknown: "questionmark.diamond"
+        case .notDispatched(let failure):
+            return failure.localizedMessage(locale: locale)
+        case .verified:
+            return copy("runtime.action.result.verified.detail")
+        case .executedUnconfirmed(_, let failure):
+            return CapsuleCopy.formatted(
+                "runtime.action.result.executedUnconfirmed.detail",
+                locale: locale,
+                failure.localizedMessage(locale: locale)
+            )
+        case .partialApplication(_, let failure):
+            return CapsuleCopy.formatted(
+                "runtime.action.result.partial.detail",
+                locale: locale,
+                failure.localizedMessage(locale: locale)
+            )
+        case .outcomeUnknown(_, let failure):
+            return CapsuleCopy.formatted(
+                "runtime.action.result.outcomeUnknown.detail",
+                locale: locale,
+                failure.localizedMessage(locale: locale)
+            )
         }
+    }
+
+    private func yesNo(_ value: Bool) -> String {
+        copy(value ? "runtime.value.yes" : "runtime.value.no")
     }
 
     private func resetConfirmation() {
         previewConfirmed = false
         elevatedConfirmed = false
         registrySecret = ""
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
@@ -252,6 +410,26 @@ private struct PlanPresentation {
             } else {
                 requiresRegistrySecret = false
             }
+        }
+    }
+}
+
+private extension LocalRuntimeActionVerification {
+    var titleCopyKey: String {
+        switch self {
+        case .notDispatched: "runtime.action.result.notDispatched"
+        case .verified: "runtime.action.result.verified"
+        case .executedUnconfirmed: "runtime.action.result.executedUnconfirmed"
+        case .partialApplication: "runtime.action.result.partial"
+        case .outcomeUnknown: "runtime.action.result.outcomeUnknown"
+        }
+    }
+
+    var statusKind: CapsuleStatusKind {
+        switch self {
+        case .verified: .healthy
+        case .notDispatched: .danger
+        case .executedUnconfirmed, .partialApplication, .outcomeUnknown: .warning
         }
     }
 }

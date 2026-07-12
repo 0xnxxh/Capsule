@@ -10,6 +10,15 @@ struct WorkspaceView: View {
     @State private var deleteCredential = false
     @State private var showingContextDrawer = false
     @State private var runtimeSection = LocalRuntimeSection.dashboard
+    let visualFixture: VisualUIFixtureConfiguration
+
+    init(
+        model: AppModel,
+        visualFixture: VisualUIFixtureConfiguration = .current
+    ) {
+        self.model = model
+        self.visualFixture = visualFixture
+    }
     @FocusState private var workspaceFocus: WorkspaceFocus?
 
     var body: some View {
@@ -57,6 +66,10 @@ struct WorkspaceView: View {
             }
         }
         .frame(minWidth: 760, minHeight: 480)
+        .onAppear {
+            guard visualFixture.kind == .localRuntime else { return }
+            runtimeSection = .containers
+        }
         .onChange(of: model.shellCommand) { _, command in
             guard command == .focusHostSearch,
                   model.destination == .allHosts
@@ -251,7 +264,11 @@ struct WorkspaceView: View {
         switch model.destination {
         case .localRuntime:
             return AnyView(
-                LocalRuntimeView(model: model, section: runtimeSection)
+                LocalRuntimeView(
+                    model: model,
+                    section: runtimeSection,
+                    visualFixture: visualFixture
+                )
             )
         case .snippets:
             return AnyView(CommandSnippetLibraryView(model: model))

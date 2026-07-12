@@ -241,6 +241,26 @@ public struct LocalVolumeSummary: Equatable, Sendable {
     public let options: [String: String]
     public let sizeBytes: UInt64?
     public let isAnonymous: Bool
+
+    public init(
+        id: LocalVolumeResourceID,
+        driver: String,
+        format: String,
+        createdAt: Date?,
+        labels: [String: String],
+        options: [String: String],
+        sizeBytes: UInt64?,
+        isAnonymous: Bool
+    ) {
+        self.id = id
+        self.driver = driver
+        self.format = format
+        self.createdAt = createdAt
+        self.labels = labels
+        self.options = options
+        self.sizeBytes = sizeBytes
+        self.isAnonymous = isAnonymous
+    }
 }
 
 public struct LocalVolumeDetail: Equatable, Sendable {
@@ -248,6 +268,11 @@ public struct LocalVolumeDetail: Equatable, Sendable {
     public let source: String
 
     public var labels: [String: String] { summary.labels }
+
+    public init(summary: LocalVolumeSummary, source: String) {
+        self.summary = summary
+        self.source = source
+    }
 }
 
 public struct LocalNetworkSummary: Equatable, Sendable {
@@ -259,12 +284,42 @@ public struct LocalNetworkSummary: Equatable, Sendable {
     public let ipv4Subnet: String?
     public let ipv6Subnet: String?
     public let isBuiltin: Bool
+
+    public init(
+        id: LocalNetworkResourceID,
+        mode: String,
+        createdAt: Date?,
+        labels: [String: String],
+        plugin: String,
+        ipv4Subnet: String?,
+        ipv6Subnet: String?,
+        isBuiltin: Bool
+    ) {
+        self.id = id
+        self.mode = mode
+        self.createdAt = createdAt
+        self.labels = labels
+        self.plugin = plugin
+        self.ipv4Subnet = ipv4Subnet
+        self.ipv6Subnet = ipv6Subnet
+        self.isBuiltin = isBuiltin
+    }
 }
 
 public struct LocalNetworkDetail: Equatable, Sendable {
     public let summary: LocalNetworkSummary
     public let ipv4Gateway: String?
     public let options: [String: String]
+
+    public init(
+        summary: LocalNetworkSummary,
+        ipv4Gateway: String?,
+        options: [String: String]
+    ) {
+        self.summary = summary
+        self.ipv4Gateway = ipv4Gateway
+        self.options = options
+    }
 }
 
 public struct LocalRegistrySummary: Equatable, Sendable {

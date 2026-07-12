@@ -3,303 +3,482 @@ import SwiftUI
 
 struct LocalRuntimeManagedResourcesView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
-    @State private var volumeName = ""
-    @State private var volumeSizeBytes = ""
-    @State private var networkName = ""
-    @State private var networkHostOnly = false
-    @State private var networkIPv4 = ""
-    @State private var networkIPv6 = ""
-    @State private var registryEndpoint = ""
-    @State private var registryAccount = ""
-    @State private var registryScheme = LocalRegistryScheme.https
-    @State private var presetName = ""
+    let layout: LocalRuntimeWorkbenchLayout
+    @Binding var selection: LocalRuntimeResourceSelection?
+    @Binding var query: String
+    @Binding var mutationDraft: LocalRuntimeMutationDraft?
 
     var body: some View {
-        if case .loaded(let inventory) = model.localRuntimeResources {
-            if section == .volumes { volumesCard(inventory) }
-            if section == .networks { networksCard(inventory) }
-            if section == .registries {
-                registriesCard(inventory)
-                presetsCard
+        Group {
+            if let inventory {
+                workspace(inventory)
+            } else {
+                SurfacePanel {
+                    CapsuleEmptyState(
+                        symbol: section.symbol,
+                        title: copy("runtime.empty.refresh.title"),
+                        detail: copy("runtime.empty.refresh.detail"),
+                        actionTitle: nil,
+                        action: nil
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+        }
+        .onChange(of: section) { _, _ in selection = nil }
+        .onChange(of: query) { _, _ in keepSelectionVisible() }
+        .onExitCommand { selection = nil }
+    }
+
+    private func workspace(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        let workspace = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+            statusBanner(inventory)
+            table(inventory)
+            if section == .registries { presets }
+        }
+        .accessibilityIdentifier("local-runtime-resource-table")
+        return ZStack {
+            if layout == .overlayInspector && selection != nil {
+                workspace
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+            } else {
+                HStack(spacing: 0) {
+                    workspace
+                    if layout == .splitInspector, selection != nil {
+                        inspector(inventory)
+                            .frame(width: 340)
+                            .accessibilityIdentifier("local-runtime-resource-inspector")
+                    }
+                }
+            }
+            if layout == .overlayInspector, selection != nil {
+                HStack(spacing: 0) {
+                    theme.palette.appBackground.color.opacity(0.72)
+                        .contentShape(Rectangle())
+                        .onTapGesture { selection = nil }
+                    inspector(inventory)
+                        .frame(width: 340)
+                        .shadow(radius: 16)
+                        .accessibilityIdentifier("local-runtime-resource-inspector")
+                }
             }
         }
     }
 
-    private func volumesCard(_ inventory: LocalRuntimeResourceInventory) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            resourceHeader("Volumes", symbol: "externaldrive", snapshot: inventory.volumes)
-            if displayedVolumes(inventory.volumes).isEmpty {
-                Text("No volumes.").foregroundStyle(.secondary)
+    @ViewBuilder
+    private func table(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        switch section {
+        case .volumes:
+            let rows = volumes(inventory.volumes)
+                .filter { matches($0.id.rawValue, $0.driver, $0.format) }
+                .map(LocalVolumeRow.init)
+            if rows.isEmpty { tableEmpty() }
+            else {
+                CapsuleDataTable(
+                    rows: rows,
+                    selection: selectionBinding,
+                    minimumWidth: 680,
+                    axes: [.horizontal, .vertical]
+                ) {
+                    volumeColumns
+                } rowContent: { row in
+                    volumeColumns(row)
+                }
+                .accessibilityIdentifier("local-runtime-volumes-card")
             }
-            ForEach(displayedVolumes(inventory.volumes), id: \.id) { volume in
-                HStack {
-                    Button(volume.id.rawValue) { model.selectLocalRuntimeVolume(volume) }
-                        .buttonStyle(.plain)
-                        .font(.system(.body, design: .monospaced).weight(.semibold))
-                    Text(volume.driver).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(volume.sizeBytes.map(formatBytes) ?? "unknown size")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Button("Delete", role: .destructive) {
-                        model.prepareLocalRuntimeVolumeDelete(volume)
-                    }
-                    .disabled(!isCurrent(inventory.volumes))
+        case .networks:
+            let rows = networks(inventory.networks)
+                .filter { matches($0.id.rawValue, $0.mode, $0.plugin) }
+                .map(LocalNetworkRow.init)
+            if rows.isEmpty { tableEmpty() }
+            else {
+                CapsuleDataTable(
+                    rows: rows,
+                    selection: selectionBinding,
+                    minimumWidth: 720,
+                    axes: [.horizontal, .vertical]
+                ) {
+                    networkColumns
+                } rowContent: { row in
+                    networkColumns(row)
                 }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("local-runtime-volume-\(volume.id.rawValue)")
+                .accessibilityIdentifier("local-runtime-networks-card")
             }
-            Divider()
-            Text("Create Volume").font(.subheadline.weight(.semibold))
-            TextField("Volume name", text: $volumeName)
-                .accessibilityIdentifier("local-runtime-volume-name")
-            TextField("Optional size in bytes", text: $volumeSizeBytes)
-                .accessibilityIdentifier("local-runtime-volume-size")
-            HStack {
-                Button("Plan Create") {
-                    model.prepareLocalRuntimeVolumeCreate(
-                        name: volumeName,
-                        sizeBytes: UInt64(volumeSizeBytes)
-                    )
+        case .registries:
+            let rows = registries(inventory.registries)
+                .filter { matches($0.endpoint.rawValue, $0.account.rawValue) }
+                .map(LocalRegistryRow.init)
+            if rows.isEmpty { tableEmpty() }
+            else {
+                CapsuleDataTable(
+                    rows: rows,
+                    selection: selectionBinding,
+                    minimumWidth: 640,
+                    axes: [.horizontal, .vertical]
+                ) {
+                    registryColumns
+                } rowContent: { row in
+                    registryColumns(row)
                 }
-                .disabled(volumeName.isEmpty || !isCurrent(inventory.volumes))
-                Button("Save Preset") {
-                    savePreset(.volumeCreate(name: volumeName, sizeBytes: UInt64(volumeSizeBytes)))
-                }
-                .disabled(presetName.isEmpty || volumeName.isEmpty)
-                Spacer()
-                Button("Plan Prune", role: .destructive) {
-                    model.prepareLocalRuntimeVolumePrune()
-                }
-                .disabled(!isCurrent(inventory.volumes))
+                .accessibilityIdentifier("local-runtime-registries-card")
             }
+        default:
+            EmptyView()
         }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-volumes-card")
     }
 
-    private func networksCard(_ inventory: LocalRuntimeResourceInventory) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            resourceHeader("Networks", symbol: "network", snapshot: inventory.networks)
-            if displayedNetworks(inventory.networks).isEmpty {
-                Text("No networks.").foregroundStyle(.secondary)
-            }
-            ForEach(displayedNetworks(inventory.networks), id: \.id) { network in
-                HStack {
-                    Button(network.id.rawValue) { model.selectLocalRuntimeNetwork(network) }
-                        .buttonStyle(.plain)
-                        .font(.system(.body, design: .monospaced).weight(.semibold))
-                    Text(network.mode).foregroundStyle(.secondary)
-                    if network.isBuiltin { Text("Built in").font(.caption).foregroundStyle(Theme.warning) }
-                    Spacer()
-                    Button("Delete", role: .destructive) {
-                        model.prepareLocalRuntimeNetworkDelete(network)
-                    }
-                    .disabled(!isCurrent(inventory.networks) || network.isBuiltin)
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("local-runtime-network-\(network.id.rawValue)")
-            }
-            Divider()
-            Text("Create Network").font(.subheadline.weight(.semibold))
-            TextField("Network name", text: $networkName)
-                .accessibilityIdentifier("local-runtime-network-name")
-            HStack {
-                TextField("Optional IPv4 CIDR", text: $networkIPv4)
-                TextField("Optional IPv6 CIDR", text: $networkIPv6)
-            }
-            Toggle("Host only", isOn: $networkHostOnly).toggleStyle(.checkbox)
-            HStack {
-                Button("Plan Create") { prepareNetworkCreate() }
-                    .disabled(networkName.isEmpty || !isCurrent(inventory.networks))
-                Button("Save Preset") {
-                    savePreset(
-                        .networkCreate(
-                            name: networkName,
-                            hostOnly: networkHostOnly,
-                            ipv4Subnet: networkIPv4.nilIfBlank,
-                            ipv6Subnet: networkIPv6.nilIfBlank
-                        )
-                    )
-                }
-                .disabled(presetName.isEmpty || networkName.isEmpty)
-                Spacer()
-                Button("Plan Prune", role: .destructive) {
-                    model.prepareLocalRuntimeNetworkPrune()
-                }
-                .disabled(!isCurrent(inventory.networks))
-            }
+    private var volumeColumns: some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            column(copy("runtime.table.name"), width: 190)
+            column(copy("runtime.table.driver"), width: 120)
+            column(copy("runtime.table.format"), width: 100)
+            column(copy("runtime.table.size"), width: 130)
+            column(copy("runtime.table.kind"), width: 110)
         }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-networks-card")
+        .padding(.horizontal, CapsuleSpacing.sm)
     }
 
-    private func registriesCard(_ inventory: LocalRuntimeResourceInventory) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            resourceHeader("Registry Credentials", symbol: "key", snapshot: inventory.registries)
-            Text("Apple Keychain owns credential secrets. Capsule displays only endpoint/account metadata and never imports existing secret values.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if displayedRegistries(inventory.registries).isEmpty {
-                Text("No registry credential metadata.").foregroundStyle(.secondary)
-            }
-            ForEach(displayedRegistries(inventory.registries), id: \.endpoint) { registry in
-                HStack {
-                    VStack(alignment: .leading) {
-                        Text(registry.endpoint.rawValue).font(.body.monospaced())
-                        Text(registry.account.rawValue).font(.caption).foregroundStyle(.secondary)
+    private func volumeColumns(_ row: LocalVolumeRow) -> some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            value(row.summary.id.rawValue, width: 190, mono: true)
+            value(row.summary.driver, width: 120)
+            value(row.summary.format, width: 100)
+            value(format(row.summary.sizeBytes), width: 130)
+            value(
+                copy(row.summary.isAnonymous ? "runtime.value.anonymous" : "runtime.value.named"),
+                width: 110
+            )
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .accessibilityIdentifier("local-runtime-volume-\(row.summary.id.rawValue)")
+    }
+
+    private var networkColumns: some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            column(copy("runtime.table.name"), width: 180)
+            column(copy("runtime.table.mode"), width: 120)
+            column(copy("runtime.table.plugin"), width: 120)
+            column(copy("runtime.table.ipv4"), width: 160)
+            column(copy("runtime.table.kind"), width: 100)
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+    }
+
+    private func networkColumns(_ row: LocalNetworkRow) -> some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            value(row.summary.id.rawValue, width: 180, mono: true)
+            value(row.summary.mode, width: 120)
+            value(row.summary.plugin, width: 120)
+            value(row.summary.ipv4Subnet ?? copy("common.none"), width: 160, mono: true)
+            value(copy(row.summary.isBuiltin ? "runtime.value.builtin" : "runtime.value.custom"), width: 100)
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .accessibilityIdentifier("local-runtime-network-\(row.summary.id.rawValue)")
+    }
+
+    private var registryColumns: some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            column(copy("runtime.table.endpoint"), width: 230)
+            column(copy("runtime.table.account"), width: 180)
+            column(copy("runtime.table.modified"), width: 180)
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+    }
+
+    private func registryColumns(_ row: LocalRegistryRow) -> some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            value(row.summary.endpoint.rawValue, width: 230, mono: true)
+            value(row.summary.account.rawValue, width: 180)
+            value(
+                row.summary.modifiedAt.formatted(date: .abbreviated, time: .shortened),
+                width: 180
+            )
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .accessibilityIdentifier("local-runtime-registry-\(row.summary.endpoint.rawValue)")
+    }
+
+    @ViewBuilder
+    private func inspector(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        switch selection {
+        case .volume(let id):
+            if let item = volumes(inventory.volumes).first(where: { $0.id == id }) {
+                ResourceInspector(
+                    title: copy("runtime.inspector.volume"),
+                    identity: item.id.rawValue
+                ) {
+                    facts([
+                        (copy("runtime.table.driver"), item.driver),
+                        (copy("runtime.table.format"), item.format),
+                        (copy("runtime.table.size"), format(item.sizeBytes)),
+                        (copy("runtime.table.kind"), copy(item.isAnonymous ? "runtime.value.anonymous" : "runtime.value.named"))
+                    ])
+                    detailPresentation
+                } actions: {
+                    Button(copy("common.delete")) {
+                        model.prepareLocalRuntimeVolumeDelete(item)
                     }
-                    Spacer()
-                    Button("Plan Logout", role: .destructive) {
-                        model.prepareLocalRuntimeRegistryLogout(registry)
-                    }
-                    .disabled(!isCurrent(inventory.registries))
+                    .buttonStyle(.capsuleDanger)
                 }
-                .accessibilityIdentifier("local-runtime-registry-\(registry.endpoint.rawValue)")
+                .task { model.selectLocalRuntimeVolume(item) }
             }
-            Divider()
-            Text("Login").font(.subheadline.weight(.semibold))
-            TextField("Registry endpoint", text: $registryEndpoint)
-                .accessibilityIdentifier("local-runtime-registry-endpoint")
-            TextField("Account", text: $registryAccount)
-                .accessibilityIdentifier("local-runtime-registry-account")
-            Picker("Scheme", selection: $registryScheme) {
-                Text("HTTPS").tag(LocalRegistryScheme.https)
-                Text("Auto").tag(LocalRegistryScheme.auto)
-                Text("HTTP (loopback only)").tag(LocalRegistryScheme.http)
+        case .network(let id):
+            if let item = networks(inventory.networks).first(where: { $0.id == id }) {
+                ResourceInspector(
+                    title: copy("runtime.inspector.network"),
+                    identity: item.id.rawValue
+                ) {
+                    facts([
+                        (copy("runtime.table.mode"), item.mode),
+                        (copy("runtime.table.plugin"), item.plugin),
+                        (copy("runtime.table.ipv4"), item.ipv4Subnet ?? copy("common.none")),
+                        (copy("runtime.table.ipv6"), item.ipv6Subnet ?? copy("common.none")),
+                        (copy("runtime.table.kind"), copy(item.isBuiltin ? "runtime.value.builtin" : "runtime.value.custom"))
+                    ])
+                    detailPresentation
+                } actions: {
+                    Button(copy("common.delete")) {
+                        model.prepareLocalRuntimeNetworkDelete(item)
+                    }
+                    .buttonStyle(.capsuleDanger)
+                    .disabled(item.isBuiltin)
+                }
+                .task { model.selectLocalRuntimeNetwork(item) }
             }
-            .pickerStyle(.menu)
+        case .registry(let endpoint):
+            if let item = registries(inventory.registries).first(where: { $0.endpoint == endpoint }) {
+                ResourceInspector(
+                    title: copy("runtime.inspector.registry"),
+                    identity: item.endpoint.rawValue
+                ) {
+                    facts([
+                        (copy("runtime.table.account"), item.account.rawValue),
+                        (copy("runtime.table.modified"), item.modifiedAt.formatted(date: .abbreviated, time: .standard)),
+                        (copy("runtime.fact.secretOwner"), copy("runtime.registry.secretOwner.value"))
+                    ])
+                    Text(copy("runtime.registry.secretBoundary"))
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                } actions: {
+                    Button(copy("runtime.action.logout")) {
+                        model.prepareLocalRuntimeRegistryLogout(item)
+                    }
+                    .buttonStyle(.capsuleDanger)
+                }
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var detailPresentation: some View {
+        switch model.localRuntimeDetail {
+        case .loading:
+            ProgressView(copy("runtime.loading.detail"))
+        case .failed(let failure):
+            Text(failure.localizedMessage(locale: locale))
+                .foregroundStyle(theme.palette.warning.color)
+        case .volume(let detail):
+            facts([(copy("runtime.fact.source"), detail.source)])
             HStack {
-                Button("Plan Login") {
-                    model.prepareLocalRuntimeRegistryLogin(
-                        endpoint: registryEndpoint,
-                        account: registryAccount,
-                        scheme: registryScheme
-                    )
+                Button(copy("runtime.action.revealFinder")) {
+                    model.revealLocalRuntimePathInFinder(detail.source)
                 }
-                .disabled(
-                    registryEndpoint.isEmpty
-                        || registryAccount.isEmpty
-                        || !isCurrent(inventory.registries)
+                .buttonStyle(.capsuleSecondary)
+                Button(copy("runtime.action.openTerminal")) {
+                    model.openLocalRuntimePathInTerminal(detail.source)
+                }
+                .buttonStyle(.capsuleSecondary)
+            }
+        case .network(let detail):
+            facts([
+                (copy("runtime.fact.gateway"), detail.ipv4Gateway ?? copy("common.none"))
+            ])
+        case .idle, .container, .image:
+            EmptyView()
+        }
+    }
+
+    private var presets: some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                CapsuleSectionHeader(
+                    title: copy("runtime.presets.title"),
+                    detail: copy("runtime.presets.detail")
                 )
-                Button("Save Preset") {
-                    savePreset(
-                        .registryLogin(
-                            endpoint: registryEndpoint,
-                            account: registryAccount,
-                            scheme: registryScheme
-                        )
-                    )
-                }
-                .disabled(presetName.isEmpty || registryEndpoint.isEmpty || registryAccount.isEmpty)
-            }
-        }
-        .runtimeCard()
-        .accessibilityIdentifier("local-runtime-registries-card")
-    }
-
-    private var presetsCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Saved Presets", systemImage: "bookmark")
-                .font(.headline)
-            TextField("Preset name for the current form", text: $presetName)
-                .accessibilityIdentifier("local-runtime-preset-name")
-            if model.document.localRuntimePresets.isEmpty {
-                Text("No typed presets.").foregroundStyle(.secondary)
-            }
-            ForEach(model.document.localRuntimePresets) { preset in
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(preset.name).fontWeight(.medium)
-                        Text(preset.summary).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Button("Prepare") { model.prepareLocalRuntimePreset(preset) }
-                    Button("Delete", role: .destructive) {
-                        Task { await model.deleteLocalRuntimePreset(id: preset.id) }
+                if model.document.localRuntimePresets.isEmpty {
+                    Text(copy("runtime.presets.empty"))
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                } else {
+                    ForEach(model.document.localRuntimePresets) { preset in
+                        HStack {
+                            Text(preset.name).font(CapsuleTypography.label)
+                            Spacer()
+                            Button(copy("runtime.action.prepare")) {
+                                model.prepareLocalRuntimePreset(preset)
+                            }
+                            .buttonStyle(.capsuleSecondary)
+                            Button(copy("common.delete")) {
+                                Task { await model.deleteLocalRuntimePreset(id: preset.id) }
+                            }
+                            .buttonStyle(.capsuleDanger)
+                        }
                     }
                 }
-                .accessibilityIdentifier("local-runtime-preset-\(preset.id.uuidString)")
             }
         }
-        .runtimeCard()
         .accessibilityIdentifier("local-runtime-presets-card")
     }
 
-    private func resourceHeader<Value>(
-        _ title: String,
-        symbol: String,
-        snapshot: LocalRuntimeResourceSnapshot<Value>
-    ) -> some View where Value: Equatable & Sendable {
-        HStack {
-            Label(title, systemImage: symbol).font(.headline)
-            Spacer()
-            Text(snapshot.availability.localRuntimeTitle)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(isCurrent(snapshot) ? .secondary : Theme.warning)
+    private func statusBanner(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        let availability: LocalRuntimeResourceAvailability = switch section {
+        case .volumes: inventory.volumes.availability
+        case .networks: inventory.networks.availability
+        case .registries: inventory.registries.availability
+        default: .unknown
+        }
+        return SurfacePanel(padding: CapsuleSpacing.sm) {
+            HStack(spacing: CapsuleSpacing.sm) {
+                StatusPill(
+                    text: availability.localizedTitle(locale: locale),
+                    kind: availability.statusKind
+                )
+                Text(availability.localizedMessage(locale: locale))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Spacer()
+                Text(inventory.attemptedAt.formatted(date: .abbreviated, time: .standard))
+                    .font(CapsuleTypography.metadata.monospaced())
+            }
         }
     }
 
-    private func isCurrent<Value>(
-        _ snapshot: LocalRuntimeResourceSnapshot<Value>
-    ) -> Bool where Value: Equatable & Sendable {
-        snapshot.availability == .available || snapshot.availability == .partial
+    private func tableEmpty() -> some View {
+        SurfacePanel {
+            CapsuleEmptyState(
+                symbol: query.isEmpty ? section.symbol : "line.3.horizontal.decrease.circle",
+                title: copy(query.isEmpty ? "runtime.empty.resource.title" : "runtime.empty.filter.title"),
+                detail: copy(query.isEmpty ? "runtime.empty.resource.detail" : "runtime.empty.filter.detail"),
+                actionTitle: query.isEmpty ? nil : copy("runtime.search.clear"),
+                action: query.isEmpty ? nil : { query = "" }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
-    private func displayedVolumes(
+    private var inventory: LocalRuntimeResourceInventory? {
+        switch model.localRuntimeResources {
+        case .loaded(let value): value
+        case .failed(let lastKnown, _): lastKnown
+        case .idle, .refreshing: nil
+        }
+    }
+
+    private var selectionBinding: Binding<String?> {
+        Binding(
+            get: { selection?.id },
+            set: { id in
+                guard let id, let inventory else { selection = nil; return }
+                if let volume = volumes(inventory.volumes).first(where: { "volume:\($0.id.rawValue)" == id }) {
+                    selection = .volume(volume.id)
+                } else if let network = networks(inventory.networks).first(where: { "network:\($0.id.rawValue)" == id }) {
+                    selection = .network(network.id)
+                } else if let registry = registries(inventory.registries).first(where: { "registry:\($0.endpoint.rawValue)" == id }) {
+                    selection = .registry(registry.endpoint)
+                }
+            }
+        )
+    }
+
+    private func keepSelectionVisible() {
+        guard let selection, let inventory else { return }
+        let visible: Bool = switch selection {
+        case .volume(let id):
+            volumes(inventory.volumes).contains { $0.id == id && matches($0.id.rawValue, $0.driver, $0.format) }
+        case .network(let id):
+            networks(inventory.networks).contains { $0.id == id && matches($0.id.rawValue, $0.mode, $0.plugin) }
+        case .registry(let endpoint):
+            registries(inventory.registries).contains { $0.endpoint == endpoint && matches($0.endpoint.rawValue, $0.account.rawValue) }
+        default: false
+        }
+        if !visible { self.selection = nil }
+    }
+
+    private func volumes(
         _ snapshot: LocalRuntimeResourceSnapshot<LocalVolumeSummary>
     ) -> [LocalVolumeSummary] {
         snapshot.values.isEmpty ? snapshot.lastKnownValues ?? [] : snapshot.values
     }
 
-    private func displayedNetworks(
+    private func networks(
         _ snapshot: LocalRuntimeResourceSnapshot<LocalNetworkSummary>
     ) -> [LocalNetworkSummary] {
         snapshot.values.isEmpty ? snapshot.lastKnownValues ?? [] : snapshot.values
     }
 
-    private func displayedRegistries(
+    private func registries(
         _ snapshot: LocalRuntimeResourceSnapshot<LocalRegistrySummary>
     ) -> [LocalRegistrySummary] {
         snapshot.values.isEmpty ? snapshot.lastKnownValues ?? [] : snapshot.values
     }
 
-    private func prepareNetworkCreate() {
-        model.prepareLocalRuntimeNetworkCreate(
-            name: networkName,
-            hostOnly: networkHostOnly,
-            ipv4Subnet: networkIPv4.nilIfBlank,
-            ipv6Subnet: networkIPv6.nilIfBlank
-        )
+    private func matches(_ values: String...) -> Bool {
+        query.isEmpty || values.joined(separator: " ")
+            .localizedCaseInsensitiveContains(query)
     }
 
-    private func savePreset(_ payload: LocalRuntimePresetPayload) {
-        let name = presetName
-        Task { await model.createLocalRuntimePreset(name: name, payload: payload) }
-    }
-
-    private func formatBytes(_ bytes: UInt64) -> String {
-        ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
-    }
-}
-
-private extension LocalRuntimePreset {
-    var summary: String {
-        switch payload {
-        case .containerRun(let name, let image): "Run \(name) from \(image)"
-        case .volumeCreate(let name, let size):
-            "Create volume \(name)\(size.map { " (\($0) bytes)" } ?? "")"
-        case .networkCreate(let name, let hostOnly, let ipv4, let ipv6):
-            "Create network \(name), host-only \(hostOnly), IPv4 \(ipv4 ?? "auto"), IPv6 \(ipv6 ?? "auto")"
-        case .registryLogin(let endpoint, let account, let scheme):
-            "Login \(account) at \(endpoint) via \(scheme.rawValue)"
+    private func facts(_ facts: [(String, String)]) -> some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+                RuntimeFactRow(title: fact.0, value: fact.1)
+            }
         }
     }
+
+    private func format(_ bytes: UInt64?) -> String {
+        bytes.map {
+            ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file)
+        } ?? copy("common.unknown")
+    }
+
+    private func column(_ text: String, width: CGFloat) -> some View {
+        Text(text)
+            .font(CapsuleTypography.label)
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .frame(width: width, alignment: .leading)
+    }
+
+    private func value(_ text: String, width: CGFloat, mono: Bool = false) -> some View {
+        Text(text)
+            .font(mono ? CapsuleTypography.mono : CapsuleTypography.body)
+            .foregroundStyle(theme.palette.primaryText.color)
+            .lineLimit(1)
+            .frame(width: width, alignment: .leading)
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
 }
 
-private extension String {
-    var nilIfBlank: String? {
-        trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : self
-    }
+private struct LocalVolumeRow: Identifiable {
+    let summary: LocalVolumeSummary
+    var id: String { "volume:\(summary.id.rawValue)" }
+}
+
+private struct LocalNetworkRow: Identifiable {
+    let summary: LocalNetworkSummary
+    var id: String { "network:\(summary.id.rawValue)" }
+}
+
+private struct LocalRegistryRow: Identifiable {
+    let summary: LocalRegistrySummary
+    var id: String { "registry:\(summary.endpoint.rawValue)" }
 }

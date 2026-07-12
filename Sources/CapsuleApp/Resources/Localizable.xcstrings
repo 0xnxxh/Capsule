@@ -3649,6 +3649,526 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } }
       }
     },
+    "runtime.action.build" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Build" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "构建" } } } },
+    "runtime.action.cancelBoundary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancellation does not claim rollback. Fresh CLI truth is required before another action." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消不表示已回滚；再次操作前必须重新获取 CLI 真值。" } } } },
+    "runtime.action.cancelCleanup" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel and await cleanup" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消并等待清理" } } } },
+    "runtime.action.create" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建" } } } },
+    "runtime.action.execute" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Execute bound plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行绑定计划" } } } },
+    "runtime.action.executing.progress" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Executing the immutable typed request…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在执行不可变类型化请求…" } } } },
+    "runtime.action.executing.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Runtime action in progress" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地运行时操作进行中" } } } },
+    "runtime.action.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Runtime action blocked" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地运行时操作已阻止" } } } },
+    "runtime.action.kill" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Kill" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制终止" } } } },
+    "runtime.action.login" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Log in" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "登录" } } } },
+    "runtime.action.logout" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Log out" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出登录" } } } },
+    "runtime.action.logs" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Logs" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日志" } } } },
+    "runtime.action.openTerminal" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in Terminal" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在终端中打开" } } } },
+    "runtime.action.prepare" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "准备计划" } } } },
+    "runtime.action.preparing.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule is binding current CLI truth and exact impact." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 正在绑定当前 CLI 真值与精确影响。" } } } },
+    "runtime.action.preparing.progress" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Re-reading truth and calculating impact…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在重新读取真值并计算影响…" } } } },
+    "runtime.action.preparing.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Preparing Local Runtime plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在准备本地运行时计划" } } } },
+    "runtime.action.prune" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理未使用项" } } } },
+    "runtime.action.pull" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Pull" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拉取" } } } },
+    "runtime.action.push" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Push" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "推送" } } } },
+    "runtime.action.refresh" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新" } } } },
+    "runtime.action.refreshTruth" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh CLI truth" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新 CLI 真值" } } } },
+    "runtime.action.result.boundary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No result class implies rollback. Partial or unknown outcomes require fresh CLI truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "任何结果类别都不表示已回滚；部分或未知结果必须重新获取 CLI 真值。" } } } },
+    "runtime.action.result.executedUnconfirmed" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Executed, unconfirmed" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已执行，未确认" } } } },
+    "runtime.action.result.executedUnconfirmed.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Execution returned, but independent truth is incomplete. %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行已返回，但独立真值不完整。%@" } } } },
+    "runtime.action.result.notDispatched" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Not dispatched" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未发送" } } } },
+    "runtime.action.result.outcomeUnknown.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Dispatch may have occurred and truth is insufficient. No rollback is claimed. %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作可能已发送但真值不足，不声称已回滚。%@" } } } },
+    "runtime.action.result.partial" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Partial application" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分应用" } } } },
+    "runtime.action.result.partial.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Some requested effects are present. No rollback is claimed. %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分请求效果已出现，不声称已回滚。%@" } } } },
+    "runtime.action.result.verified" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verified" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已验证" } } } },
+    "runtime.action.result.verified.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Fresh CLI truth matches the requested operation." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "新获取的 CLI 真值与请求操作一致。" } } } },
+    "runtime.action.revealFinder" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Reveal in Finder" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在访达中显示" } } } },
+    "runtime.action.review.confirmExact" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "I reviewed the exact plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我已复核精确计划" } } } },
+    "runtime.action.review.confirmExact.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Executable, argv, resource IDs, state, dependencies, and affected count match my intent." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可执行文件、argv、资源 ID、状态、依赖和影响数量符合我的意图。" } } } },
+    "runtime.action.review.confirmImpact" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "I accept the elevated impact" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我接受高风险影响" } } } },
+    "runtime.action.review.confirmImpact.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Force, interruption, data loss, or irreversible effects may occur; cancellation does not imply rollback." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可能发生强制操作、中断、数据丢失或不可逆影响；取消不表示已回滚。" } } } },
+    "runtime.action.review.elevated" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "This plan has elevated, potentially irreversible impact." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "该计划具有高风险且可能不可逆的影响。" } } } },
+    "runtime.action.review.standard" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify the immutable request before execution." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行前请验证不可变请求。" } } } },
+    "runtime.action.run" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Run container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行容器" } } } },
+    "runtime.action.serviceStart" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan service start" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "规划启动服务" } } } },
+    "runtime.action.serviceStop" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Plan service stop" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "规划停止服务" } } } },
+    "runtime.action.start" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Start" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动" } } } },
+    "runtime.action.stop" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止" } } } },
+    "runtime.action.tag" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加标签" } } } },
+    "runtime.action.review.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review exact Local Runtime plan" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核精确的本地运行时计划" } }
+      }
+    },
+    "runtime.action.result.outcomeUnknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Outcome unknown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结果未知" } }
+      }
+    },
+    "runtime.container.state.running" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Running" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行中" } } } },
+    "runtime.container.state.stopped" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopped" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已停止" } } } },
+    "runtime.container.state.stopping" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopping" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在停止" } } } },
+    "runtime.container.state.unknown" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未知" } } } },
+    "runtime.dashboard.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The same per-domain runtime snapshots summarized without optimistic mutation." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "汇总同一组逐域运行时快照，不做乐观更新。" } } } },
+    "runtime.dashboard.schema" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Capability schema" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "能力结构版本" } } } },
+    "runtime.dashboard.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Runtime overview" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行时概览" } } } },
+    "runtime.diagnostics.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview the allowlisted, privacy-safe summary before export." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出前预览白名单内的隐私安全摘要。" } } } },
+    "runtime.diagnostics.excluded" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Excluded" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "排除内容" } } } },
+    "runtime.diagnostics.export" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Export diagnostics" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出诊断" } } } },
+    "runtime.diagnostics.format" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Format" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "格式" } } } },
+    "runtime.diagnostics.hide" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Hide preview" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "隐藏预览" } } } },
+    "runtime.diagnostics.included" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Included" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "包含内容" } } } },
+    "runtime.diagnostics.preview" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview contents" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览内容" } } } },
+    "runtime.diagnostics.preview.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Runtime items, History target values, paths, commands, output, and secrets remain excluded." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行时项目、历史目标值、路径、命令、输出和秘密始终排除。" } } } },
+    "runtime.diagnostics.preview.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Preview required" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "需要先预览" } } } },
+    "runtime.diagnostics.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy-safe diagnostics" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "隐私安全诊断" } } } },
+    "runtime.discovery.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Bound host, binary, CLI, service, capabilities, and running-resource truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "绑定主机、二进制、CLI、服务、能力与运行资源真值。" } } } },
+    "runtime.discovery.idle" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Discovery has not run." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未运行发现。" } } } },
+    "runtime.discovery.loading" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading local CLI, service, and capabilities…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在读取本地 CLI、服务和能力…" } } } },
+    "runtime.discovery.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Discovery" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发现" } } } },
+    "runtime.empty.filter.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Change or clear the filter to see runtime truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改或清除筛选条件以查看运行时真值。" } } } },
+    "runtime.empty.refresh.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Local Runtime to bind current CLI truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新本地运行时以绑定当前 CLI 真值。" } } } },
+    "runtime.empty.refresh.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Runtime truth not loaded" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未加载运行时真值" } } } },
+    "runtime.empty.resource.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The current typed CLI snapshot contains no resources in this domain." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前类型化 CLI 快照在此域中没有资源。" } } } },
+    "runtime.empty.resource.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No current resources" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前没有资源" } } } },
+    "runtime.empty.filter.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching resources" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的资源" } }
+      }
+    },
+    "runtime.fact.affectedCount" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Affected count" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "影响数量" } } } },
+    "runtime.fact.arguments" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Arguments" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "参数" } } } },
+    "runtime.fact.binary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Binary" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "二进制" } } } },
+    "runtime.fact.cli" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI" } } } },
+    "runtime.fact.dataLoss" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Data-loss risk" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据丢失风险" } } } },
+    "runtime.fact.dependencies" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Dependencies" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "依赖" } } } },
+    "runtime.fact.executable" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Executable" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可执行文件" } } } },
+    "runtime.fact.force" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Force" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制" } } } },
+    "runtime.fact.gateway" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Gateway" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网关" } } } },
+    "runtime.fact.host" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Host" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机" } } } },
+    "runtime.fact.inUse" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "In use" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在使用" } } } },
+    "runtime.fact.mounts" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Mounts" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "挂载" } } } },
+    "runtime.fact.networks" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Networks" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络" } } } },
+    "runtime.fact.operation" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Operation" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作" } } } },
+    "runtime.fact.platform" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Platform" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "平台" } } } },
+    "runtime.fact.readOnly" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Read only" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只读" } } } },
+    "runtime.fact.running" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Running" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行中" } } } },
+    "runtime.fact.sampled" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样时间" } } } },
+    "runtime.fact.secretOwner" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Secret owner" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "秘密所有者" } } } },
+    "runtime.fact.service" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Service" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务" } } } },
+    "runtime.fact.source" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Source" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "来源" } } } },
+    "runtime.fact.targets" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Targets" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标" } } } },
+    "runtime.failure.recovery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh CLI truth and prepare a new immutable plan." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新 CLI 真值并准备新的不可变计划。" } } } },
+    "runtime.failure.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Runtime unavailable" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地运行时不可用" } } } },
+    "runtime.failure.auditPersistence" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Required Audit evidence could not be persisted." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法持久化必需的审计证据。" } }
+      }
+    },
+    "runtime.failure.buildReadiness" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Builder, base-image, kernel, or content readiness is incomplete." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "构建器、基础镜像、内核或内容尚未就绪。" } }
+      }
+    },
+    "runtime.failure.command" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The CLI exited with status %d." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI 以状态码 %d 退出。" } }
+      }
+    },
+    "runtime.failure.confirmationMismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirmation no longer matches the immutable plan." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认信息已不再匹配不可变计划。" } }
+      }
+    },
+    "runtime.failure.confirmationRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review and acknowledge the exact plan and elevated impact." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请复核并确认精确计划及高风险影响。" } }
+      }
+    },
+    "runtime.failure.fixtureUnauthorized" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The requested fixture roots are not run-ID scoped." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请求的 fixture 根目录未限定到本次运行 ID。" } }
+      }
+    },
+    "runtime.failure.impactUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exact affected resources could not be established." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法确定确切受影响资源。" } }
+      }
+    },
+    "runtime.failure.invalidRequest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The typed request is invalid. No command was dispatched." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类型化请求无效，未发送任何命令。" } }
+      }
+    },
+    "runtime.failure.planExpired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The plan expired. Refresh and prepare it again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计划已过期，请刷新并重新准备。" } }
+      }
+    },
+    "runtime.failure.process.cancelled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The operation was cancelled. Cancellation does not imply rollback." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作已取消；取消不表示已回滚。" } }
+      }
+    },
+    "runtime.failure.process.forbiddenExecutable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The executable identity is not allowed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不允许该可执行文件身份。" } }
+      }
+    },
+    "runtime.failure.process.invalidEncoding" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI output was not valid UTF-8." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI 输出不是有效的 UTF-8。" } }
+      }
+    },
+    "runtime.failure.process.invalidEnvironment" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The allowlisted process environment is invalid." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "白名单进程环境无效。" } }
+      }
+    },
+    "runtime.failure.process.invalidOutputPolicy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The bounded output policy is invalid." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "有界输出策略无效。" } }
+      }
+    },
+    "runtime.failure.process.invalidRequest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The local process request is invalid." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地进程请求无效。" } }
+      }
+    },
+    "runtime.failure.process.ioFailure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local process I/O failed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地进程 I/O 失败。" } }
+      }
+    },
+    "runtime.failure.process.launchFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The typed executable could not be launched." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法启动类型化可执行文件。" } }
+      }
+    },
+    "runtime.failure.process.outputLimit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The bounded output limit was exceeded." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超过有界输出限制。" } }
+      }
+    },
+    "runtime.failure.process.timedOut" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The operation timed out; its outcome requires fresh truth." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作超时，结果需要重新获取当前真值。" } }
+      }
+    },
+    "runtime.failure.protectedResource" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The runtime protects this resource from deletion." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行时保护该资源，禁止删除。" } }
+      }
+    },
+    "runtime.failure.registryUnauthorized" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authenticated transfer is allowed only for a bound loopback fixture; unclassified targets remain blocked." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "认证传输仅允许绑定的回环 fixture；未分类目标继续阻止。" } }
+      }
+    },
+    "runtime.failure.requestMismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The process result did not match the typed request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "进程结果与类型化请求不匹配。" } }
+      }
+    },
+    "runtime.failure.requestStale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The request is stale. Refresh CLI truth and prepare a new plan." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请求已过期，请刷新 CLI 真值并准备新计划。" } }
+      }
+    },
+    "runtime.failure.resourceInUse" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The resource is attached to a container. No command was dispatched." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资源已附加到容器，未发送任何命令。" } }
+      }
+    },
+    "runtime.failure.serviceReadiness" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local vminit and kernel readiness were not proven; network installation is blocked." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未证明本地 vminit 与内核已就绪；网络安装被阻止。" } }
+      }
+    },
+    "runtime.failure.serviceUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The required service state is unavailable." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "所需服务状态不可用。" } }
+      }
+    },
+    "runtime.failure.stateDrift" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI, service, capability, dependency, or resource identity drifted." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI、服务、能力、依赖或资源身份已发生漂移。" } }
+      }
+    },
+    "runtime.failure.truthUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current CLI truth could not be established." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法建立当前 CLI 真值。" } }
+      }
+    },
+    "runtime.failure.unsafeBuildContext" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The build context failed path, size, symlink, or secret-file checks." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "构建上下文未通过路径、大小、符号链接或秘密文件检查。" } }
+      }
+    },
+    "runtime.failure.unsupportedCapability" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The bound CLI does not prove capability %@." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "绑定的 CLI 未证明能力 %@。" } }
+      }
+    },
+    "runtime.failure.verification" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The command ran, but fresh CLI truth did not verify it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令已执行，但新获取的 CLI 真值未验证成功。" } }
+      }
+    },
+    "runtime.field.account" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "账户" } } } },
+    "runtime.field.arguments" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Init arguments, one per line" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "初始化参数，每行一个" } } } },
+    "runtime.field.buildContext" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Absolute build context" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "绝对构建上下文路径" } } } },
+    "runtime.field.containerID" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Exact container ID" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "精确容器 ID" } } } },
+    "runtime.field.hostOnly" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Host-only network" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅主机网络" } } } },
+    "runtime.field.hostOnly.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Do not expose this network beyond the local host." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不将此网络暴露到本地主机之外。" } } } },
+    "runtime.field.image" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像" } } } },
+    "runtime.field.image.select" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Select a current image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "选择当前镜像" } } } },
+    "runtime.field.imageReference" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Image reference" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像引用" } } } },
+    "runtime.field.ipv4" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Optional IPv4 CIDR" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可选 IPv4 CIDR" } } } },
+    "runtime.field.ipv6" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Optional IPv6 CIDR" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可选 IPv6 CIDR" } } } },
+    "runtime.field.networkName" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Network name" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络名称" } } } },
+    "runtime.field.noCache" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Disable build cache" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "禁用构建缓存" } } } },
+    "runtime.field.noCache.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Rebuild every layer from the validated context." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从已验证上下文重新构建每一层。" } } } },
+    "runtime.field.optionalSize" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Optional size in bytes" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可选大小（字节）" } } } },
+    "runtime.field.registryEndpoint" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Registry endpoint" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Registry 端点" } } } },
+    "runtime.field.registrySecret" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "One-time registry secret" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "一次性 Registry 秘密" } } } },
+    "runtime.field.registrySecret.hint" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Copied once, cleared before async execution, and sent only through stdin." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅复制一次，异步执行前清空，并且只通过 stdin 发送。" } } } },
+    "runtime.field.resultTag" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Result tag" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结果标签" } } } },
+    "runtime.field.scheme" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Scheme" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "协议" } } } },
+    "runtime.field.sourceImage" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Source image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "源镜像" } } } },
+    "runtime.field.targetTag" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Target tag" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标标签" } } } },
+    "runtime.field.volumeName" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume name" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卷名称" } } } },
+    "runtime.fixture.warning" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Controlled fixture truth — no developer Apple container runtime is targeted." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "受控 fixture 真值——不会针对开发者的 Apple container 运行时。" } } } },
+    "runtime.form.containerRun.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare an exact typed run request from a current image." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "从当前镜像准备精确的类型化运行请求。" } } } },
+    "runtime.form.containerRun.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Run container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行容器" } } } },
+    "runtime.form.imageBuild.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The context is validated for path, size, symlinks, and secret files before dispatch." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发送前会验证上下文的路径、大小、符号链接和秘密文件。" } } } },
+    "runtime.form.imageBuild.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Build image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "构建镜像" } } } },
+    "runtime.form.imagePull.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare a typed pull request under the proven registry boundary." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在已证明的 Registry 边界内准备类型化拉取请求。" } } } },
+    "runtime.form.imagePull.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Pull image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拉取镜像" } } } },
+    "runtime.form.imageTag.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Bind a new reference to the selected current image identity." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为选定的当前镜像身份绑定新引用。" } } } },
+    "runtime.form.imageTag.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为镜像添加标签" } } } },
+    "runtime.form.networkCreate.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare a typed network create plan from explicit addressing options." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "根据明确的寻址选项准备类型化网络创建计划。" } } } },
+    "runtime.form.networkCreate.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create network" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建网络" } } } },
+    "runtime.form.registryLogin.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Secret input appears only in review and is consumed once through stdin." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "秘密输入仅在复核时出现，并通过 stdin 一次性消费。" } } } },
+    "runtime.form.registryLogin.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Log in to registry" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "登录 Registry" } } } },
+    "runtime.form.volumeCreate.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare a typed volume create plan with an optional bounded size." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "准备带可选有界大小的类型化卷创建计划。" } } } },
+    "runtime.form.volumeCreate.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create volume" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建卷" } } } },
+    "runtime.status.lastKnown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last known" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次已知" } }
+      }
+    },
+    "runtime.diagnostics.excluded.host" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Host identity" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机身份" } } } },
+    "runtime.diagnostics.excluded.inspectPayload" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspect payload" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Inspect 数据" } } } },
+    "runtime.diagnostics.excluded.ipAddress" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "IP address" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "IP 地址" } } } },
+    "runtime.diagnostics.excluded.path" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Local path" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地路径" } } } },
+    "runtime.diagnostics.excluded.rawCommand" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Raw command" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "原始命令" } } } },
+    "runtime.diagnostics.excluded.rawOutput" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Raw output" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "原始输出" } } } },
+    "runtime.diagnostics.excluded.secret" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Secret" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "秘密" } } } },
+    "runtime.diagnostics.excluded.username" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Username" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "用户名" } } } },
+    "runtime.diagnostics.section.historySummary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "History summary" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "历史摘要" } } } },
+    "runtime.diagnostics.section.privacyManifest" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Privacy manifest" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "隐私清单" } } } },
+    "runtime.diagnostics.section.runtimeSummary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Runtime summary" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行时摘要" } } } },
+    "runtime.history.action.containerDelete" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除容器" } } } },
+    "runtime.history.action.containerKill" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Kill container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制终止容器" } } } },
+    "runtime.history.action.containerRun" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Run container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行容器" } } } },
+    "runtime.history.action.containerStart" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Start container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动容器" } } } },
+    "runtime.history.action.containerStop" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop container" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止容器" } } } },
+    "runtime.history.action.imageBuild" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Build image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "构建镜像" } } } },
+    "runtime.history.action.imageDelete" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除镜像" } } } },
+    "runtime.history.action.imagePrune" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune images" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理镜像" } } } },
+    "runtime.history.action.imagePull" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Pull image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拉取镜像" } } } },
+    "runtime.history.action.imagePush" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Push image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "推送镜像" } } } },
+    "runtime.history.action.imageTag" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为镜像添加标签" } } } },
+    "runtime.history.action.networkCreate" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create network" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建网络" } } } },
+    "runtime.history.action.networkDelete" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete network" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除网络" } } } },
+    "runtime.history.action.networkPrune" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune networks" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理网络" } } } },
+    "runtime.history.action.registryLogin" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Registry login" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Registry 登录" } } } },
+    "runtime.history.action.registryLogout" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Registry logout" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Registry 退出" } } } },
+    "runtime.history.action.systemStart" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Start service" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动服务" } } } },
+    "runtime.history.action.systemStop" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop service" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止服务" } } } },
+    "runtime.history.action.volumeCreate" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Create volume" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建卷" } } } },
+    "runtime.history.action.volumeDelete" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Delete volume" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "删除卷" } } } },
+    "runtime.history.action.volumePrune" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune volumes" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理卷" } } } },
+    "runtime.history.outcome.executedUnconfirmed" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Executed, unconfirmed" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已执行，未确认" } } } },
+    "runtime.history.outcome.notDispatched" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Not dispatched" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未发送" } } } },
+    "runtime.history.outcome.outcomeUnknown" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Outcome unknown" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结果未知" } } } },
+    "runtime.history.outcome.partialApplication" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Partial application" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分应用" } } } },
+    "runtime.history.outcome.verified" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verified" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已验证" } } } },
+    "runtime.history.clear" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear history" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除历史" } } } },
+    "runtime.history.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "User-visible typed outcomes only; raw commands, output, inspect payloads, stdin, and secrets are never stored here." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这里只保存用户可见的类型化结果；原始命令、输出、inspect 数据、stdin 和秘密绝不存储。" } } } },
+    "runtime.history.empty" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching history" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的历史" } } } },
+    "runtime.history.empty.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Change the action or outcome filter to inspect retained typed results." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更改操作或结果筛选条件以查看保留的类型化结果。" } } } },
+    "runtime.history.export" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Export filtered" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "导出筛选结果" } } } },
+    "runtime.history.filter.action" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Action" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作" } } } },
+    "runtime.history.filter.allActions" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "All actions" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部操作" } } } },
+    "runtime.history.filter.allOutcomes" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "All outcomes" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "全部结果" } } } },
+    "runtime.history.filter.outcome" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Outcome" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结果" } } } },
+    "runtime.history.persistenceFailure" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "A runtime outcome was observed, but its History entry could not be persisted." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已观察到运行时结果，但无法持久化对应历史记录。" } } } },
+    "runtime.history.retention" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Retention" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保留数量" } } } },
+    "runtime.history.saveRetention" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Save retention" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存保留设置" } } } },
+    "runtime.history.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Command history" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令历史" } } } },
+    "runtime.impact.irreversible" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Irreversible" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可逆" } } } },
+    "runtime.impact.reversible" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Reversible" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可恢复" } } } },
+    "runtime.inspector.container" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Container details" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器详情" } } } },
+    "runtime.inspector.image" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Image details" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像详情" } } } },
+    "runtime.inspector.network" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Network details" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络详情" } } } },
+    "runtime.inspector.registry" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Registry metadata" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Registry 元数据" } } } },
+    "runtime.inspector.volume" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Volume details" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卷详情" } } } },
+    "runtime.loading.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspecting current resource truth…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在检查当前资源真值…" } } } },
+    "runtime.loading.resources" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading typed resource truth…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在读取类型化资源真值…" } } } },
+    "runtime.logs.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Bounded logs" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "有界日志" } } } },
+    "runtime.logs.truncated" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Output truncated at the configured bound" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出已在配置边界处截断" } } } },
+    "runtime.logs.waiting" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for bounded output…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在等待有界输出…" } } } },
+    "runtime.presets.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved typed inputs never include registry secrets." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保存的类型化输入绝不包含 Registry 秘密。" } } } },
+    "runtime.presets.empty" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No typed presets." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有类型化预设。" } } } },
+    "runtime.presets.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Saved presets" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已保存预设" } } } },
+    "runtime.reason.binaryMissing" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "container CLI is missing." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "缺少 container CLI。" } } } },
+    "runtime.reason.cancelled" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "the read was cancelled." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "读取已取消。" } } } },
+    "runtime.reason.capabilityUnavailable" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "the required CLI capability is unavailable." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "所需 CLI 能力不可用。" } } } },
+    "runtime.reason.commandFailed" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "the typed CLI read failed." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类型化 CLI 读取失败。" } } } },
+    "runtime.reason.parserFailure" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "the CLI JSON did not match a proven schema." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI JSON 不符合已证明的结构。" } } } },
+    "runtime.reason.serviceNotRunning" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "the Apple container service is not running." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Apple container 服务未运行。" } } } },
+    "runtime.registry.secretBoundary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Apple Keychain owns stored registry secrets. Capsule shows endpoint/account metadata only and never reads existing secret values." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Apple 钥匙串拥有已存储的 Registry 秘密；Capsule 只显示端点/账户元数据，绝不读取既有秘密值。" } } } },
+    "runtime.registry.secretOwner.value" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Apple Keychain" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Apple 钥匙串" } } } },
+    "runtime.registry.scheme.auto" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Auto" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自动" } } } },
+    "runtime.registry.scheme.http" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "HTTP (loopback only)" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "HTTP（仅回环）" } } } },
+    "runtime.registry.scheme.https" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "HTTPS" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "HTTPS" } } } },
+    "runtime.risk.elevated" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Elevated risk" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "高风险" } } } },
+    "runtime.risk.standard" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Standard risk" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标准风险" } } } },
+    "runtime.sample.format" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI %@ · sampled %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI %@ · 采样于 %@" } } } },
+    "runtime.search.clear" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear filter" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除筛选" } } } },
+    "runtime.search.label" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Filter resources" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "筛选资源" } } } },
+    "runtime.search.placeholder" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Filter by identity or state" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "按身份或状态筛选" } } } },
+    "runtime.status.current" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Current" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前" } } } },
+    "runtime.status.current.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI truth was read successfully." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已成功读取 CLI 真值。" } } } },
+    "runtime.status.lastKnown.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Only retained Last-Known values are shown: %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅显示保留的上次已知值：%@" } } } },
+    "runtime.status.partial" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Partial parse" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "部分解析" } } } },
+    "runtime.status.partial.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Valid resources are shown; malformed CLI items were excluded." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示有效资源，格式错误的 CLI 项目已排除。" } } } },
+    "runtime.status.stale" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已过期" } } } },
+    "runtime.status.stale.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Displayed current values are stale: %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "显示的当前值已过期：%@" } } } },
+    "runtime.status.unavailable" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unavailable" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可用" } } } },
+    "runtime.status.unavailable.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No current resource truth: %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有当前资源真值：%@" } } } },
+    "runtime.status.unknown" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Unknown" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未知" } } } },
+    "runtime.status.unknown.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The CLI result could not be classified safely." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法安全分类 CLI 结果。" } } } },
+    "runtime.workbench.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local Runtime" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地运行时" } }
+      }
+    },
+    "runtime.system.boundTruth" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Actions use the same bound binary, CLI surface, service, and sampled truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作使用同一组绑定的二进制、CLI 表面、服务与采样真值。" } } } },
+    "runtime.system.boundary.scope" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Machine, builder, DNS, kernel, arbitrary property mutation, and arbitrary CLI execution remain out of scope." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "机器、构建器、DNS、内核、任意属性修改和任意 CLI 执行仍不在范围内。" } } } },
+    "runtime.system.boundary.secret" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Registry secrets remain owned by Apple Keychain; Capsule never reads, imports, displays, or persists existing values." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Registry 秘密仍由 Apple 钥匙串拥有；Capsule 从不读取、导入、显示或持久化既有值。" } } } },
+    "runtime.system.boundary.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Execution boundary" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行边界" } } } },
+    "runtime.system.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Start and stop are high-gate typed operations. Start requires proven local vminit and kernel readiness." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动和停止是高门槛类型化操作；启动要求已证明本地 vminit 与内核就绪。" } } } },
+    "runtime.system.refreshRequired" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh to bind service truth." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请刷新以绑定服务真值。" } } } },
+    "runtime.system.refreshing" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Refreshing service and resource truth…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在刷新服务与资源真值…" } } } },
+    "runtime.system.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "System service" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "系统服务" } } } },
+    "runtime.table.account" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Account" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "账户" } } } },
+    "runtime.table.attachments" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Attachments" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "附加项" } } } },
+    "runtime.table.attachments.format" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%d mounts · %d networks" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%d 挂载 · %d 网络" } } } },
+    "runtime.table.cpu" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } } } },
+    "runtime.table.cpuTime" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CPU time" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CPU 时间" } } } },
+    "runtime.value.milliseconds" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ ms" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ 毫秒" } } } },
+    "runtime.value.seconds" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ s" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ 秒" } } } },
+    "runtime.table.current" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Current" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前" } } } },
+    "runtime.table.digest" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Digest" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "摘要" } } } },
+    "runtime.table.domain" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Domain" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "域" } } } },
+    "runtime.table.driver" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Driver" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "驱动" } } } },
+    "runtime.table.endpoint" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Endpoint" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "端点" } } } },
+    "runtime.table.format" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Format" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "格式" } } } },
+    "runtime.table.id" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "ID" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "ID" } } } },
+    "runtime.table.image" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Image" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像" } } } },
+    "runtime.table.ipv4" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "IPv4 subnet" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "IPv4 子网" } } } },
+    "runtime.table.ipv6" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "IPv6 subnet" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "IPv6 子网" } } } },
+    "runtime.table.issues" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Issues" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "问题" } } } },
+    "runtime.table.kind" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Kind" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类型" } } } },
+    "runtime.table.lastKnown" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Last known" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "上次已知" } } } },
+    "runtime.table.memory" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Memory" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "内存" } } } },
+    "runtime.table.mode" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Mode" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "模式" } } } },
+    "runtime.table.modified" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Modified" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修改时间" } } } },
+    "runtime.table.name" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Name" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "名称" } } } },
+    "runtime.table.plugin" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Plugin" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "插件" } } } },
+    "runtime.table.reference" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Reference" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "引用" } } } },
+    "runtime.table.size" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Size" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大小" } } } },
+    "runtime.table.state" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "State" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } } } },
+    "runtime.table.variants" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Variants" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "变体" } } } },
+    "runtime.update.asset" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Signed asset" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "签名资源" } } } },
+    "runtime.update.check" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Check signed update" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查签名更新" } } } },
+    "runtime.update.confirm.admin" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "I understand administrator authorization is required" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我了解需要管理员授权" } } } },
+    "runtime.update.confirm.admin.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "System Installer will request authorization; Capsule does not bypass it." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "系统安装器会请求授权；Capsule 不会绕过该授权。" } } } },
+    "runtime.update.confirm.interruption" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "I understand the service interruption" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我了解服务中断影响" } } } },
+    "runtime.update.confirm.interruption.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "The service must be stopped explicitly and running containers may be interrupted." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "必须明确停止服务，运行中的容器可能被中断。" } } } },
+    "runtime.update.confirm.preview" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "I reviewed the exact update plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我已复核精确更新计划" } } } },
+    "runtime.update.confirm.preview.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Version, Apple source, signed asset, digest, and verification match my intent." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "版本、Apple 来源、签名资源、摘要和验证符合我的意图。" } } } },
+    "runtime.update.current" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Current" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前版本" } } } },
+    "runtime.update.execute" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify and open Installer" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "验证并打开安装器" } } } },
+    "runtime.update.executing.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule verifies the signed package before System Installer handoff." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 会在交给系统安装器前验证签名软件包。" } } } },
+    "runtime.update.executing.progress" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Verifying package and opening System Installer…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在验证软件包并打开系统安装器…" } } } },
+    "runtime.update.executing.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Signed update in progress" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "签名更新进行中" } } } },
+    "runtime.update.expires" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Expires" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "过期时间" } } } },
+    "runtime.update.failed.recovery" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No successful update is claimed. Refresh discovery and prepare a new plan." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不声称更新成功；请刷新发现并准备新计划。" } } } },
+    "runtime.update.failed.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Update blocked" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新已阻止" } } } },
+    "runtime.update.failure.unexpected" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "An unexpected Local Runtime error occurred. No success is claimed." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "发生意外的本地运行时错误，不声称成功。" } } } },
+    "runtime.update.prepareAgain" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Prepare again" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新准备" } } } },
+    "runtime.update.preparing.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Official Apple metadata is read only when you request a plan." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "只有在你请求计划时才读取 Apple 官方元数据。" } } } },
+    "runtime.update.preparing.progress" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Binding current runtime and Apple metadata…" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在绑定当前运行时与 Apple 元数据…" } } } },
+    "runtime.update.preparing.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Preparing signed update" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在准备签名更新" } } } },
+    "runtime.update.result.boundary" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancellation and uncertainty never imply rollback. Re-run discovery before another plan." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消和不确定性绝不表示已回滚；再次规划前请重新发现。" } } } },
+    "runtime.update.result.partial" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Partial update observed" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "观察到部分更新" } } } },
+    "runtime.update.result.partial.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI and package receipt disagree. Do not retry until current truth is understood." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI 与软件包收据不一致；在理解当前真值前不要重试。" } } } },
+    "runtime.update.result.unconfirmed" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Installer opened; truth unconfirmed" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装器已打开，真值未确认" } } } },
+    "runtime.update.result.unconfirmed.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Installer accepted the package, but verification is incomplete. %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装器已接受软件包，但验证不完整。%@" } } } },
+    "runtime.update.result.unknown" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Update outcome unknown" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新结果未知" } } } },
+    "runtime.update.result.unknown.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Installer may have run, but post-update truth is unavailable. %@" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安装器可能已运行，但更新后真值不可用。%@" } } } },
+    "runtime.update.result.verified" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Update verified" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "更新已验证" } } } },
+    "runtime.update.result.verified.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI, package receipt, service, and smoke truth match the target." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI、软件包收据、服务与 smoke 真值均匹配目标。" } } } },
+    "runtime.update.review.detail" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Review exact version, official source, digest, interruption, authorization, and verification." } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核精确版本、官方来源、摘要、中断、授权与验证。" } } } },
+    "runtime.update.review.title" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Review signed update plan" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "复核签名更新计划" } } } },
+    "runtime.update.runningCount" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Affected running containers" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "受影响的运行中容器" } } } },
+    "runtime.update.source" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Official source" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "官方来源" } } } },
+    "runtime.update.target" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Target" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标版本" } } } },
+    "runtime.value.anonymous" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Anonymous" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "匿名" } } } },
+    "runtime.value.builtin" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Built in" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "内置" } } } },
+    "runtime.value.custom" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Custom" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "自定义" } } } },
+    "runtime.value.named" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Named" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命名" } } } },
+    "runtime.value.no" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "No" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "否" } } } },
+    "runtime.value.notInstalled" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Not installed" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未安装" } } } },
+    "runtime.value.yes" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Yes" } }, "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "是" } } } },
     "status.healthy" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Healthy" } },

@@ -11,30 +11,31 @@ struct CapsuleApp: App {
     @AppStorage(AppPreferenceKeys.language)
     private var languageRawValue = AppLanguage.system.rawValue
     private let galleryFixture = DesignSystemGalleryFixture.current
-    private let remoteDockerFixtureEnabled: Bool
-    private let remoteDockerFixtureAppearance: AppearanceMode
-    private let remoteDockerFixtureLanguage: AppLanguage
+    private let visualFixture: VisualUIFixtureConfiguration
 
     @MainActor
     init() {
         let environment = ProcessInfo.processInfo.environment
-        let enabled = environment[
-            "CAPSULE_REMOTE_DOCKER_UI_FIXTURE"
-        ] == "1"
-        let appModel = AppModel(autoReload: !enabled)
-        if enabled {
-            RemoteDockerUIFixture.applyIfEnabled(to: appModel)
+        let fixture = VisualUIFixtureConfiguration(environment: environment)
+        let appModel = AppModel(autoReload: !fixture.isEnabled)
+        if fixture.kind == .remoteDocker {
+            RemoteDockerUIFixture.applyIfEnabled(
+                to: appModel,
+                environment: environment
+            )
+        } else if fixture.kind == .localRuntime {
+            do {
+                try LocalRuntimeUIFixture.applyIfEnabled(
+                    to: appModel,
+                    environment: environment
+                )
+            } catch {
+                appModel.startupBlocker = "Capsule could not create the controlled Local Runtime UI fixture."
+                appModel.isReady = true
+            }
         }
         _model = StateObject(wrappedValue: appModel)
-        remoteDockerFixtureEnabled = enabled
-        remoteDockerFixtureAppearance = AppearanceMode(
-            storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_THEME"]
-                ?? AppearanceMode.dark.rawValue
-        )
-        remoteDockerFixtureLanguage = AppLanguage(
-            storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_LANGUAGE"]
-                ?? AppLanguage.english.rawValue
-        )
+        visualFixture = fixture
     }
 
     var body: some Scene {
@@ -44,7 +45,10 @@ struct CapsuleApp: App {
                     ComponentGallery()
                         .dynamicTypeSize(galleryFixture.dynamicTypeSize)
                 } else {
-                    WorkspaceView(model: model)
+                    WorkspaceView(
+                        model: model,
+                        visualFixture: visualFixture
+                    )
                 }
             }
                 .frame(
@@ -52,18 +56,18 @@ struct CapsuleApp: App {
                     minHeight: 480
                 )
                 .preferredColorScheme(
-                    remoteDockerFixtureEnabled
-                        ? remoteDockerFixtureAppearance.preferredColorScheme
+                    visualFixture.isEnabled
+                        ? visualFixture.appearance.preferredColorScheme
                         : appearanceMode.preferredColorScheme
                 )
                 .environment(
                     \.locale,
-                    remoteDockerFixtureEnabled
-                        ? remoteDockerFixtureLanguage.locale
+                    visualFixture.isEnabled
+                        ? visualFixture.language.locale
                         : language.locale
                 )
                 .task(id: scenePhase) {
-                    if !remoteDockerFixtureEnabled {
+                    if !visualFixture.isEnabled {
                         await model.handleScenePhase(scenePhase)
                     }
                 }
@@ -96,7 +100,7 @@ struct CapsuleApp: App {
                 ) {
                     Task {
                         if model.destination == .localRuntime {
-                            await model.refreshLocalRuntime()
+                            await refreshLocalRuntime()
                         } else {
                             await model.refreshSelectedHost()
                         }
@@ -147,9 +151,70 @@ struct CapsuleApp: App {
     }
 
     private func copy(_ key: String) -> String {
-        CapsuleCopy.localized(key, locale: language.locale)
+        CapsuleCopy.localized(
+            key,
+            locale: visualFixture.isEnabled
+                ? visualFixture.language.locale
+                : language.locale
+        )
     }
 
+    @MainActor
+    private func refreshLocalRuntime() async {
+        if visualFixture.kind == .localRuntime {
+            do {
+                try LocalRuntimeUIFixture.applyIfEnabled(to: model)
+            } catch {
+                model.show(error)
+            }
+        } else {
+            await model.refreshLocalRuntime()
+        }
+    }
+}
+
+struct VisualUIFixtureConfiguration {
+    enum Kind: Equatable {
+        case none
+        case remoteDocker
+        case localRuntime
+    }
+
+    let kind: Kind
+    let appearance: AppearanceMode
+    let language: AppLanguage
+
+    var isEnabled: Bool { kind != .none }
+
+    init(environment: [String: String]) {
+        if environment["CAPSULE_LOCAL_RUNTIME_UI_FIXTURE"] == "1" {
+            kind = .localRuntime
+            appearance = AppearanceMode(
+                storedValue: environment["CAPSULE_LOCAL_RUNTIME_UI_THEME"]
+                    ?? AppearanceMode.dark.rawValue
+            )
+            language = AppLanguage(
+                storedValue: environment["CAPSULE_LOCAL_RUNTIME_UI_LANGUAGE"]
+                    ?? AppLanguage.english.rawValue
+            )
+        } else if environment["CAPSULE_REMOTE_DOCKER_UI_FIXTURE"] == "1" {
+            kind = .remoteDocker
+            appearance = AppearanceMode(
+                storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_THEME"]
+                    ?? AppearanceMode.dark.rawValue
+            )
+            language = AppLanguage(
+                storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_LANGUAGE"]
+                    ?? AppLanguage.english.rawValue
+            )
+        } else {
+            kind = .none
+            appearance = .system
+            language = .system
+        }
+    }
+
+    static let current = Self(environment: ProcessInfo.processInfo.environment)
 }
 
 struct DesignSystemGalleryFixture {

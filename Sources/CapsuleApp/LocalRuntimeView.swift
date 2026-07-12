@@ -3,24 +3,61 @@ import SwiftUI
 
 struct LocalRuntimeView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
-    @State private var previewConfirmed = false
-    @State private var interruptionConfirmed = false
-    @State private var administratorAcknowledged = false
+    let visualFixture: VisualUIFixtureConfiguration
+    @State private var selection: LocalRuntimeResourceSelection?
+    @State private var query = ""
+    @State private var mutationDraft: LocalRuntimeMutationDraft?
+
+    init(
+        model: AppModel,
+        section: LocalRuntimeSection,
+        visualFixture: VisualUIFixtureConfiguration = .current
+    ) {
+        self.model = model
+        self.section = section
+        self.visualFixture = visualFixture
+    }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                header
+        GeometryReader { proxy in
+            let layout = LocalRuntimeWorkbenchLayout(width: proxy.size.width)
+            let workbench = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                toolbar
                 fixtureWarning
-                sectionContent
+                sectionContent(layout: layout)
             }
-            .padding(22)
-            .frame(maxWidth: 920, alignment: .leading)
+            .padding(CapsuleSpacing.md)
+            .accessibilityIdentifier("local-runtime-workbench")
+            ZStack {
+                if actionOverlayVisible || updateOverlayVisible {
+                    workbench
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                } else {
+                    workbench
+                }
+                LocalRuntimeActionView(model: model)
+                LocalRuntimeUpdateOverlay(model: model)
+            }
+            .background(theme.palette.mainBackground.color)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Theme.canvas)
+        .sheet(item: $mutationDraft) { draft in
+            LocalRuntimeMutationForm(
+                model: model,
+                draft: draft,
+                cancel: { mutationDraft = nil }
+            )
+        }
+        .onChange(of: section) { _, _ in
+            selection = nil
+            query = ""
+        }
         .task {
+            if visualFixture.kind == .localRuntime { return }
             if model.localRuntimeDependencies.runsUISmoke {
                 await model.runLocalRuntimeUISmoke()
             } else {
@@ -30,220 +67,294 @@ struct LocalRuntimeView: View {
         .accessibilityIdentifier("local-runtime-view")
     }
 
-    @ViewBuilder
-    private var sectionContent: some View {
-        switch section {
-        case .dashboard:
-            discoveryCard
-            LocalRuntimeDashboardHistoryView(
-                model: model,
-                sections: [.dashboard]
-            )
-        case .containers:
-            LocalRuntimeResourcesView(model: model, section: .containers)
-        case .images:
-            LocalRuntimeResourcesView(model: model, section: .images)
-        case .volumes:
-            LocalRuntimeManagedResourcesView(model: model, section: .volumes)
-        case .networks:
-            LocalRuntimeManagedResourcesView(model: model, section: .networks)
-        case .registries:
-            LocalRuntimeManagedResourcesView(model: model, section: .registries)
-        case .system:
-            LocalRuntimeCoreView(model: model, section: .system)
-            updateCard
-        case .history:
-            LocalRuntimeDashboardHistoryView(model: model, sections: [.history])
-        case .diagnostics:
-            LocalRuntimeDashboardHistoryView(
-                model: model,
-                sections: [.diagnostics]
-            )
+    private var toolbar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: CapsuleSpacing.sm) {
+                titleBlock
+                Spacer(minLength: CapsuleSpacing.sm)
+                sampleLabel
+                if isResourceSection { searchField.frame(width: 190) }
+                sectionActions
+                refreshButton
+            }
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                HStack(spacing: CapsuleSpacing.sm) {
+                    titleBlock
+                    Spacer(minLength: CapsuleSpacing.xs)
+                    sectionActions
+                    refreshButton
+                }
+                HStack(spacing: CapsuleSpacing.sm) {
+                    if isResourceSection { searchField }
+                    sampleLabel
+                }
+            }
         }
-        LocalRuntimeActionView(model: model)
     }
 
-    private var header: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Local Runtime").font(.title2.weight(.semibold))
-                Text("Apple container discovery and signed version management")
-                    .foregroundStyle(.secondary)
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+            Text(copy("runtime.workbench.title"))
+                .font(CapsuleTypography.pageTitle)
+                .foregroundStyle(theme.palette.primaryText.color)
+            Text(copy(section.copyKey))
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.secondaryText.color)
+        }
+    }
+
+    @ViewBuilder
+    private var sampleLabel: some View {
+        if let dashboard = model.localRuntimeDashboard {
+            Text(
+                CapsuleCopy.formatted(
+                    "runtime.sample.format",
+                    locale: locale,
+                    dashboard.cliVersion,
+                    dashboard.sampledAt.formatted(date: .abbreviated, time: .shortened)
+                )
+            )
+            .font(CapsuleTypography.metadata.monospaced())
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .lineLimit(1)
+        }
+    }
+
+    private var searchField: some View {
+        CapsuleField(
+            label: copy("runtime.search.label"),
+            hint: nil,
+            error: nil
+        ) {
+            HStack(spacing: CapsuleSpacing.xs) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                TextField(copy("runtime.search.placeholder"), text: $query)
+                    .accessibilityIdentifier("local-runtime-resource-search")
+                if !query.isEmpty {
+                    CapsuleIconButton(
+                        symbol: "xmark.circle.fill",
+                        label: copy("runtime.search.clear"),
+                        help: copy("runtime.search.clear"),
+                        identifier: "local-runtime-resource-search.clear"
+                    ) { query = "" }
+                }
             }
-            Spacer()
-            Button("Refresh", systemImage: "arrow.clockwise") {
-                Task { await model.refreshLocalRuntime() }
+        }
+    }
+
+    @ViewBuilder
+    private var sectionActions: some View {
+        switch section {
+        case .containers:
+            Button(copy("runtime.action.run")) { mutationDraft = .containerRun }
+                .buttonStyle(.capsulePrimary)
+        case .images:
+            Button(copy("runtime.action.pull")) { mutationDraft = .imagePull }
+                .buttonStyle(.capsuleSecondary)
+            Button(copy("runtime.action.build")) { mutationDraft = .imageBuild }
+                .buttonStyle(.capsulePrimary)
+            Button(copy("runtime.action.prune")) {
+                model.prepareLocalRuntimeImagePrune(allUnused: true)
             }
+            .buttonStyle(.capsuleDanger)
+        case .volumes:
+            Button(copy("runtime.action.create")) { mutationDraft = .volumeCreate }
+                .buttonStyle(.capsulePrimary)
+            Button(copy("runtime.action.prune")) {
+                model.prepareLocalRuntimeVolumePrune()
+            }
+            .buttonStyle(.capsuleDanger)
+        case .networks:
+            Button(copy("runtime.action.create")) { mutationDraft = .networkCreate }
+                .buttonStyle(.capsulePrimary)
+            Button(copy("runtime.action.prune")) {
+                model.prepareLocalRuntimeNetworkPrune()
+            }
+            .buttonStyle(.capsuleDanger)
+        case .registries:
+            Button(copy("runtime.action.login")) { mutationDraft = .registryLogin }
+                .buttonStyle(.capsulePrimary)
+        case .system:
+            Button(copy("runtime.update.check")) {
+                model.startLocalRuntimePreparation()
+            }
+            .buttonStyle(.capsulePrimary)
             .disabled(model.localRuntimeOperationTask != nil)
+        case .dashboard, .history, .diagnostics:
+            EmptyView()
+        }
+    }
+
+    private var refreshButton: some View {
+        Group {
+            if model.localRuntimeResourceTask != nil
+                || model.localRuntimeOperationTask != nil {
+                Button(copy("common.cancel")) {
+                    Task { await model.cancelCurrentOperation() }
+                }
+                .buttonStyle(.capsuleDanger)
+            } else {
+                Button(copy("runtime.action.refresh"), systemImage: "arrow.clockwise") {
+                    Task { await refreshResources() }
+                }
+                .buttonStyle(.capsuleSecondary)
+            }
+        }
+    }
+
+    @MainActor
+    private func refreshResources() async {
+        if visualFixture.kind == .localRuntime {
+            do {
+                try LocalRuntimeUIFixture.applyIfEnabled(to: model)
+            } catch {
+                model.show(error)
+            }
+        } else {
+            await model.refreshLocalRuntime()
         }
     }
 
     @ViewBuilder
     private var fixtureWarning: some View {
         if model.localRuntimeDependencies.isFixture {
-            Label(
-                "Controlled fixture truth — no developer Apple container is targeted.",
-                systemImage: "testtube.2"
-            )
-            .foregroundStyle(Theme.warning)
-            .runtimeCard(color: Theme.warning)
-        }
-    }
-
-    private var discoveryCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label("Discovery", systemImage: "magnifyingglass")
-                .font(.headline)
-            switch model.localRuntimeDiscovery {
-            case .idle:
-                Text("Discovery has not run.").foregroundStyle(.secondary)
-            case .loading:
-                ProgressView("Reading local CLI, service, and capabilities…")
-            case .loaded(let snapshot):
-                fact("Host", snapshot.hostSupport.displayValue)
-                fact("Platform", platform(snapshot))
-                fact("Binary", snapshot.binaryState.displayValue)
-                fact("CLI version", snapshot.versionState.displayValue)
-                fact("Service", snapshot.serviceState.state.rawValue)
-                fact("Capabilities", capabilities(snapshot))
-                fact("Running containers", snapshot.runningResources.displayValue)
-                fact("Sampled", snapshot.sampledAt.formatted(date: .abbreviated, time: .standard))
-                if !snapshot.issues.isEmpty {
-                    fact("Unknown fields", snapshot.issues.map(String.init(describing:)).joined(separator: ", "))
-                }
+            SurfacePanel(padding: CapsuleSpacing.sm) {
+                Label(
+                    copy("runtime.fixture.warning"),
+                    systemImage: "testtube.2"
+                )
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.warning.color)
             }
         }
-        .runtimeCard()
     }
 
     @ViewBuilder
-    private var updateCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Label("Version Management", systemImage: "arrow.triangle.2.circlepath")
-                .font(.headline)
-            switch model.localRuntimeUpdate {
-            case .idle:
-                Text("Capsule checks Apple official release metadata only when you request a plan.")
-                    .foregroundStyle(.secondary)
-                Button("Check for Signed Update") {
-                    resetAcknowledgements()
-                    model.startLocalRuntimePreparation()
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-            case .preparing:
-                ProgressView("Binding current runtime and Apple metadata…")
-            case .reviewing(let plan):
-                planReview(plan)
-            case .executing:
-                ProgressView("Verifying package and opening System Installer…")
-                Button("Cancel") {
-                    Task { await model.cancelLocalRuntimeOperation() }
-                }
-            case .finished(let plan, let outcome):
-                outcomeView(plan: plan, outcome: outcome)
-            case .failed(let plan, let failure):
-                failureView(plan: plan, failure: failure)
-            }
-        }
-        .runtimeCard()
-    }
-
-    private func planReview(_ plan: RuntimeUpdatePlan) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            fact("Operation", plan.request.operation.rawValue.capitalized)
-            fact("Current", currentVersion(plan))
-            fact("Target", plan.releaseSource.version.description)
-            fact("Official source", "apple/container release \(plan.releaseSource.id)")
-            fact("Signed asset", plan.releaseSource.asset.name)
-            fact("SHA-256", plan.releaseSource.asset.sha256)
-            fact("Permission", "System Installer administrator authorization")
-            fact("Service interruption", plan.impact.serviceInterruptionRequired ? "Required" : "Not currently required")
-            fact("Affected running containers", "\(plan.impact.runningContainerCount)")
-            fact("Expires", plan.expiresAt.formatted(date: .abbreviated, time: .standard))
-            Text("Verification: revalidate before and after download, then compare CLI version, package receipt, service state, and CLI smoke truth after Installer handoff.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Toggle("I reviewed the exact version, source, digest, and verification plan.", isOn: $previewConfirmed)
-            Toggle("I understand the service must be stopped and running containers may be interrupted.", isOn: $interruptionConfirmed)
-            Toggle("I understand System Installer will request administrator authorization.", isOn: $administratorAcknowledged)
-            HStack {
-                Button("Cancel") { model.dismissLocalRuntimeUpdate() }
-                Spacer()
-                Button("Verify and Open Installer") {
-                    model.startLocalRuntimeExecution(
-                        plan: plan,
-                        previewConfirmed: previewConfirmed,
-                        interruptionConfirmed: interruptionConfirmed,
-                        administratorAuthorizationAcknowledged: administratorAcknowledged
+    private func sectionContent(layout: LocalRuntimeWorkbenchLayout) -> some View {
+        switch section {
+        case .dashboard:
+            ScrollView {
+                VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                    LocalRuntimeDiscoveryPanel(model: model)
+                    LocalRuntimeDashboardHistoryView(
+                        model: model,
+                        sections: [.dashboard]
                     )
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
-                .disabled(!allAcknowledged)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .containers, .images:
+            LocalRuntimeResourcesView(
+                model: model,
+                section: section,
+                layout: layout,
+                selection: $selection,
+                query: $query,
+                mutationDraft: $mutationDraft
+            )
+        case .volumes, .networks, .registries:
+            LocalRuntimeManagedResourcesView(
+                model: model,
+                section: section,
+                layout: layout,
+                selection: $selection,
+                query: $query,
+                mutationDraft: $mutationDraft
+            )
+        case .system:
+            ScrollView {
+                LocalRuntimeCoreView(model: model, section: .system)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        case .history:
+            ScrollView {
+                LocalRuntimeDashboardHistoryView(model: model, sections: [.history])
+            }
+        case .diagnostics:
+            ScrollView {
+                LocalRuntimeDashboardHistoryView(model: model, sections: [.diagnostics])
             }
         }
     }
 
-    private func outcomeView(
-        plan: RuntimeUpdatePlan,
-        outcome: RuntimeUpdateOutcome
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label(outcomeTitle(outcome.verification), systemImage: outcomeIcon(outcome.verification))
-                .font(.headline)
-            Text(outcomeMessage(outcome.verification))
-            fact("Installer presented", outcome.handoff == nil ? "No" : "Yes")
-            fact("Target", plan.releaseSource.version.description)
-            Text("Cancellation and uncertainty never imply rollback. Re-run discovery before another plan.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            if model.localRuntimeAuditPersistenceFailed {
-                Text("Warning: the outcome was observed but its audit record could not be persisted.")
-                    .foregroundStyle(Theme.warning)
-            }
-            HStack {
-                Button("Dismiss") { model.dismissLocalRuntimeUpdate() }
-                Spacer()
-                Button("Refresh Discovery") {
-                    model.dismissLocalRuntimeUpdate()
-                    Task { await model.refreshLocalRuntime() }
+    private var isResourceSection: Bool {
+        switch section {
+        case .containers, .images, .volumes, .networks, .registries: true
+        case .dashboard, .system, .history, .diagnostics: false
+        }
+    }
+
+    private var actionOverlayVisible: Bool {
+        switch model.localRuntimeResourceAction {
+        case .idle: false
+        case .preparing, .reviewing, .executing, .finished, .failed: true
+        }
+    }
+
+    private var updateOverlayVisible: Bool {
+        switch model.localRuntimeUpdate {
+        case .idle: false
+        case .preparing, .reviewing, .executing, .finished, .failed: true
+        }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
+}
+
+struct RuntimeFactRow: View {
+    @Environment(\.capsuleTheme) private var theme
+    let title: String
+    let value: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: CapsuleSpacing.sm) {
+            Text(title)
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.secondaryText.color)
+                .frame(width: 140, alignment: .leading)
+            Text(value)
+                .font(CapsuleTypography.mono)
+                .foregroundStyle(theme.palette.primaryText.color)
+                .textSelection(.enabled)
+        }
+    }
+}
+
+private struct LocalRuntimeDiscoveryPanel: View {
+    @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                CapsuleSectionHeader(
+                    title: copy("runtime.discovery.title"),
+                    detail: copy("runtime.discovery.detail")
+                )
+                switch model.localRuntimeDiscovery {
+                case .idle:
+                    Text(copy("runtime.discovery.idle"))
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                case .loading:
+                    ProgressView(copy("runtime.discovery.loading"))
+                case .loaded(let snapshot):
+                    RuntimeFactRow(title: copy("runtime.fact.host"), value: snapshot.hostSupport.displayValue)
+                    RuntimeFactRow(title: copy("runtime.fact.platform"), value: platform(snapshot))
+                    RuntimeFactRow(title: copy("runtime.fact.binary"), value: snapshot.binaryState.displayValue)
+                    RuntimeFactRow(title: copy("runtime.fact.cli"), value: snapshot.versionState.displayValue)
+                    RuntimeFactRow(title: copy("runtime.fact.service"), value: snapshot.serviceState.state.rawValue)
+                    RuntimeFactRow(title: copy("runtime.fact.running"), value: snapshot.runningResources.displayValue)
+                    RuntimeFactRow(
+                        title: copy("runtime.fact.sampled"),
+                        value: snapshot.sampledAt.formatted(date: .abbreviated, time: .standard)
+                    )
                 }
             }
         }
-    }
-
-    private func failureView(
-        plan: RuntimeUpdatePlan?,
-        failure: AppModel.LocalRuntimeUpdateFailure
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
-            Label("Update blocked", systemImage: "exclamationmark.shield")
-                .font(.headline)
-                .foregroundStyle(Theme.warning)
-            Text(failureMessage(failure))
-            if plan != nil {
-                Text("No successful update is claimed. Review fresh discovery and prepare a new plan if state changed.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            HStack {
-                Button("Dismiss") { model.dismissLocalRuntimeUpdate() }
-                Spacer()
-                Button("Prepare Again") {
-                    resetAcknowledgements()
-                    model.startLocalRuntimePreparation()
-                }
-            }
-        }
-    }
-
-    private func fact(_ title: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(title).foregroundStyle(.secondary).frame(width: 180, alignment: .leading)
-            Text(value).textSelection(.enabled)
-        }
-        .font(.system(size: 12, design: .monospaced))
     }
 
     private func platform(_ snapshot: LocalRuntimeDiscoverySnapshot) -> String {
@@ -251,79 +362,7 @@ struct LocalRuntimeView: View {
         return "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion) · \(snapshot.platform.architecture) · \(snapshot.platform.buildVersion)"
     }
 
-    private func capabilities(_ snapshot: LocalRuntimeDiscoverySnapshot) -> String {
-        snapshot.capabilities.values.isEmpty
-            ? "None confirmed"
-            : snapshot.capabilities.values.map(\.rawValue).sorted().joined(separator: ", ")
-    }
-
-    private func currentVersion(_ plan: RuntimeUpdatePlan) -> String {
-        switch plan.request.environment.discovery.versionState {
-        case .installed(let info): info.version.description
-        case .notInstalled: "Not installed"
-        default: "Unknown"
-        }
-    }
-
-    private var allAcknowledged: Bool {
-        previewConfirmed && interruptionConfirmed && administratorAcknowledged
-    }
-
-    private func resetAcknowledgements() {
-        previewConfirmed = false
-        interruptionConfirmed = false
-        administratorAcknowledged = false
-    }
-
-    private func outcomeTitle(_ verification: RuntimeUpdateVerification) -> String {
-        switch verification {
-        case .notDispatched: "Not dispatched"
-        case .verified: "Update verified"
-        case .executedUnconfirmed: "Installer opened; truth unconfirmed"
-        case .partialUpdate: "Partial update observed"
-        case .outcomeUnknown: "Update outcome unknown"
-        }
-    }
-
-    private func outcomeIcon(_ verification: RuntimeUpdateVerification) -> String {
-        switch verification {
-        case .verified: "checkmark.seal"
-        case .notDispatched: "xmark.circle"
-        case .partialUpdate: "circle.lefthalf.filled"
-        case .executedUnconfirmed, .outcomeUnknown: "questionmark.diamond"
-        }
-    }
-
-    private func outcomeMessage(_ verification: RuntimeUpdateVerification) -> String {
-        switch verification {
-        case .notDispatched(let failure): failure.localRuntimeMessage
-        case .verified: "CLI, package receipt, service, and smoke truth match the target."
-        case .executedUnconfirmed(_, let failure):
-            "Installer accepted the package, but verification is incomplete. \(failure.localRuntimeMessage)"
-        case .partialUpdate:
-            "CLI and package receipt disagree. Do not retry until current truth is understood."
-        case .outcomeUnknown(let failure):
-            "Installer may have run, but post-update truth is unavailable. \(failure.localRuntimeMessage)"
-        }
-    }
-
-    private func failureMessage(_ failure: AppModel.LocalRuntimeUpdateFailure) -> String {
-        switch failure {
-        case .runtime(let value): value.localRuntimeMessage
-        case .auditPersistence: "Required audit evidence could not be persisted, so execution was blocked."
-        case .unexpected: "An unexpected local runtime error occurred. No success is claimed."
-        }
-    }
-}
-
-extension View {
-    func runtimeCard(color: Color = Theme.elevated) -> some View {
-        padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Theme.panel, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(color.opacity(0.55), lineWidth: 1)
-            )
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }

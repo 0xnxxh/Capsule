@@ -1,6 +1,128 @@
 import CapsuleCore
 import Foundation
 
+enum LocalRuntimeMetrics {
+    static func cpuSeconds(usageMicroseconds: UInt64) -> Double {
+        Double(usageMicroseconds) / 1_000_000
+    }
+}
+
+enum LocalRuntimeWorkbenchLayout: Equatable {
+    case splitInspector
+    case overlayInspector
+
+    init(width: CGFloat) {
+        self = width >= 900 ? .splitInspector : .overlayInspector
+    }
+}
+
+enum LocalRuntimeResourceSelection: Hashable, Identifiable {
+    case container(LocalContainerResourceID)
+    case image(LocalImageReference)
+    case volume(LocalVolumeResourceID)
+    case network(LocalNetworkResourceID)
+    case registry(LocalRegistryEndpoint)
+
+    var id: String {
+        switch self {
+        case .container(let value): "container:\(value.rawValue)"
+        case .image(let value): "image:\(value.rawValue)"
+        case .volume(let value): "volume:\(value.rawValue)"
+        case .network(let value): "network:\(value.rawValue)"
+        case .registry(let value): "registry:\(value.rawValue)"
+        }
+    }
+}
+
+enum LocalRuntimeMutationDraft: Identifiable {
+    case containerRun
+    case imagePull
+    case imageBuild
+    case imageTag(LocalImageSummary)
+    case volumeCreate
+    case networkCreate
+    case registryLogin
+
+    var id: String {
+        switch self {
+        case .containerRun: "container-run"
+        case .imagePull: "image-pull"
+        case .imageBuild: "image-build"
+        case .imageTag(let image): "image-tag:\(image.reference.rawValue)"
+        case .volumeCreate: "volume-create"
+        case .networkCreate: "network-create"
+        case .registryLogin: "registry-login"
+        }
+    }
+}
+
+extension LocalRuntimeResourceAvailability {
+    func localizedTitle(locale: Locale) -> String {
+        CapsuleCopy.localized(copyKey, locale: locale)
+    }
+
+    func localizedMessage(locale: Locale) -> String {
+        switch self {
+        case .unavailable(let reason), .stale(let reason), .lastKnown(let reason):
+            return CapsuleCopy.formatted(
+                messageCopyKey,
+                locale: locale,
+                reason.localizedMessage(locale: locale)
+            )
+        case .available, .partial, .unknown:
+            return CapsuleCopy.localized(messageCopyKey, locale: locale)
+        }
+    }
+
+    var statusKind: CapsuleStatusKind {
+        switch self {
+        case .available: .healthy
+        case .partial, .stale, .lastKnown: .warning
+        case .unavailable: .danger
+        case .unknown: .neutral
+        }
+    }
+
+    private var copyKey: String {
+        switch self {
+        case .available: "runtime.status.current"
+        case .partial: "runtime.status.partial"
+        case .unavailable: "runtime.status.unavailable"
+        case .stale: "runtime.status.stale"
+        case .lastKnown: "runtime.status.lastKnown"
+        case .unknown: "runtime.status.unknown"
+        }
+    }
+
+    private var messageCopyKey: String {
+        switch self {
+        case .available: "runtime.status.current.detail"
+        case .partial: "runtime.status.partial.detail"
+        case .unavailable: "runtime.status.unavailable.detail"
+        case .stale: "runtime.status.stale.detail"
+        case .lastKnown: "runtime.status.lastKnown.detail"
+        case .unknown: "runtime.status.unknown.detail"
+        }
+    }
+}
+
+extension LocalRuntimeResourceUnavailableReason {
+    func localizedMessage(locale: Locale) -> String {
+        CapsuleCopy.localized(copyKey, locale: locale)
+    }
+
+    private var copyKey: String {
+        switch self {
+        case .binaryMissing: "runtime.reason.binaryMissing"
+        case .serviceNotRunning: "runtime.reason.serviceNotRunning"
+        case .capabilityUnavailable: "runtime.reason.capabilityUnavailable"
+        case .commandFailed: "runtime.reason.commandFailed"
+        case .parserFailure: "runtime.reason.parserFailure"
+        case .cancelled: "runtime.reason.cancelled"
+        }
+    }
+}
+
 extension AppleContainerHostSupport {
     var displayValue: String {
         switch self {
@@ -114,6 +236,44 @@ extension LocalRuntimeResourceUnavailableReason {
 }
 
 extension LocalRuntimeActionFailure {
+    var copyKey: String {
+        switch self {
+        case .invalidRequest: "runtime.failure.invalidRequest"
+        case .requestStale: "runtime.failure.requestStale"
+        case .unsupportedCapability: "runtime.failure.unsupportedCapability"
+        case .serviceUnavailable: "runtime.failure.serviceUnavailable"
+        case .truthUnavailable: "runtime.failure.truthUnavailable"
+        case .impactUnavailable: "runtime.failure.impactUnavailable"
+        case .resourceInUse: "runtime.failure.resourceInUse"
+        case .protectedResource: "runtime.failure.protectedResource"
+        case .confirmationMismatch: "runtime.failure.confirmationMismatch"
+        case .confirmationRequired: "runtime.failure.confirmationRequired"
+        case .planExpired: "runtime.failure.planExpired"
+        case .stateDrift: "runtime.failure.stateDrift"
+        case .auditPersistenceFailed: "runtime.failure.auditPersistence"
+        case .requestMismatch: "runtime.failure.requestMismatch"
+        case .postActionVerificationFailed: "runtime.failure.verification"
+        case .commandFailed: "runtime.failure.command"
+        case .registryNotAuthorized: "runtime.failure.registryUnauthorized"
+        case .unsafeBuildContext: "runtime.failure.unsafeBuildContext"
+        case .buildReadinessUnavailable: "runtime.failure.buildReadiness"
+        case .fixtureNotAuthorized: "runtime.failure.fixtureUnauthorized"
+        case .serviceStartReadinessUnavailable: "runtime.failure.serviceReadiness"
+        case .localProcess(let failure): failure.copyKey
+        }
+    }
+
+    func localizedMessage(locale: Locale) -> String {
+        switch self {
+        case .unsupportedCapability(let capability):
+            CapsuleCopy.formatted(copyKey, locale: locale, capability.rawValue)
+        case .commandFailed(let status):
+            CapsuleCopy.formatted(copyKey, locale: locale, status)
+        default:
+            CapsuleCopy.localized(copyKey, locale: locale)
+        }
+    }
+
     var localRuntimeMessage: String {
         switch self {
         case .invalidRequest: "The typed request is invalid. No command was dispatched."
@@ -146,6 +306,21 @@ extension LocalRuntimeActionFailure {
 }
 
 extension LocalProcessFailure {
+    var copyKey: String {
+        switch self {
+        case .invalidRequest: "runtime.failure.process.invalidRequest"
+        case .forbiddenExecutable: "runtime.failure.process.forbiddenExecutable"
+        case .invalidEnvironment: "runtime.failure.process.invalidEnvironment"
+        case .invalidOutputPolicy: "runtime.failure.process.invalidOutputPolicy"
+        case .launchFailed: "runtime.failure.process.launchFailed"
+        case .timedOut: "runtime.failure.process.timedOut"
+        case .cancelled: "runtime.failure.process.cancelled"
+        case .outputLimitExceeded: "runtime.failure.process.outputLimit"
+        case .invalidEncoding: "runtime.failure.process.invalidEncoding"
+        case .ioFailure: "runtime.failure.process.ioFailure"
+        }
+    }
+
     var localRuntimeMessage: String {
         switch self {
         case .invalidRequest: "The local process request is invalid."

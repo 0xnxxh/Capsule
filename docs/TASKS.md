@@ -4,7 +4,7 @@
 
 ## 当前任务：Gate 8 Precision Workbench UI/UX Redesign
 
-状态：In progress / Local Runtime next
+状态：In progress / Tools & Settings next
 Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
 当前 child：`.trellis/tasks/07-12-gate8-remote-docker-compose/`
 
@@ -17,7 +17,7 @@ Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
 - [x] Child 3 — Hosts & Security：Host truth states、editor、Vault/trust/passphrase、restore/delete review、localized custom surfaces、security regressions、packaged UI 与同状态 Design QA 已通过。
 - [x] Child 4 — Commands & Terminal：immutable command review/result、responsive composer、Terminal chrome/paste/handoff/failure、双语 failure taxonomy、受控 SSH/PTTY integration 与 packaged UI Design QA 已通过。
 - [x] Child 5 — Remote Docker/Compose：响应式 typed resource tables/inspectors、能力与 Last-Known/error 状态、mutation impact/review/outcome、双版本 Docker/Compose integration、全量 release gate 与视觉证据已通过。
-- [ ] Child 6 — Local Runtime。
+- [x] Child 6 — Local Runtime：九个 domain 的 typed workbench、filter/table/inspector、Last-Known/failure、mutation/update review、English/简体中文、controlled Apple runtime/package parity 与同状态 Design QA 已通过。
 - [ ] Child 7 — Tools & Settings。
 - [ ] Child 8 — Integration & Release QA；完成最终主题/语言/尺寸/状态/accessibility/release 矩阵与 parent 验收。
 

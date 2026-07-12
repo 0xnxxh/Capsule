@@ -234,6 +234,107 @@ HostDetailView(model: model, host: model.selectedHost, ...)
 - packaged Computer Use proof for dark/light, English/Chinese, narrow/wide,
   resource scopes, filter-empty, inspector, Last-Known, and destructive review.
 
+## Scenario: Local Runtime resource workbench
+
+### 1. Scope / Trigger
+
+- Trigger: changing Local Runtime Dashboard, Containers, Images, Volumes,
+  Networks, Registries, System, History, Diagnostics, or typed action/update
+  presentation.
+
+### 2. Signatures
+
+- `LocalRuntimeView` / `LocalRuntimeResourcesView` /
+  `LocalRuntimeManagedResourcesView`
+- `LocalRuntimeWorkbenchLayout.init(width:)`
+- `LocalRuntimeResourceSelection`
+- `LocalRuntimeMutationForm` / `LocalRuntimeActionView` /
+  `LocalRuntimeUpdateOverlay`
+- `LocalRuntimeUIFixture.applyIfEnabled(to:environment:)`
+- `LocalRuntimeMetrics.cpuPercentage(usageMicroseconds:intervalSeconds:)`
+
+### 3. Contracts
+
+- AppModel and CapsuleCore remain the owners of discovery, per-domain snapshots,
+  capability/version binding, immutable plans, drift validation, five outcomes,
+  history, diagnostics, and post-action truth. Views do not render argv or mutate
+  resource rows optimistically.
+- Every domain preserves its own `availability`, `provenance`, `attemptedAt`,
+  `lastSuccessfulSampledAt`, issues, and retained Last-Known values. Dashboard
+  counts and resource pages derive from the same inventory.
+- Containers, Images, Volumes, Networks, and Registries use typed selection.
+  Tables own scoped horizontal/vertical overflow; widths below 900 use an overlay
+  inspector and larger widths use the split inspector.
+- Registry secrets remain view-local `SecureField` state and cross once through
+  typed one-shot stdin. History and diagnostics render bounded redacted models.
+- Mutation/update review shows the exact Core plan, executable/arguments,
+  binding, targets, dependencies, risk flags, recovery guidance, confirmation,
+  drift, and terminal outcome. Elevated irreversible/data-loss impact requires
+  the second acknowledgement before execute enables.
+- CPU observations are cumulative microseconds. UI labels and formats them as CPU
+  time; a single observation must never be converted into a utilization percent
+  because no prior counter exists for a truthful delta.
+- Static copy and projected typed failures resolve through `CapsuleCopy` with
+  English and `zh-Hans` values. Technical IDs, paths, and evidence remain exact.
+- `CAPSULE_LOCAL_RUNTIME_UI_FIXTURE=1` is visual-test-only. Theme/language/state
+  keys may project current, Last-Known, destructive review, or outcome-unknown
+  without invoking the local runtime. Launch the signed app through `open` with
+  temporary `launchctl setenv` values because LaunchServices may relaunch the
+  bundle and drop a direct child process environment.
+
+### 4. Validation & Error Matrix
+
+- available + zero values -> scope-empty success, not unavailable.
+- failed refresh + prior inventory -> Last-Known + sample time + typed failure.
+- partial snapshot -> usable typed values + issue list; never all-or-nothing.
+- filter hides all rows -> filter-empty with clear action; original snapshot stays.
+- unsupported/permission/service failure -> explicit unavailable reason and
+  recovery; no mock success or fallback inventory.
+- elevated plan -> exact-plan and impact acknowledgements both required.
+- cancel before dispatch -> not-dispatched; cancel/timeout after dispatch may be
+  outcome-unknown and must not imply rollback.
+- registry secret empty -> execute disabled; submitted secret is copied and
+  cleared before async work and never enters history/Audit/metadata.
+
+### 5. Good/Base/Bad Cases
+
+- Good: a timed-out refresh keeps four retained containers with Last-Known
+  provenance and localized timeout evidence.
+- Base: a current container table shows derived CPU %, memory, state, sample time,
+  and typed inspector/actions from one inventory.
+- Bad: a view replaces a failed snapshot with `[]`, displays cumulative CPU
+  microseconds as usage, or assembles `container delete --force` itself.
+
+### 6. Tests Required
+
+- exact 899/900 inspector breakpoint and typed resource-selection identity.
+- CPU duration conversion, all static/dynamic copy, and every typed failure in
+  English and Simplified Chinese.
+- source policy for stable identifiers, shared surfaces, background isolation,
+  and forbidden system-default `Form`/alert/confirmation appearances.
+- fixture assertions for current, Last-Known, destructive review, and unknown
+  outcome without starting `ProcessRunner`.
+- controlled Apple runtime update/resource integrations, packaged UI CLI parity,
+  real-state preservation, and zero fixture residue.
+- packaged Computer Use proof for dark/light, English/Chinese, 760/1180/1440,
+  short height, drawer, resource table, Last-Known, and destructive review.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+Text("CPU \(Double(stats.cpuUsageMicroseconds ?? 0) / 10_000)%")
+model.localRuntimeResources = .loaded(removingRowOptimistically)
+```
+
+#### Correct
+
+```swift
+let seconds = LocalRuntimeMetrics.cpuSeconds(usageMicroseconds: usage)
+Task { await model.executeLocalRuntimeResourceAction(...) }
+```
+
 > How components are built in this project.
 
 ---

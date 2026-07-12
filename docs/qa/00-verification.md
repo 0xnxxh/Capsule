@@ -187,6 +187,22 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-remote-docker-compose-evidence.md`。
 
+## Gate 8 Local Runtime
+
+状态：`Verified / Archived`
+
+- Dashboard、Containers、Images、Volumes、Networks、Registries、System、History 与
+  Diagnostics 已迁移到同构 typed workbench；899/900px overlay/split inspector、筛选、
+  scoped overflow 与 stable identity 已固定。
+- current、partial、stale、Last-Known、unavailable、filter-empty 与 typed failure 保留
+  per-domain provenance/issues；CPU 单点累计 counter 明确投影为 CPU time。
+- resource/update mutation 继续使用 immutable exact plan、双确认、drift、bounded
+  ProcessRunner、five outcomes 与 post-action truth；registry secret 保持 view-local one-shot。
+- focused/full unit、controlled Apple runtime、packaged Gate 6/7 parity、clean build、secret
+  scan、package、plist、codesign、isolated launch 与同状态 packaged Design QA 已通过。
+
+完整证据：`docs/qa/gate8-local-runtime-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
