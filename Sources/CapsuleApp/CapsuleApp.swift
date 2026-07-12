@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct CapsuleApp: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model: AppModel
     @NSApplicationDelegateAdaptor(CapsuleAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppPreferenceKeys.appearanceMode)
@@ -11,6 +11,31 @@ struct CapsuleApp: App {
     @AppStorage(AppPreferenceKeys.language)
     private var languageRawValue = AppLanguage.system.rawValue
     private let galleryFixture = DesignSystemGalleryFixture.current
+    private let remoteDockerFixtureEnabled: Bool
+    private let remoteDockerFixtureAppearance: AppearanceMode
+    private let remoteDockerFixtureLanguage: AppLanguage
+
+    @MainActor
+    init() {
+        let environment = ProcessInfo.processInfo.environment
+        let enabled = environment[
+            "CAPSULE_REMOTE_DOCKER_UI_FIXTURE"
+        ] == "1"
+        let appModel = AppModel(autoReload: !enabled)
+        if enabled {
+            RemoteDockerUIFixture.applyIfEnabled(to: appModel)
+        }
+        _model = StateObject(wrappedValue: appModel)
+        remoteDockerFixtureEnabled = enabled
+        remoteDockerFixtureAppearance = AppearanceMode(
+            storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_THEME"]
+                ?? AppearanceMode.dark.rawValue
+        )
+        remoteDockerFixtureLanguage = AppLanguage(
+            storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_LANGUAGE"]
+                ?? AppLanguage.english.rawValue
+        )
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -26,10 +51,21 @@ struct CapsuleApp: App {
                     minWidth: 760,
                     minHeight: 480
                 )
-                .preferredColorScheme(appearanceMode.preferredColorScheme)
-                .environment(\.locale, language.locale)
+                .preferredColorScheme(
+                    remoteDockerFixtureEnabled
+                        ? remoteDockerFixtureAppearance.preferredColorScheme
+                        : appearanceMode.preferredColorScheme
+                )
+                .environment(
+                    \.locale,
+                    remoteDockerFixtureEnabled
+                        ? remoteDockerFixtureLanguage.locale
+                        : language.locale
+                )
                 .task(id: scenePhase) {
-                    await model.handleScenePhase(scenePhase)
+                    if !remoteDockerFixtureEnabled {
+                        await model.handleScenePhase(scenePhase)
+                    }
                 }
                 .onAppear {
                     appDelegate.model = model
@@ -113,6 +149,7 @@ struct CapsuleApp: App {
     private func copy(_ key: String) -> String {
         CapsuleCopy.localized(key, locale: language.locale)
     }
+
 }
 
 struct DesignSystemGalleryFixture {

@@ -110,6 +110,22 @@ public struct RemoteDockerComposeService: Equatable, Sendable {
     public let projectName: String
     public let name: String
     public let containerIDs: [String]
+
+    public init(
+        hostID: UUID,
+        sampledAt: Date,
+        capabilityVersion: RemoteDockerCapabilityVersion,
+        projectName: String,
+        name: String,
+        containerIDs: [String]
+    ) {
+        self.hostID = hostID
+        self.sampledAt = sampledAt
+        self.capabilityVersion = capabilityVersion
+        self.projectName = projectName
+        self.name = name
+        self.containerIDs = containerIDs
+    }
 }
 
 public struct RemoteDockerMount: Equatable, Sendable {

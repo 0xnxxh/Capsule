@@ -34,7 +34,10 @@ extension AppModel {
             return
         }
         guard activeRemoteDockerRequest == nil else {
-            alertMessage = "Wait for the active Docker operation to finish or cancel it."
+            alertMessage = CapsuleCopy.localized(
+                "docker.error.active",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
         updateDockerMutation(
@@ -113,7 +116,10 @@ extension AppModel {
             return
         }
         guard activeRemoteDockerRequest == nil else {
-            alertMessage = "Wait for the active Docker operation to finish or cancel it."
+            alertMessage = CapsuleCopy.localized(
+                "docker.error.active",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
         guard currentMutationPlan(hostID: plan.request.hostID) == plan else {

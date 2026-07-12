@@ -104,6 +104,7 @@
 - mutation 后禁止 optimistic cache write；重新查询 CLI truth，并分开报告 not dispatched、verified、executed but unconfirmed 与 outcome unknown。
 - cancellation 不宣称 rollback；可能已 dispatch 时尝试安全 refresh。Container exec 只支持 non-interactive executable + argv；interactive 模式仍按独立 PTY/session 合同处理。
 - Compose `down`、remove volumes、recreate、prune 和 force remove 必须展示 project、services、containers、networks、volumes 与数据丢失风险。
+- elevated mutation review 必须同时确认 exact Host/target/impact/plan 与不可逆或数据丢失警告；复核层打开时背景资源表和 Inspector 不得继续接收输入或暴露到辅助功能导航。
 - 禁止自动安装 Docker/Compose、修改 socket permission、加入 `docker` group 或使用 `sudo` fallback。
 
 ## Local Runtime ProcessRunner

@@ -169,6 +169,24 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-commands-terminal-evidence.md`。
 
+## Gate 8 Remote Docker & Compose
+
+状态：`Verified / Archived`
+
+- Containers/Images/Compose typed tables、keyboard selection、scoped overflow、
+  split/overlay inspector 与 logs/stats/ports/inspect/config typed reads 已迁移。
+- discovery/capability/version/sample、empty/filter-empty、fresh/stale/Last-Known/
+  unavailable 与 Docker/SSH failure copy 可见且 English/简体中文完整。
+- mutation draft、immutable impact、双确认、drift/pre-dispatch failure、executing、
+  verified、executed-unconfirmed 与 outcome-unknown 使用 shared Capsule surfaces。
+- Docker 24.0.9/Compose 2.24.7 与 Docker 27.5.1/Compose 2.32.4 的 read、App/CLI
+  parity、container/image/Compose mutation、cancel/timeout/unconfirmed/unknown、cleanup
+  和 secret isolation 全部通过。
+- full unit、clean build、secret scan、release package、plist、codesign、isolated launch、
+  packaged Computer Use 与同尺寸 prototype comparison 已通过。
+
+完整证据：`docs/qa/gate8-remote-docker-compose-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。

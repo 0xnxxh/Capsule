@@ -37,7 +37,10 @@ extension AppModel {
             return
         }
         guard activeRemoteDockerRequest == nil else {
-            alertMessage = "Wait for the active Docker read to finish or cancel it."
+            alertMessage = CapsuleCopy.localized(
+                "docker.error.active",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
         guard await prepareRemoteDockerCredential(
@@ -124,7 +127,10 @@ extension AppModel {
             return
         }
         guard activeRemoteDockerRequest == nil else {
-            alertMessage = "Wait for the active Docker read to finish or cancel it."
+            alertMessage = CapsuleCopy.localized(
+                "docker.error.active",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
         guard await prepareRemoteDockerCredential(
@@ -357,6 +363,8 @@ extension AppModel {
 
 private extension AppModel {
     func show(_ failure: RemoteDockerFailure) {
-        alertMessage = failure.displayMessage
+        alertMessage = failure.localizedMessage(
+            locale: AppPreferenceStore().language.locale
+        )
     }
 }

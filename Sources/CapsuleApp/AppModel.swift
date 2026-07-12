@@ -59,6 +59,10 @@ final class AppModel: ObservableObject {
     private var lastKnownAuditHostID: UUID?
 
     convenience init() {
+        self.init(autoReload: true)
+    }
+
+    convenience init(autoReload: Bool) {
         let setup: (ApplicationPaths, MetadataStore, EncryptedCredentialVault, String?)
         do {
             let resolvedPaths = try ApplicationPaths.current()
@@ -128,7 +132,7 @@ final class AppModel: ObservableObject {
                 store: setup.1
             ),
             startupBlocker: setup.3 ?? localRuntimeBlocker,
-            autoReload: true
+            autoReload: autoReload
         )
     }
 

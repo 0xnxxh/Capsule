@@ -3,18 +3,33 @@ import SwiftUI
 
 struct RemoteDockerMutationStatusView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let mutation: RemoteDockerPresentation.Mutation
 
     var body: some View {
+        if mutation.showsOverlay {
+            ZStack {
+                theme.palette.appBackground.color.opacity(0.72)
+                    .ignoresSafeArea()
+                overlayContent
+                    .frame(minWidth: 520, idealWidth: 680, maxWidth: 760)
+                    .frame(maxHeight: 680)
+                    .padding(CapsuleSpacing.xl)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var overlayContent: some View {
         switch mutation {
         case .idle:
             EmptyView()
         case .preparing:
-            statusBox(
-                title: "Calculating current impact",
-                message: "Capsule is re-reading this Host before creating an immutable preview.",
-                icon: "arrow.triangle.2.circlepath"
+            progressModal(
+                title: copy("docker.mutation.preparing.title"),
+                detail: copy("docker.mutation.preparing.detail")
             )
         case .reviewing(let plan):
             RemoteDockerMutationReviewView(
@@ -23,10 +38,9 @@ struct RemoteDockerMutationStatusView: View {
                 plan: plan
             )
         case .executing:
-            statusBox(
-                title: "Executing and verifying",
-                message: "Cancellation does not roll back remote work. Capsule will attempt a safe truth refresh.",
-                icon: "arrow.triangle.2.circlepath"
+            progressModal(
+                title: copy("docker.mutation.executing.title"),
+                detail: copy("docker.mutation.executing.detail")
             )
         case .finished(let plan, let outcome):
             RemoteDockerMutationResultView(
@@ -36,68 +50,136 @@ struct RemoteDockerMutationStatusView: View {
                 outcome: outcome
             )
         case .failed(let failure):
-            VStack(alignment: .leading, spacing: 8) {
-                Label("Mutation blocked", systemImage: "exclamationmark.triangle")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Theme.danger)
-                Text(failure.displayMessage)
-                Button("Dismiss") {
+            CapsuleMessageModal(
+                symbol: "exclamationmark.triangle",
+                title: copy("docker.mutation.failed.title"),
+                detail: failure.localizedMessage(locale: locale),
+                confirmTitle: copy("common.close"),
+                confirmRole: .secondary,
+                cancelTitle: nil,
+                confirm: {
+                    model.dismissRemoteDockerMutation(hostID: host.id)
+                },
+                cancel: {
                     model.dismissRemoteDockerMutation(hostID: host.id)
                 }
-            }
-            .dockerMutationBox(color: Theme.danger)
+            )
         }
     }
 
-    private func statusBox(
-        title: String,
-        message: String,
-        icon: String
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Label(title, systemImage: icon).fontWeight(.semibold)
-            Text(message).font(.caption).foregroundStyle(.secondary)
+    private func progressModal(title: String, detail: String) -> some View {
+        CapsuleModal {
+            HStack(spacing: CapsuleSpacing.md) {
+                ProgressView().controlSize(.small)
+                Text(title)
+                    .font(CapsuleTypography.pageTitle)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                Spacer()
+            }
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                Text(detail)
+                    .font(CapsuleTypography.body)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                HostMutationBinding(host: host)
+            }
+        } footer: {
+            HStack {
+                Text(copy("docker.mutation.cancel.warning"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Spacer()
+                Button(copy("common.cancel")) {
+                    Task { await model.cancelRemoteDocker() }
+                }
+                .buttonStyle(.capsuleDanger)
+            }
         }
-        .dockerMutationBox(color: Theme.accent)
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
 private struct RemoteDockerMutationReviewView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let plan: RemoteDockerMutationPlan
+    @State private var previewConfirmed = false
     @State private var elevatedConfirmed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Impact Preview", systemImage: "checklist")
-                    .font(.headline)
-                Spacer()
-                Text(plan.request.action.displayLabel)
-                    .font(.caption.monospaced())
-            }
-            hostBinding
-            metrics
-            objects(title: "Targets", values: plan.impact.targets)
-            objects(title: "Dependencies", values: plan.impact.dependencies)
-            composeImpact
-            flags
-            Text("Recovery: \(plan.impact.recoveryGuidance)")
-                .font(.caption)
-            if plan.impact.risk == .elevated {
-                Toggle(
-                    "I understand the irreversible and data-loss warnings above.",
-                    isOn: $elevatedConfirmed
-                )
-                .toggleStyle(.checkbox)
-            }
-            HStack {
-                Button("Cancel", role: .cancel) {
-                    model.dismissRemoteDockerMutation(hostID: host.id)
+        CapsuleModal {
+            HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                Image(systemName: "checklist")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(reviewColor)
+                VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                    Text(copy("docker.mutation.review.title"))
+                        .font(CapsuleTypography.pageTitle)
+                    Text(copy(plan.request.action.copyKey))
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
                 }
                 Spacer()
-                Button("Confirm and Execute", role: executeRole) {
+                StatusPill(
+                    text: copy(
+                        plan.impact.risk == .elevated
+                            ? "docker.mutation.risk.elevated"
+                            : "docker.mutation.risk.standard"
+                    ),
+                    kind: plan.impact.risk == .elevated ? .danger : .info
+                )
+            }
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+                HostMutationBinding(host: host, plan: plan)
+                impactMetrics
+                impactObjects(
+                    title: copy("docker.mutation.review.targets"),
+                    values: plan.impact.targets
+                )
+                impactObjects(
+                    title: copy("docker.mutation.review.dependencies"),
+                    values: plan.impact.dependencies
+                )
+                composeImpact
+                impactFlags
+                SurfacePanel(padding: CapsuleSpacing.sm) {
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                        Text(copy("docker.mutation.review.recovery"))
+                            .font(CapsuleTypography.label)
+                        Text(plan.impact.recoveryGuidance)
+                            .font(CapsuleTypography.caption)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                            .textSelection(.enabled)
+                    }
+                }
+                ReviewToggle(
+                    isConfirmed: $previewConfirmed,
+                    requestID: plan.request.id,
+                    label: copy("docker.mutation.review.confirm")
+                )
+                if plan.impact.risk == .elevated {
+                    ReviewToggle(
+                        isConfirmed: $elevatedConfirmed,
+                        requestID: plan.request.id,
+                        label: copy("docker.mutation.review.elevatedConfirm")
+                    )
+                }
+            }
+        } footer: {
+            HStack(spacing: CapsuleSpacing.sm) {
+                Button(copy("common.cancel")) {
+                    model.dismissRemoteDockerMutation(hostID: host.id)
+                }
+                .buttonStyle(.capsuleSecondary)
+                .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(copy("docker.mutation.review.execute")) {
                     Task {
                         await model.executeRemoteDockerMutation(
                             plan: plan,
@@ -105,160 +187,261 @@ private struct RemoteDockerMutationReviewView: View {
                         )
                     }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(plan.impact.risk == .elevated ? Theme.danger : Theme.accent)
-                .disabled(plan.impact.risk == .elevated && !elevatedConfirmed)
+                .buttonStyle(
+                    CapsuleButtonStyle(
+                        role: plan.impact.risk == .elevated
+                            ? .danger
+                            : .primary
+                    )
+                )
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canExecute)
             }
         }
-        .dockerMutationBox(
-            color: plan.impact.risk == .elevated ? Theme.danger : Theme.accent
-        )
+        .accessibilityIdentifier("docker.mutation.review")
     }
 
-    private var hostBinding: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("Host \(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)")
-            Text("Host ID \(plan.request.hostID.uuidString)")
-            Text("Baseline \(plan.request.baselineSampledAt.formatted(date: .abbreviated, time: .standard)) · capability schema v\(plan.request.capabilityVersion.schemaVersion)")
+    private var impactMetrics: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 130), spacing: CapsuleSpacing.sm)],
+            spacing: CapsuleSpacing.sm
+        ) {
+            MutationMetric(
+                title: copy("docker.mutation.review.affected"),
+                value: String(plan.impact.affectedCount)
+            )
+            MutationMetric(
+                title: copy("docker.mutation.review.inUse"),
+                value: yesNo(plan.impact.inUse)
+            )
+            MutationMetric(
+                title: copy("docker.mutation.review.reclaimable"),
+                value: reclaimableValue
+            )
+            MutationMetric(
+                title: copy("docker.mutation.review.sampled"),
+                value: plan.impact.sampledAt.formatted(
+                    date: .abbreviated,
+                    time: .shortened
+                )
+            )
         }
-        .font(.caption.monospaced())
-        .foregroundStyle(.secondary)
-        .textSelection(.enabled)
     }
 
-    private var metrics: some View {
-        HStack(spacing: 18) {
-            LabeledContent("Affected", value: String(plan.impact.affectedCount))
-            LabeledContent("Risk", value: plan.impact.risk.rawValue)
-            LabeledContent("In use", value: yesNo(plan.impact.inUse))
-            LabeledContent("Reclaimable", value: reclaimableValue)
-        }
-        .font(.caption)
-    }
-
-    private func objects(
+    private func impactObjects(
         title: String,
         values: [RemoteDockerMutationImpactObject]
     ) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption.weight(.semibold))
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            Text(title).font(CapsuleTypography.label)
             if values.isEmpty {
-                Text("None").foregroundStyle(.secondary)
+                Text(copy("common.none"))
+                    .foregroundStyle(theme.palette.secondaryText.color)
             } else {
                 ForEach(Array(values.enumerated()), id: \.offset) { _, value in
-                    Text("\(value.kind.rawValue) · \(value.name) · \(value.id) · \(value.state)")
-                        .textSelection(.enabled)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(value.kind.rawValue)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                        Text(value.name)
+                        Spacer()
+                        Text(value.state)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                    }
+                    .font(CapsuleTypography.mono)
+                    .textSelection(.enabled)
                 }
             }
         }
-        .font(.caption.monospaced())
     }
 
     @ViewBuilder
     private var composeImpact: some View {
         if !plan.impact.projects.isEmpty {
-            VStack(alignment: .leading, spacing: 3) {
-                impactLine("Projects", plan.impact.projects)
-                impactLine("Services", plan.impact.services)
-                impactLine("Containers", plan.impact.containers)
-                impactLine("Networks", plan.impact.networks)
-                impactLine("Volumes", plan.impact.volumes)
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                impactLine("docker.mutation.review.projects", plan.impact.projects)
+                impactLine("docker.mutation.review.services", plan.impact.services)
+                impactLine("docker.mutation.review.containers", plan.impact.containers)
+                impactLine("docker.mutation.review.networks", plan.impact.networks)
+                impactLine("docker.mutation.review.volumes", plan.impact.volumes)
             }
-            .font(.caption.monospaced())
+            .font(CapsuleTypography.mono)
         }
     }
 
-    private var flags: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text("Force: \(yesNo(plan.impact.force)) · Remove volumes: \(yesNo(plan.impact.removeVolumes)) · Remove orphans: \(yesNo(plan.impact.removeOrphans))")
-            Text("Force recreate: \(yesNo(plan.impact.forceRecreate)) · Irreversible: \(yesNo(plan.impact.irreversible)) · Data loss risk: \(yesNo(plan.impact.dataLossRisk))")
+    private var impactFlags: some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                flag("docker.mutation.flag.force", plan.impact.force)
+                flag("docker.mutation.flag.removeVolumes", plan.impact.removeVolumes)
+                flag("docker.mutation.flag.removeOrphans", plan.impact.removeOrphans)
+                flag("docker.mutation.flag.forceRecreate", plan.impact.forceRecreate)
+                flag("docker.mutation.flag.irreversible", plan.impact.irreversible)
+                flag("docker.mutation.flag.dataLoss", plan.impact.dataLossRisk)
+            }
+            .font(CapsuleTypography.caption)
         }
-        .font(.caption.monospaced())
-        .foregroundStyle(
-            plan.impact.irreversible || plan.impact.dataLossRisk
-                ? Theme.danger : .secondary
-        )
     }
 
-    private func impactLine(_ title: String, _ values: [String]) -> some View {
-        Text("\(title): \(values.isEmpty ? "None" : values.joined(separator: ", "))")
+    private func impactLine(_ key: String, _ values: [String]) -> some View {
+        Text("\(copy(key)): \(values.isEmpty ? copy("common.none") : values.joined(separator: ", "))")
     }
 
-    private func yesNo(_ value: Bool) -> String { value ? "Yes" : "No" }
+    private func flag(_ key: String, _ value: Bool) -> some View {
+        HStack {
+            Text(copy(key))
+            Spacer()
+            Text(yesNo(value))
+                .foregroundStyle(
+                    value ? theme.palette.danger.color : theme.palette.secondaryText.color
+                )
+        }
+    }
+
+    private var canExecute: Bool {
+        previewConfirmed
+            && (plan.impact.risk != .elevated || elevatedConfirmed)
+    }
+
+    private var reviewColor: Color {
+        plan.impact.risk == .elevated
+            ? theme.palette.danger.color
+            : theme.palette.accent.color
+    }
+
+    private func yesNo(_ value: Bool) -> String {
+        copy(value ? "common.yes" : "common.no")
+    }
 
     private var reclaimableValue: String {
         guard let bytes = plan.impact.reclaimableBytes else {
-            return "Unknown before execution"
+            return copy("common.unknown")
         }
         return ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
     }
 
-    private var executeRole: ButtonRole? {
-        plan.impact.risk == .elevated ? .destructive : nil
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
 private struct RemoteDockerMutationResultView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let plan: RemoteDockerMutationPlan
     let outcome: RemoteDockerMutationOutcome
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Label(resultTitle, systemImage: resultIcon)
-                .font(.headline)
-                .foregroundStyle(resultColor)
-            Text(resultMessage)
-            Text("Host \(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)")
-                .font(.caption.monospaced())
-                .textSelection(.enabled)
-            if let result = outcome.remoteResult {
-                Text("Remote exit \(result.exitStatus) · \(String(format: "%.1f", result.durationMilliseconds)) ms")
-                    .font(.caption.monospaced())
-                output("Standard output", result.standardOutput)
-                output("Standard error", result.standardError)
-            }
-            if let snapshot = verifiedSnapshot {
-                Text("CLI truth sampled \(snapshot.sampledAt.formatted(date: .abbreviated, time: .standard)).")
-                    .font(.caption.monospaced())
-            }
-            Text("Cancellation never implies rollback. Unknown results require the displayed refreshed truth or another manual refresh.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            HStack {
-                Button("Dismiss") {
-                    model.dismissRemoteDockerMutation(hostID: host.id)
+        CapsuleModal {
+            HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                Image(systemName: resultIcon)
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(resultColor)
+                VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                    Text(copy(resultTitleKey))
+                        .font(CapsuleTypography.pageTitle)
+                    Text(copy(plan.request.action.copyKey))
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
                 }
                 Spacer()
-                Button("Refresh Docker") {
+                StatusPill(text: copy(resultTitleKey), kind: resultKind)
+            }
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+                Text(resultMessage)
+                    .font(CapsuleTypography.body)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                HostMutationBinding(host: host)
+                if let result = outcome.remoteResult {
+                    LazyVGrid(
+                        columns: [GridItem(.adaptive(minimum: 130), spacing: CapsuleSpacing.sm)],
+                        spacing: CapsuleSpacing.sm
+                    ) {
+                        MutationMetric(
+                            title: copy("docker.mutation.result.exit"),
+                            value: String(result.exitStatus)
+                        )
+                        MutationMetric(
+                            title: copy("docker.mutation.result.duration"),
+                            value: String(format: "%.1f ms", result.durationMilliseconds)
+                        )
+                    }
+                    output(copy("docker.detail.stdout"), result.standardOutput)
+                    output(copy("docker.detail.stderr"), result.standardError)
+                }
+                if let snapshot = verifiedSnapshot {
+                    Text(
+                        CapsuleCopy.formatted(
+                            "docker.mutation.result.sampled",
+                            locale: locale,
+                            snapshot.sampledAt.formatted(
+                                date: .abbreviated,
+                                time: .standard
+                            )
+                        )
+                    )
+                    .font(CapsuleTypography.mono)
+                }
+                if outcome.auditPersistenceFailed {
+                    Label(
+                        copy("docker.mutation.result.auditWarning"),
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.warning.color)
+                }
+                Text(copy("docker.mutation.result.cancelBoundary"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        } footer: {
+            HStack(spacing: CapsuleSpacing.sm) {
+                Button(copy("common.close")) {
+                    model.dismissRemoteDockerMutation(hostID: host.id)
+                }
+                .buttonStyle(.capsuleSecondary)
+                Spacer()
+                Button(copy("docker.refresh")) {
                     model.dismissRemoteDockerMutation(hostID: host.id)
                     Task { await model.refreshRemoteDocker(hostID: host.id) }
                 }
+                .buttonStyle(.capsulePrimary)
             }
         }
-        .dockerMutationBox(color: resultColor)
+        .accessibilityIdentifier("docker.mutation.result")
     }
 
-    private var resultTitle: String {
+    private var resultTitleKey: String {
         switch outcome.verification {
-        case .notDispatched: "Not dispatched"
-        case .verified: "Mutation verified"
-        case .executedUnconfirmed: "Mutation executed; truth unconfirmed"
-        case .outcomeUnknown: "Remote outcome unknown"
+        case .notDispatched: "docker.mutation.result.notDispatched"
+        case .verified: "docker.mutation.result.verified"
+        case .executedUnconfirmed: "docker.mutation.result.executedUnconfirmed"
+        case .outcomeUnknown: "docker.mutation.result.outcomeUnknown"
         }
     }
 
     private var resultMessage: String {
         switch outcome.verification {
-        case .notDispatched(let failure): failure.displayMessage
-        case .verified: "Post-action CLI truth confirms the expected state."
+        case .notDispatched(let failure):
+            failure.localizedMessage(locale: locale)
+        case .verified:
+            copy("docker.mutation.result.verified.detail")
         case .executedUnconfirmed(let failure):
-            "The remote command returned, but current truth is not confirmed. \(failure.displayMessage)"
+            CapsuleCopy.formatted(
+                "docker.mutation.result.executedUnconfirmed.detail",
+                locale: locale,
+                failure.localizedMessage(locale: locale)
+            )
         case .outcomeUnknown(let refresh, let failure):
-            refresh == nil
-                ? "Dispatch may have occurred and refresh failed. \(failure.displayMessage)"
-                : "Dispatch may have occurred; the safe refresh is shown as current truth. \(failure.displayMessage)"
+            CapsuleCopy.formatted(
+                refresh == nil
+                    ? "docker.mutation.result.outcomeUnknown.noRefresh"
+                    : "docker.mutation.result.outcomeUnknown.refreshed",
+                locale: locale,
+                failure.localizedMessage(locale: locale)
+            )
         }
     }
 
@@ -272,9 +455,17 @@ private struct RemoteDockerMutationResultView: View {
 
     private var resultColor: Color {
         switch outcome.verification {
-        case .verified: Theme.accent
-        case .notDispatched: Theme.warning
-        case .executedUnconfirmed, .outcomeUnknown: Theme.danger
+        case .verified: theme.palette.accent.color
+        case .notDispatched: theme.palette.warning.color
+        case .executedUnconfirmed, .outcomeUnknown: theme.palette.danger.color
+        }
+    }
+
+    private var resultKind: CapsuleStatusKind {
+        switch outcome.verification {
+        case .verified: .healthy
+        case .notDispatched: .warning
+        case .executedUnconfirmed, .outcomeUnknown: .danger
         }
     }
 
@@ -287,52 +478,110 @@ private struct RemoteDockerMutationResultView: View {
         }
     }
 
+    @ViewBuilder
     private func output(_ title: String, _ value: String) -> some View {
-        Group {
-            if !value.isEmpty {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title).font(.caption).foregroundStyle(.secondary)
-                    ScrollView([.horizontal, .vertical]) {
-                        Text(value)
-                            .font(.caption.monospaced())
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .frame(maxHeight: 140)
+        if !value.isEmpty {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(title)
+                    .font(CapsuleTypography.metadata)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                ScrollView([.horizontal, .vertical]) {
+                    Text(value)
+                        .font(CapsuleTypography.mono)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxHeight: 140)
             }
         }
     }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
 }
 
-private extension RemoteDockerMutationAction {
-    var displayLabel: String {
-        switch self {
-        case .containerStart: "Container start"
-        case .containerStop: "Container stop"
-        case .containerRestart: "Container restart"
-        case .containerKill: "Container kill"
-        case .containerRemove: "Container remove"
-        case .containerExec: "Container exec (non-interactive)"
-        case .imagePull: "Image pull"
-        case .imageTag: "Image tag"
-        case .imageRemove: "Image remove"
-        case .imagePrune: "Image prune"
-        case .composePull: "Compose pull"
-        case .composeUp: "Compose up"
-        case .composeDown: "Compose down"
-        case .composeStart: "Compose start"
-        case .composeStop: "Compose stop"
-        case .composeRestart: "Compose restart"
-        case .composeLogs: "Compose logs"
+private struct HostMutationBinding: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
+    let host: CapsuleCore.Host
+    let plan: RemoteDockerMutationPlan?
+
+    init(host: CapsuleCore.Host, plan: RemoteDockerMutationPlan? = nil) {
+        self.host = host
+        self.plan = plan
+    }
+
+    var body: some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text("\(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)")
+                if let plan {
+                    Text("\(copy("docker.mutation.review.hostID")) \(plan.request.hostID.uuidString)")
+                    Text(
+                        CapsuleCopy.formatted(
+                            "docker.mutation.review.baseline",
+                            locale: locale,
+                            plan.request.baselineSampledAt.formatted(
+                                date: .abbreviated,
+                                time: .standard
+                            ),
+                            plan.request.capabilityVersion.schemaVersion
+                        )
+                    )
+                }
+            }
+            .font(CapsuleTypography.mono)
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .textSelection(.enabled)
+        }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
+}
+
+private struct MutationMetric: View {
+    @Environment(\.capsuleTheme) private var theme
+    let title: String
+    let value: String
+
+    var body: some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(title)
+                    .font(CapsuleTypography.metadata)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Text(value)
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.primaryText.color)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
 
-private extension View {
-    func dockerMutationBox(color: Color) -> some View {
-        padding(12)
-            .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(color.opacity(0.35)))
+extension RemoteDockerMutationAction {
+    var copyKey: String {
+        switch self {
+        case .containerStart: "docker.mutation.title.containerStart"
+        case .containerStop: "docker.mutation.title.containerStop"
+        case .containerRestart: "docker.mutation.title.containerRestart"
+        case .containerKill: "docker.mutation.title.containerKill"
+        case .containerRemove: "docker.mutation.title.containerRemove"
+        case .containerExec: "docker.mutation.title.containerExec"
+        case .imagePull: "docker.mutation.title.imagePull"
+        case .imageTag: "docker.mutation.title.imageTag"
+        case .imageRemove: "docker.mutation.title.imageRemove"
+        case .imagePrune: "docker.mutation.title.imagePrune"
+        case .composePull: "docker.mutation.title.composePull"
+        case .composeUp: "docker.mutation.title.composeUp"
+        case .composeDown: "docker.mutation.title.composeDown"
+        case .composeStart: "docker.mutation.title.composeStart"
+        case .composeStop: "docker.mutation.title.composeStop"
+        case .composeRestart: "docker.mutation.title.composeRestart"
+        case .composeLogs: "docker.mutation.title.composeLogs"
+        }
     }
 }

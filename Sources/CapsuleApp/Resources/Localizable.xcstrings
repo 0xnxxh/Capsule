@@ -2287,6 +2287,1368 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
       }
     },
+    "docker.error.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Wait for the active Docker operation to finish or cancel it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请等待当前 Docker 操作完成，或先取消它。" } }
+      }
+    },
+    "docker.failure.invalidRequest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker request is invalid." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 请求无效。" } }
+      }
+    },
+    "docker.failure.hostMismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker resource belongs to another Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 Docker 资源属于另一台主机。" } }
+      }
+    },
+    "docker.failure.requestMismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker result does not match its request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 结果与请求不匹配。" } }
+      }
+    },
+    "docker.failure.requestStale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Docker state before opening this resource." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "打开此资源前请刷新 Docker 状态。" } }
+      }
+    },
+    "docker.failure.binaryMissing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker CLI is not installed for this SSH account." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 SSH 账户未安装 Docker CLI。" } }
+      }
+    },
+    "docker.failure.daemonUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker daemon is not available." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 守护进程不可用。" } }
+      }
+    },
+    "docker.failure.permissionDenied" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This SSH account cannot access the Docker daemon." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 SSH 账户无权访问 Docker 守护进程。" } }
+      }
+    },
+    "docker.failure.composeUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker Compose is not available." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker Compose 不可用。" } }
+      }
+    },
+    "docker.failure.unsupportedVersion" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker or Compose version is not supported." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不支持此 Docker 或 Compose 版本。" } }
+      }
+    },
+    "docker.failure.unsupportedCapability" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Docker Host does not support the required %@ capability." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 Docker 主机不支持所需的 %@ 能力。" } }
+      }
+    },
+    "docker.failure.unsupportedOutput" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Docker CLI does not support the required structured output." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 Docker CLI 不支持所需的结构化输出。" } }
+      }
+    },
+    "docker.failure.postActionVerificationFailed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker command returned, but refreshed CLI truth did not confirm the expected state." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 命令已返回，但刷新后的 CLI 真值未确认预期状态。" } }
+      }
+    },
+    "docker.failure.impactUnavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule could not calculate exact Docker mutation impact. Refresh and try again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 无法计算确切的 Docker 变更影响。请刷新后重试。" } }
+      }
+    },
+    "docker.failure.confirmationRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm the exact Docker mutation impact before execution." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行前请确认确切的 Docker 变更影响。" } }
+      }
+    },
+    "docker.failure.confirmationMismatch" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The Docker mutation confirmation no longer matches the prepared plan." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 变更确认已不再匹配准备好的计划。" } }
+      }
+    },
+    "docker.failure.stateDrift" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker targets or dependencies changed after confirmation. Review the action again." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认后 Docker 目标或依赖已变化。请重新检查操作。" } }
+      }
+    },
+    "docker.failure.parserFailure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker %@ output could not be parsed safely." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "无法安全解析 Docker %@ 输出。" } }
+      }
+    },
+    "docker.failure.ssh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH transport failed: %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 传输失败：%@" } }
+      }
+    },
+    "docker.failure.ssh.authentication" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH authentication failed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 身份验证失败。" } }
+      }
+    },
+    "docker.failure.ssh.cancelled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remote operation was cancelled." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程操作已取消。" } }
+      }
+    },
+    "docker.failure.ssh.hostKeyChanged" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The SSH host key changed. Connection was blocked." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 主机密钥已更改，连接已被阻止。" } }
+      }
+    },
+    "docker.failure.ssh.other" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The SSH operation failed. Review the technical evidence before retrying." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 操作失败。重试前请检查技术证据。" } }
+      }
+    },
+    "docker.failure.ssh.passphraseRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Enter the private-key passphrase to continue." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请输入私钥口令以继续。" } }
+      }
+    },
+    "docker.failure.ssh.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remote operation timed out." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程操作已超时。" } }
+      }
+    },
+    "docker.failure.ssh.trustRequired" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Verify the SSH host key before connecting." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接前请验证 SSH 主机密钥。" } }
+      }
+    },
+    "docker.failure.ssh.vaultLocked" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unlock the encrypted credential Vault before connecting." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "连接前请解锁加密凭据库。" } }
+      }
+    },
+    "docker.action.config" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Config" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "配置" } }
+      }
+    },
+    "docker.action.down" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Down" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止并移除" } }
+      }
+    },
+    "docker.action.exec" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exec" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "执行命令" } }
+      }
+    },
+    "docker.action.inspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Inspect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查" } }
+      }
+    },
+    "docker.action.kill" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Kill" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制终止" } }
+      }
+    },
+    "docker.action.logs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Logs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "日志" } }
+      }
+    },
+    "docker.action.ports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "端口" } }
+      }
+    },
+    "docker.action.prune" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理" } }
+      }
+    },
+    "docker.action.pull" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pull" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拉取" } }
+      }
+    },
+    "docker.action.remove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除" } }
+      }
+    },
+    "docker.action.restart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restart" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重启" } }
+      }
+    },
+    "docker.action.start" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动" } }
+      }
+    },
+    "docker.action.stop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止" } }
+      }
+    },
+    "docker.action.tag" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "添加标签" } }
+      }
+    },
+    "docker.action.up" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Up" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建并启动" } }
+      }
+    },
+    "docker.audit.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The read completed, but its Audit record could not be saved." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "读取已完成，但审计记录保存失败。" } }
+      }
+    },
+    "docker.compose.unavailable.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh after installing a supported Compose plugin for this SSH account. Capsule will not install it automatically." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为此 SSH 账户安装受支持的 Compose 插件后刷新。Capsule 不会自动安装。" } }
+      }
+    },
+    "docker.compose.unavailable.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 不可用" } }
+      }
+    },
+    "docker.detail.composeConfig" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose config summary" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 配置摘要" } }
+      }
+    },
+    "docker.detail.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "(empty)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "（空）" } }
+      }
+    },
+    "docker.detail.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Detail read failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "详情读取失败" } }
+      }
+    },
+    "docker.detail.inspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Container inspect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器检查" } }
+      }
+    },
+    "docker.detail.logs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Container logs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器日志" } }
+      }
+    },
+    "docker.detail.mounts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mounts" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "挂载" } }
+      }
+    },
+    "docker.detail.network" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Network mode" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络模式" } }
+      }
+    },
+    "docker.detail.networks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Networks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络" } }
+      }
+    },
+    "docker.detail.noPorts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No published or exposed ports were returned." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未返回已发布或暴露的端口。" } }
+      }
+    },
+    "docker.detail.ports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Container ports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器端口" } }
+      }
+    },
+    "docker.detail.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh current Docker truth, then retry the typed read." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新当前 Docker 真值后重试此类型化读取。" } }
+      }
+    },
+    "docker.detail.running" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reading %@…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在读取%@…" } }
+      }
+    },
+    "docker.detail.sample.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled %@ · capability schema v%ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样于 %@ · 能力模型 v%ld" } }
+      }
+    },
+    "docker.detail.snapshot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker read result" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 读取结果" } }
+      }
+    },
+    "docker.detail.snapshotResult" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This typed result is included in the current refresh snapshot." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此类型化结果已包含在当前刷新快照中。" } }
+      }
+    },
+    "docker.detail.stderr" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Standard error" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标准错误" } }
+      }
+    },
+    "docker.detail.stdout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Standard output" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标准输出" } }
+      }
+    },
+    "docker.detail.volumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卷" } }
+      }
+    },
+    "docker.discovery.accessible" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Accessible" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可访问" } }
+      }
+    },
+    "docker.discovery.api" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "API" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "API" } }
+      }
+    },
+    "docker.discovery.capabilities" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capabilities" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "能力" } }
+      }
+    },
+    "docker.discovery.cli" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker CLI" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker CLI" } }
+      }
+    },
+    "docker.discovery.compose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose" } }
+      }
+    },
+    "docker.discovery.daemon" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Daemon" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "守护进程" } }
+      }
+    },
+    "docker.discovery.engine" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Engine" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "引擎" } }
+      }
+    },
+    "docker.discovery.schema" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capability schema" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "能力模型" } }
+      }
+    },
+    "docker.discovery.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可用" } }
+      }
+    },
+    "docker.empty.filter.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No resources match this filter in the current sampled truth." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前采样真值中没有匹配此筛选条件的资源。" } }
+      }
+    },
+    "docker.empty.filter.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No matching resources" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有匹配的资源" } }
+      }
+    },
+    "docker.empty.never.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Run a manual read for this Host. Capsule will not install Docker, use sudo, or change daemon permissions." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动读取此主机。Capsule 不会安装 Docker、使用 sudo 或更改守护进程权限。" } }
+      }
+    },
+    "docker.empty.never.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker not sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未采样 Docker" } }
+      }
+    },
+    "docker.empty.scope.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No %@ records were returned by this sample." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此快照未返回%@记录。" } }
+      }
+    },
+    "docker.empty.scope.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No sampled resources" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有采样资源" } }
+      }
+    },
+    "docker.filter.clear" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Clear filter" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清除筛选" } }
+      }
+    },
+    "docker.inspector.blockIO" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Block I/O" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "块 I/O" } }
+      }
+    },
+    "docker.inspector.close" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close inspector" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭详情面板" } }
+      }
+    },
+    "docker.inspector.composeProject" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose project" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 项目" } }
+      }
+    },
+    "docker.inspector.composeService" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose service" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 服务" } }
+      }
+    },
+    "docker.inspector.digest" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Digest" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "摘要" } }
+      }
+    },
+    "docker.inspector.id" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "ID" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "ID" } }
+      }
+    },
+    "docker.inspector.imageBoundary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Image metadata is sampled remote CLI truth. Mutations require a fresh impact plan and confirmation." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像元数据来自远程 CLI 采样真值。变更需要生成最新影响计划并确认。" } }
+      }
+    },
+    "docker.inspector.liveUsage" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled usage" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样用量" } }
+      }
+    },
+    "docker.inspector.networkIO" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Network I/O" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络 I/O" } }
+      }
+    },
+    "docker.inspector.pids" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "PIDs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "进程数" } }
+      }
+    },
+    "docker.inspector.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样时间" } }
+      }
+    },
+    "docker.inspector.typedReads" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Typed reads" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "类型化读取" } }
+      }
+    },
+    "docker.inspector.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resource unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资源不可用" } }
+      }
+    },
+    "docker.inspector.unavailable.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The selected resource is not present in the current Host-bound snapshot." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前主机绑定快照中不存在所选资源。" } }
+      }
+    },
+    "docker.mutation.cancel.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancellation does not roll back remote work." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消不会回滚远程操作。" } }
+      }
+    },
+    "docker.mutation.executing.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule is executing the immutable plan, then refreshing CLI truth. Cancellation cannot roll back dispatched work." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 正在执行不可变计划，随后刷新 CLI 真值。取消无法回滚已发送的操作。" } }
+      }
+    },
+    "docker.mutation.executing.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Executing and verifying" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在执行并验证" } }
+      }
+    },
+    "docker.mutation.failed.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mutation blocked" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "变更已阻止" } }
+      }
+    },
+    "docker.mutation.field.arguments" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Arguments" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "参数" } }
+      }
+    },
+    "docker.mutation.field.executable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Executable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可执行文件" } }
+      }
+    },
+    "docker.mutation.field.imageReference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Image reference" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像引用" } }
+      }
+    },
+    "docker.mutation.field.services" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Services" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务" } }
+      }
+    },
+    "docker.mutation.field.signal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Signal" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "信号" } }
+      }
+    },
+    "docker.mutation.field.tail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tail lines" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "末尾行数" } }
+      }
+    },
+    "docker.mutation.field.targetReference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Target image reference" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标镜像引用" } }
+      }
+    },
+    "docker.mutation.field.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timeout seconds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超时秒数" } }
+      }
+    },
+    "docker.mutation.flag.dataLoss" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Data-loss risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "数据丢失风险" } }
+      }
+    },
+    "docker.mutation.flag.force" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Force" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制" } }
+      }
+    },
+    "docker.mutation.flag.forceRecreate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Force recreate" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制重建" } }
+      }
+    },
+    "docker.mutation.flag.irreversible" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Irreversible" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可逆" } }
+      }
+    },
+    "docker.mutation.flag.removeOrphans" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove orphans" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除孤立容器" } }
+      }
+    },
+    "docker.mutation.flag.removeVolumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除卷" } }
+      }
+    },
+    "docker.mutation.form.boundary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule recalculates impact from current Host truth before presenting an immutable review. No command is sent from this form." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 会根据当前主机真值重新计算影响，再展示不可变检查页。此表单不会直接发送命令。" } }
+      }
+    },
+    "docker.mutation.form.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Draft typed options for this Host-bound action." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为此主机绑定操作填写类型化选项。" } }
+      }
+    },
+    "docker.mutation.form.impact" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Calculate impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "计算影响" } }
+      }
+    },
+    "docker.mutation.hint.arguments" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One non-empty argv value per line." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每行一个非空 argv 参数。" } }
+      }
+    },
+    "docker.mutation.hint.executable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "An executable name accepted by the typed Docker exec adapter." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "由类型化 Docker exec 适配器接受的可执行文件名。" } }
+      }
+    },
+    "docker.mutation.hint.imageReference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repository and tag or digest, for example nginx:1.27." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仓库及标签或摘要，例如 nginx:1.27。" } }
+      }
+    },
+    "docker.mutation.hint.services" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Optional; separate services with commas or new lines." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可选；使用逗号或换行分隔服务。" } }
+      }
+    },
+    "docker.mutation.hint.signal" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Explicit Docker signal, for example SIGKILL." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "明确的 Docker 信号，例如 SIGKILL。" } }
+      }
+    },
+    "docker.mutation.hint.tail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "A bounded value from 1 to 10000." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "1 到 10000 的有界数值。" } }
+      }
+    },
+    "docker.mutation.hint.targetReference" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "New repository and tag for the selected image." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "所选镜像的新仓库及标签。" } }
+      }
+    },
+    "docker.mutation.hint.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Optional value from 0 to 600." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可选，范围为 0 到 600。" } }
+      }
+    },
+    "docker.mutation.note.exec" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Non-interactive only. No shell parsing and no PTY is allocated." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅支持非交互执行；不进行 shell 解析，也不分配 PTY。" } }
+      }
+    },
+    "docker.mutation.note.kill" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Kill is irreversible for the current process. Impact review is elevated." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制终止对当前进程不可逆；影响检查将提升风险级别。" } }
+      }
+    },
+    "docker.mutation.note.logs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This is a bounded, non-following logs request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这是有界且不持续跟随的日志请求。" } }
+      }
+    },
+    "docker.mutation.note.prune" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The impact preview lists images not referenced by sampled containers." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "影响预览会列出未被采样容器引用的镜像。" } }
+      }
+    },
+    "docker.mutation.note.rebind" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule will re-read the Host and bind the current container identity before preview." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "预览前 Capsule 会重新读取主机并绑定当前容器身份。" } }
+      }
+    },
+    "docker.mutation.preparing.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule is re-reading this Host before creating an immutable impact preview." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 正在重新读取此主机，然后创建不可变影响预览。" } }
+      }
+    },
+    "docker.mutation.preparing.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Calculating current impact" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在计算当前影响" } }
+      }
+    },
+    "docker.mutation.result.auditWarning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remote outcome is shown, but terminal Audit persistence failed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程结果已显示，但终态审计记录保存失败。" } }
+      }
+    },
+    "docker.mutation.result.cancelBoundary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancellation never implies rollback. Unknown results require the displayed refreshed truth or another manual refresh." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消从不表示回滚。结果未知时，应以显示的刷新真值为准，或再次手动刷新。" } }
+      }
+    },
+    "docker.mutation.result.duration" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Duration" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "耗时" } }
+      }
+    },
+    "docker.mutation.result.executedUnconfirmed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Executed; truth unconfirmed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已执行；真值未确认" } }
+      }
+    },
+    "docker.mutation.result.executedUnconfirmed.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remote command returned, but current truth is not confirmed. %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程命令已返回，但当前真值尚未确认。%@" } }
+      }
+    },
+    "docker.mutation.result.exit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出码" } }
+      }
+    },
+    "docker.mutation.result.notDispatched" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not dispatched" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未发送" } }
+      }
+    },
+    "docker.mutation.result.outcomeUnknown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote outcome unknown" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程结果未知" } }
+      }
+    },
+    "docker.mutation.result.outcomeUnknown.noRefresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dispatch may have occurred and refresh failed. %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作可能已发送，且刷新失败。%@" } }
+      }
+    },
+    "docker.mutation.result.outcomeUnknown.refreshed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dispatch may have occurred; the safe refresh is shown as current truth. %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作可能已发送；安全刷新结果已作为当前真值显示。%@" } }
+      }
+    },
+    "docker.mutation.result.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "CLI truth sampled %@." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CLI 真值采样于 %@。" } }
+      }
+    },
+    "docker.mutation.result.verified" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Mutation verified" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "变更已验证" } }
+      }
+    },
+    "docker.mutation.result.verified.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Post-action CLI truth confirms the expected state." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "操作后的 CLI 真值确认了预期状态。" } }
+      }
+    },
+    "docker.mutation.review.affected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Affected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "受影响" } }
+      }
+    },
+    "docker.mutation.review.baseline" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Baseline %@ · capability schema v%ld" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "基线 %@ · 能力模型 v%ld" } }
+      }
+    },
+    "docker.mutation.review.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I reviewed this exact Host, target, impact, and immutable plan." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我已检查此确切主机、目标、影响和不可变计划。" } }
+      }
+    },
+    "docker.mutation.review.containers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器" } }
+      }
+    },
+    "docker.mutation.review.dependencies" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Dependencies" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "依赖" } }
+      }
+    },
+    "docker.mutation.review.elevatedConfirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I understand the irreversible or data-loss warnings above." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我了解上述不可逆或数据丢失警告。" } }
+      }
+    },
+    "docker.mutation.review.execute" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm and execute" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认并执行" } }
+      }
+    },
+    "docker.mutation.review.hostID" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host ID" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机 ID" } }
+      }
+    },
+    "docker.mutation.review.inUse" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "In use" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "使用中" } }
+      }
+    },
+    "docker.mutation.review.networks" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Networks" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络" } }
+      }
+    },
+    "docker.mutation.review.projects" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Projects" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "项目" } }
+      }
+    },
+    "docker.mutation.review.reclaimable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reclaimable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可回收" } }
+      }
+    },
+    "docker.mutation.review.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Recovery guidance" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "恢复指引" } }
+      }
+    },
+    "docker.mutation.review.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Impact sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "影响采样时间" } }
+      }
+    },
+    "docker.mutation.review.services" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Services" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务" } }
+      }
+    },
+    "docker.mutation.review.targets" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Targets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标" } }
+      }
+    },
+    "docker.mutation.review.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Impact preview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "影响预览" } }
+      }
+    },
+    "docker.mutation.review.volumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "卷" } }
+      }
+    },
+    "docker.mutation.risk.elevated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Elevated risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "高风险" } }
+      }
+    },
+    "docker.mutation.risk.standard" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Standard risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标准风险" } }
+      }
+    },
+    "docker.mutation.title.composeDown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose down" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 停止并移除" } }
+      }
+    },
+    "docker.mutation.title.composeLogs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose logs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 日志" } }
+      }
+    },
+    "docker.mutation.title.composePull" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose pull" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 拉取" } }
+      }
+    },
+    "docker.mutation.title.composeRestart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose restart" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 重启" } }
+      }
+    },
+    "docker.mutation.title.composeStart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose start" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 启动" } }
+      }
+    },
+    "docker.mutation.title.composeStop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose stop" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 停止" } }
+      }
+    },
+    "docker.mutation.title.composeUp" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose up" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 创建并启动" } }
+      }
+    },
+    "docker.mutation.title.containerExec" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exec in container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在容器中执行" } }
+      }
+    },
+    "docker.mutation.title.containerKill" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Kill container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制终止容器" } }
+      }
+    },
+    "docker.mutation.title.containerRemove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除容器" } }
+      }
+    },
+    "docker.mutation.title.containerRestart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restart container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重启容器" } }
+      }
+    },
+    "docker.mutation.title.containerStart" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Start container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "启动容器" } }
+      }
+    },
+    "docker.mutation.title.containerStop" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stop container" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "停止容器" } }
+      }
+    },
+    "docker.mutation.title.imagePrune" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune images" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理镜像" } }
+      }
+    },
+    "docker.mutation.title.imagePull" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Pull image" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "拉取镜像" } }
+      }
+    },
+    "docker.mutation.title.imageRemove" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove image" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除镜像" } }
+      }
+    },
+    "docker.mutation.title.imageTag" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag image" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "为镜像添加标签" } }
+      }
+    },
+    "docker.mutation.toggle.allUnused" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Include all unused images" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "包含所有未使用镜像" } }
+      }
+    },
+    "docker.mutation.toggle.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This option is bound into the immutable impact plan." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此选项会绑定到不可变影响计划。" } }
+      }
+    },
+    "docker.mutation.toggle.force" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Force operation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制操作" } }
+      }
+    },
+    "docker.mutation.toggle.forceRecreate" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Force recreate containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "强制重建容器" } }
+      }
+    },
+    "docker.mutation.toggle.pruneChildren" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Prune untagged parent layers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "清理无标签父层" } }
+      }
+    },
+    "docker.mutation.toggle.removeOrphans" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove orphan containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除孤立容器" } }
+      }
+    },
+    "docker.mutation.toggle.removeProjectVolumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove project volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除项目卷" } }
+      }
+    },
+    "docker.mutation.toggle.removeVolumes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remove anonymous volumes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "移除匿名卷" } }
+      }
+    },
+    "docker.read.composeConfig" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose config" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose 配置" } }
+      }
+    },
+    "docker.read.containerInspect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "container inspect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器检查" } }
+      }
+    },
+    "docker.read.containerLogs" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "container logs" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器日志" } }
+      }
+    },
+    "docker.read.containerPorts" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "container ports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器端口" } }
+      }
+    },
+    "docker.read.snapshot" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker state" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 状态" } }
+      }
+    },
+    "docker.refresh" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Refresh Docker" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "刷新 Docker" } }
+      }
+    },
+    "docker.resource.restarting" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Restarting" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重启中" } }
+      }
+    },
+    "docker.resource.running" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Running" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行中" } }
+      }
+    },
+    "docker.resource.sampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已采样" } }
+      }
+    },
+    "docker.resource.stopped" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stopped" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已停止" } }
+      }
+    },
+    "docker.sample.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker %@ · Compose %@ · sampled %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker %@ · Compose %@ · 采样于 %@" } }
+      }
+    },
+    "docker.scope.compose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Compose" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Compose" } }
+      }
+    },
+    "docker.scope.containers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器" } }
+      }
+    },
+    "docker.scope.images" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Images" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像" } }
+      }
+    },
+    "docker.search.placeholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Filter resources" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "筛选资源" } }
+      }
+    },
+    "docker.status.current" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Current sample" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "当前快照" } }
+      }
+    },
+    "docker.status.detail.current" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This is sampled remote CLI state, not a local resource database." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这是远程 CLI 采样状态，不是本地资源数据库。" } }
+      }
+    },
+    "docker.status.detail.lastKnown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The latest read failed. The displayed resources are explicitly Last-Known truth." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近一次读取失败。当前显示的资源明确标记为最近已知真值。" } }
+      }
+    },
+    "docker.status.detail.notSampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Docker truth has been sampled for this Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "尚未采样此主机的 Docker 真值。" } }
+      }
+    },
+    "docker.status.detail.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This Docker sample is outside the freshness window." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此 Docker 快照已超出新鲜度窗口。" } }
+      }
+    },
+    "docker.status.detail.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Fix the exact failure category, then run a manual refresh. Capsule will not apply sudo or permission workarounds." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "修复确切失败类别后手动刷新。Capsule 不会使用 sudo 或权限绕过方案。" } }
+      }
+    },
+    "docker.status.lastKnown" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last-Known sample" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近已知快照" } }
+      }
+    },
+    "docker.status.notSampled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not sampled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未采样" } }
+      }
+    },
+    "docker.status.sampled.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Sampled %@." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "采样于 %@。" } }
+      }
+    },
+    "docker.status.stale" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stale sample" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "过期快照" } }
+      }
+    },
+    "docker.status.unavailable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Docker unavailable" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Docker 不可用" } }
+      }
+    },
+    "docker.table.config" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Config" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "配置" } }
+      }
+    },
+    "docker.table.containers" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Containers" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "容器" } }
+      }
+    },
+    "docker.table.cpu" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "CPU" } }
+      }
+    },
+    "docker.table.created" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Created" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "创建时间" } }
+      }
+    },
+    "docker.table.image" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Image" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "镜像" } }
+      }
+    },
+    "docker.table.memory" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Memory" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "内存" } }
+      }
+    },
+    "docker.table.name" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Name" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "名称" } }
+      }
+    },
+    "docker.table.ports" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Ports" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "端口" } }
+      }
+    },
+    "docker.table.project" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Project" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "项目" } }
+      }
+    },
+    "docker.table.repository" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Repository" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仓库" } }
+      }
+    },
+    "docker.table.services" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Services" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "服务" } }
+      }
+    },
+    "docker.table.size" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Size" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "大小" } }
+      }
+    },
+    "docker.table.status" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Status" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "状态" } }
+      }
+    },
+    "docker.table.tag" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Tag" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "标签" } }
+      }
+    },
     "status.healthy" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Healthy" } },

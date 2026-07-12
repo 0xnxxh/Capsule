@@ -42,7 +42,7 @@ struct HostDetailView: View {
             case .overview:
                 overviewContent
             case .docker:
-                featureContent { RemoteDockerView(model: model, host: host) }
+                RemoteDockerView(model: model, host: host)
             case .commands:
                 featureContent { RemoteCommandView(model: model, host: host) }
             case .terminal:
@@ -52,6 +52,13 @@ struct HostDetailView: View {
             }
         }
         .background(Theme.canvas)
+        .onAppear {
+            if ProcessInfo.processInfo.environment[
+                "CAPSULE_REMOTE_DOCKER_UI_FIXTURE"
+            ] == "1" {
+                section = .docker
+            }
+        }
         .onChange(of: host.id) { _, _ in section = .overview }
     }
 

@@ -150,6 +150,11 @@ flowchart TB
 - 禁止 optimistic cache mutation。结果明确区分 not dispatched、verified、executed but unconfirmed 与 outcome unknown；cancellation 不代表 rollback。
 - exec 只支持 non-interactive executable + argv；interactive PTY 仍属于独立 Terminal 边界。
 - 当前最低验证 lane 是 Docker 24.0.9 + Compose 2.24.7，代表性新 lane 是 Docker 27.5.1 + Compose 2.32.4；版本与 required `--help` capability probe 必须同时满足。
+- App presentation 使用 Host-bound typed selection 投影 Containers/Images/Compose
+  resource table；小于 900px 的内容区使用 overlay inspector，其余使用 split
+  inspector。两种布局只改变 presentation，不复制 snapshot、request 或 mutation truth。
+- destructive review 与 outcome overlay 直接渲染 Core plan/outcome；背景 table/inspector
+  同时停止 hit testing 并从 accessibility subtree 隐藏，避免在 modal 后仍可操作。
 
 ### `AppleContainerAdapter`
 

@@ -39,7 +39,7 @@
 
 ### Gate 8：Precision Workbench UI/UX Redesign
 
-- 状态：`In progress`；目标规范、HTML/CSS 参考原型与新会话启动 Prompt 已写入 `docs/design/`，Gate 8 parent 与 8 个有序 child tasks 已建立，Design Foundation、Responsive Shell、Hosts & Security 与 Commands & Terminal 已完成 child quality gate，下一步推进 Remote Docker/Compose。
+- 状态：`In progress`；目标规范、HTML/CSS 参考原型与新会话启动 Prompt 已写入 `docs/design/`，Gate 8 parent 与 8 个有序 child tasks 已建立，Design Foundation、Responsive Shell、Hosts & Security、Commands & Terminal 与 Remote Docker/Compose 已完成 child quality gate，下一步推进 Local Runtime。
 - 建立 semantic Dark/Light/System token、应用内 English/简体中文、统一自定义 visible components、统一状态/错误/复核交互和响应式窗口 shell。
 - 分阶段覆盖 Hosts/Security、Commands/Terminal、Remote Docker/Compose、Local Runtime、Snippets/Audit/Settings，再执行完整集成与发布 QA。
 - 保留 Gate 0–7 已验证的 domain、security、runtime truth、immutable request、drift、Audit/redaction、timeout/cancel/cleanup 与执行边界。
@@ -48,6 +48,7 @@
 - Responsive Shell 已实现 760/960/1180/1440 adaptive Application Sidebar、Host Rail、Host Header/Tabs、Local Runtime subnav、narrow drawer、focus/keyboard/VoiceOver 基础；未改写 AppModel runtime truth、执行路径或 metadata schema。
 - Hosts & Security 已将 Host Overview/editor、Vault、Known Host、passphrase、Host deletion 与 backup/restore review 迁移到 shared Capsule surfaces；fresh/stale/Last-Known/offline/never/loading/filter-empty 明确区分，typed error/secret/trust/Audit/atomic persistence owner 保持不变。
 - Commands & Terminal 已将 command composer/immutable review/structured result 与 Terminal chrome/paste/handoff/outcome 迁移到 shared surfaces；one-shot exec 与 PTY 仍严格分离，同一 request resume、live resize/new-request reconnect、bounded output/backpressure/privacy 与 cleanup 合同均通过受控 SSH 和 packaged UI 验证。
+- Remote Docker/Compose 已实现响应式 Containers/Images/Compose typed tables、键盘选择、split/overlay inspector、typed reads、能力/版本/sample/Last-Known/error 状态和 destructive review/outcome；Host/capability/baseline binding、adapter command owner、drift、post-action CLI truth、Audit/redaction 与无 optimistic mutation 合同保持不变，并通过 Docker 24/27 + Compose 2.24/2.32 受控矩阵。
 - 详细目标与验收：`docs/design/00-design-system.md`；完整新 Session Prompt：`docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`。
 
 以下 Gate 0–7 为当前已验证产品基线；Gate 8 只能在完整实现与证据通过后标记 `Verified`。

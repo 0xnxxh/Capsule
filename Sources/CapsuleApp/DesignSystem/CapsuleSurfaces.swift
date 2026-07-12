@@ -176,6 +176,7 @@ where Row.ID: Hashable {
     let rows: [Row]
     @Binding var selection: Row.ID?
     let minimumWidth: CGFloat
+    let axes: Axis.Set
     @ViewBuilder let header: () -> Header
     @ViewBuilder let rowContent: (Row) -> RowContent
 
@@ -183,18 +184,20 @@ where Row.ID: Hashable {
         rows: [Row],
         selection: Binding<Row.ID?>,
         minimumWidth: CGFloat = 640,
+        axes: Axis.Set = .horizontal,
         @ViewBuilder header: @escaping () -> Header,
         @ViewBuilder rowContent: @escaping (Row) -> RowContent
     ) {
         self.rows = rows
         _selection = selection
         self.minimumWidth = minimumWidth
+        self.axes = axes
         self.header = header
         self.rowContent = rowContent
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
+        ScrollView(axes) {
             LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
                     ForEach(rows) { row in
@@ -233,12 +236,34 @@ where Row.ID: Hashable {
             }
             .frame(minWidth: minimumWidth)
         }
+        .defaultScrollAnchor(.topLeading)
         .background(theme.palette.panelBackground.color)
         .clipShape(RoundedRectangle(cornerRadius: CapsuleRadius.panel))
         .overlay {
             RoundedRectangle(cornerRadius: CapsuleRadius.panel)
                 .stroke(theme.palette.subtleBorder.color)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusable()
+        .onMoveCommand { direction in
+            moveSelection(direction)
+        }
+    }
+
+    private func moveSelection(_ direction: MoveCommandDirection) {
+        guard !rows.isEmpty,
+              direction == .up || direction == .down else { return }
+        let currentIndex = selection.flatMap { selected in
+            rows.firstIndex { $0.id == selected }
+        }
+        let nextIndex: Int
+        if let currentIndex {
+            let delta = direction == .down ? 1 : -1
+            nextIndex = min(rows.count - 1, max(0, currentIndex + delta))
+        } else {
+            nextIndex = direction == .down ? 0 : rows.count - 1
+        }
+        selection = rows[nextIndex].id
     }
 }
 

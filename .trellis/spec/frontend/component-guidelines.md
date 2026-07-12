@@ -173,6 +173,67 @@ HostDetailView(model: model, host: model.selectedHost, ...)
 .onAppear { fixture.applyWindowSizeIfNeeded() }
 ```
 
+## Scenario: Remote Docker and Compose workbench
+
+### 1. Scope / Trigger
+
+- Trigger: changing Remote Docker discovery, resource tables, inspectors,
+  typed reads, mutation drafts, impact review, progress, or outcome surfaces.
+
+### 2. Signatures
+
+- `RemoteDockerView` / `RemoteDockerResourceInspector`
+- `RemoteDockerWorkbenchLayout.init(width:)`
+- `RemoteDockerResourceSelection`
+- `RemoteDockerMutationForm` / `RemoteDockerMutationStatusView`
+- `RemoteDockerUIFixture.applyIfEnabled(to:environment:)`
+
+### 3. Contracts
+
+- AppModel and CapsuleCore remain the only owners of Host-bound snapshots,
+  capability versions, immutable requests/plans, drift checks, outcomes, and
+  post-action truth. Views never render Docker shell commands or mutate rows
+  optimistically.
+- Containers, Images, and Compose use typed Host-bound selection. Tables own
+  scoped horizontal/vertical overflow, top-leading initial position, and
+  Up/Down keyboard selection; they must not force window-level overflow.
+- Widths below 900 use an overlay inspector; larger widths use the split
+  inspector. Overlay Inspector and mutation review hide/ignore the background
+  accessibility subtree and disable background hit testing.
+- `fresh`, `stale`, `lastKnown`, `unavailable`, empty, and filter-empty remain
+  visually distinct. Last-Known keeps sample provenance and exact typed failure.
+- Mutation review renders the exact Core plan, Host/baseline/capability binding,
+  target/dependency sets, flags, recovery guidance, primary confirmation, and
+  elevated confirmation when required. It never implies rollback.
+- Static copy and Docker/SSH failure summaries resolve through `CapsuleCopy`
+  with English and `zh-Hans` values. Technical evidence may remain selectable.
+- `CAPSULE_REMOTE_DOCKER_UI_FIXTURE=1` is an explicit visual-test mode only;
+  optional theme/language/state keys may project current, Last-Known, elevated
+  review, and outcome-unknown states without starting transport or mutation.
+
+### 4. Validation & Error Matrix
+
+- missing snapshot -> never-refreshed or unavailable, never empty success.
+- prior success + failed read -> Last-Known + sample time + localized failure.
+- filter hides all rows -> filter-empty with clear action; empty snapshot stays
+  a separate scope-empty state.
+- narrow inspector -> scrim, close button, background isolation, no duplicate
+  inspector behind mutation review.
+- elevated impact -> both acknowledgements required before execute enables.
+- not-dispatched, verified, executed-unconfirmed, and outcome-unknown remain
+  separate terminal presentations.
+
+### 5. Tests Required
+
+- exact 899/900 inspector breakpoint and Host-bound selection identity.
+- String Catalog coverage for all `RemoteDockerFailure` and projected SSH copy.
+- source policy for stable identifiers, keyboard selection, custom surfaces,
+  background isolation, and forbidden system fallback styles.
+- fixture assertions for current, Last-Known, elevated review, and unknown outcome.
+- dual-version controlled Docker/Compose integration and same-Host CLI parity.
+- packaged Computer Use proof for dark/light, English/Chinese, narrow/wide,
+  resource scopes, filter-empty, inspector, Last-Known, and destructive review.
+
 > How components are built in this project.
 
 ---

@@ -3,7 +3,13 @@ import SwiftUI
 
 struct RemoteDockerView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
+
+    @State private var scope = RemoteDockerResourceScope.containers
+    @State private var selection: RemoteDockerResourceSelection?
+    @State private var query = ""
     @State private var mutationDraft: RemoteDockerMutationDraft?
 
     private var presentation: RemoteDockerPresentation {
@@ -23,33 +29,64 @@ struct RemoteDockerView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            header
-            status
-            RemoteDockerMutationStatusView(
-                model: model,
-                host: host,
-                mutation: presentation.mutation
-            )
-            if let snapshot {
-                discovery(snapshot)
-                images(snapshot.images)
-                containers(snapshot)
-                compose(snapshot)
-                detail(presentation.detail)
-            } else if freshness.state == .neverRefreshed {
-                ContentUnavailableView(
-                    "Docker Not Sampled",
-                    systemImage: "shippingbox",
-                    description: Text(
-                        "Run a manual read for this Host. Capsule will not install Docker, use sudo, or change daemon permissions."
+        GeometryReader { proxy in
+            let layout = RemoteDockerWorkbenchLayout(width: proxy.size.width)
+            let workbench = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+                toolbar
+                status
+                if let snapshot {
+                    discovery(snapshot)
+                    resourceWorkspace(
+                        snapshot,
+                        layout: layout
                     )
-                )
-                .frame(minHeight: 150)
+                } else {
+                    unavailableWorkspace
+                }
             }
+            .padding(CapsuleSpacing.md)
+            .accessibilityIdentifier("docker.workbench")
+            ZStack {
+                if presentation.mutation.showsOverlay {
+                    workbench
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                } else {
+                    workbench
+                        .accessibilityHidden(
+                            layout == .overlayInspector && selection != nil
+                        )
+                }
+
+                if !presentation.mutation.showsOverlay,
+                   layout == .overlayInspector,
+                   let snapshot,
+                   selection != nil {
+                    HStack(spacing: 0) {
+                        theme.palette.appBackground.color.opacity(0.72)
+                            .contentShape(Rectangle())
+                            .onTapGesture { selection = nil }
+                        inspector(snapshot)
+                            .frame(
+                                width: min(
+                                    390,
+                                    max(280, proxy.size.width * 0.86)
+                                )
+                            )
+                            .frame(maxHeight: .infinity)
+                            .shadow(radius: 16)
+                    }
+                }
+
+                RemoteDockerMutationStatusView(
+                    model: model,
+                    host: host,
+                    mutation: presentation.mutation
+                )
+            }
+            .background(theme.palette.mainBackground.color)
         }
-        .padding(16)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
         .sheet(item: $mutationDraft) { draft in
             RemoteDockerMutationForm(
                 host: host,
@@ -66,35 +103,111 @@ struct RemoteDockerView: View {
                 cancel: { mutationDraft = nil }
             )
         }
+        .onChange(of: host.id) { _, _ in
+            scope = .containers
+            selection = nil
+            query = ""
+        }
+        .onChange(of: scope) { _, _ in
+            selection = nil
+            selectFirstVisibleResource()
+        }
+        .onChange(of: query) { _, _ in
+            keepSelectionVisible()
+        }
+        .onChange(of: snapshot?.sampledAt) { _, _ in
+            keepSelectionVisible()
+        }
+        .onAppear { selectFirstVisibleResource() }
+        .onExitCommand {
+            if selection != nil {
+                selection = nil
+            }
+        }
     }
 
-    private var header: some View {
-        HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                SectionHeader(
-                    title: "Docker & Compose",
-                    subtitle: "Typed CLI truth and mutations over the verified Host SSH transport"
-                )
-                Label(
-                    "\(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)",
-                    systemImage: "server.rack"
-                )
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
+    private var toolbar: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: CapsuleSpacing.sm) {
+                scopeControl
+                Spacer(minLength: CapsuleSpacing.sm)
+                sampleText
+                searchField.frame(width: 180)
+                scopeActions
+                refreshAction
             }
-            Spacer()
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                HStack(spacing: CapsuleSpacing.sm) {
+                    scopeControl
+                    Spacer(minLength: CapsuleSpacing.xs)
+                    scopeActions
+                    refreshAction
+                }
+                HStack(spacing: CapsuleSpacing.sm) {
+                    searchField
+                    sampleText
+                }
+            }
+        }
+    }
+
+    private var scopeControl: some View {
+        CapsuleSegmentedControl(selection: $scope) { value in
+            copy(value.copyKey)
+        } symbol: { value in
+            switch value {
+            case .containers: "shippingbox"
+            case .images: "square.stack.3d.up"
+            case .compose: "square.3.layers.3d"
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var sampleText: some View {
+        if let snapshot {
+            Text(sampleLabel(snapshot))
+                .font(CapsuleTypography.metadata.monospaced())
+                .foregroundStyle(theme.palette.secondaryText.color)
+                .lineLimit(1)
+        }
+    }
+
+    private var searchField: some View {
+        DockerSearchField(
+            query: $query,
+            placeholder: copy("docker.search.placeholder")
+        )
+    }
+
+    @ViewBuilder
+    private var scopeActions: some View {
+        if scope == .images {
+            Button(copy("docker.action.pull")) {
+                draft(.imagePull)
+            }
+            .buttonStyle(.capsuleSecondary)
+            .disabled(isRunning)
+            Button(copy("docker.action.prune")) {
+                draft(.imagePrune)
+            }
+            .buttonStyle(.capsuleDanger)
+            .disabled(isRunning || snapshot?.images.isEmpty != false)
+        }
+    }
+
+    private var refreshAction: some View {
+        Group {
             if isRunning {
-                ProgressView().controlSize(.small)
-                Button("Cancel", role: .destructive) {
+                Button(copy("common.cancel")) {
                     Task { await model.cancelRemoteDocker() }
                 }
+                .buttonStyle(.capsuleDanger)
             } else {
-                Button("Refresh Docker", systemImage: "arrow.clockwise") {
+                Button(copy("docker.refresh"), systemImage: "arrow.clockwise") {
                     Task { await model.refreshRemoteDocker(hostID: host.id) }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
+                .buttonStyle(.capsulePrimary)
                 .disabled(model.vaultState != .unlocked)
             }
         }
@@ -103,322 +216,491 @@ struct RemoteDockerView: View {
     @ViewBuilder
     private var status: some View {
         if freshness.state != .neverRefreshed {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: statusIcon)
-                    .foregroundStyle(statusColor)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(statusTitle).fontWeight(.semibold)
-                    if let failure = freshness.failure {
-                        Text(failure.displayMessage)
-                    } else if freshness.state == .stale {
-                        Text("This Docker sample is outside the 10-minute freshness window.")
-                    } else {
-                        Text("This is sampled remote CLI state, not a local resource database.")
+            SurfacePanel(padding: CapsuleSpacing.sm) {
+                HStack(alignment: .top, spacing: CapsuleSpacing.sm) {
+                    Image(systemName: freshnessIcon)
+                        .foregroundStyle(freshnessColor)
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                        StatusPill(
+                            text: copy(freshnessTitleKey),
+                            kind: freshnessKind
+                        )
+                        Text(freshnessDetail)
+                            .font(CapsuleTypography.caption)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                        if let sampledAt = freshness.sampledAt {
+                            Text(
+                                CapsuleCopy.formatted(
+                                    "docker.status.sampled.format",
+                                    locale: locale,
+                                    sampledAt.formatted(
+                                        date: .abbreviated,
+                                        time: .standard
+                                    )
+                                )
+                            )
+                            .font(CapsuleTypography.metadata.monospaced())
+                            .foregroundStyle(theme.palette.tertiaryText.color)
+                        }
                     }
-                    if let sampledAt = freshness.sampledAt {
-                        Text("Sampled \(sampledAt.formatted(date: .abbreviated, time: .standard)).")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
+                    Spacer(minLength: CapsuleSpacing.sm)
+                    if isRunning {
+                        ProgressView().controlSize(.small)
                     }
                 }
-                Spacer()
             }
-            .font(.caption)
-            .padding(10)
-            .background(statusColor.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(statusColor.opacity(0.3)))
         }
+
         if presentation.auditPersistenceFailed {
             Label(
-                "The read completed, but its Audit record could not be saved.",
+                copy("docker.audit.warning"),
                 systemImage: "exclamationmark.triangle"
             )
-            .font(.caption)
-            .foregroundStyle(Theme.warning)
+            .font(CapsuleTypography.caption)
+            .foregroundStyle(theme.palette.warning.color)
         }
     }
 
     private func discovery(_ snapshot: RemoteDockerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            SectionHeader(
-                title: "Discovery & Capability",
-                subtitle: "Binary, daemon access, versions, and structured-output probes"
-            )
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 145), spacing: 12)],
-                spacing: 10
-            ) {
-                DockerMetric(title: "Docker CLI", value: version(snapshot.capabilityVersion.dockerCLI))
-                DockerMetric(title: "Daemon", value: snapshot.capabilityVersion.engine == nil ? "Unavailable" : "Accessible")
-                DockerMetric(title: "Engine", value: version(snapshot.capabilityVersion.engine))
-                DockerMetric(title: "API", value: snapshot.capabilityVersion.apiVersion ?? "Unknown")
-                DockerMetric(title: "Compose", value: composeValue(snapshot.composeAvailability))
-                DockerMetric(title: "Capability schema", value: "v\(snapshot.capabilityVersion.schemaVersion)")
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            ScrollView(.horizontal) {
+                HStack(spacing: CapsuleSpacing.xl) {
+                    DockerMetric(
+                        title: copy("docker.discovery.cli"),
+                        value: version(snapshot.capabilityVersion.dockerCLI)
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.daemon"),
+                        value: snapshot.capabilityVersion.engine == nil
+                            ? copy("docker.discovery.unavailable")
+                            : copy("docker.discovery.accessible")
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.engine"),
+                        value: version(snapshot.capabilityVersion.engine)
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.api"),
+                        value: snapshot.capabilityVersion.apiVersion
+                            ?? copy("common.unknown")
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.compose"),
+                        value: composeValue(snapshot.composeAvailability)
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.schema"),
+                        value: "v\(snapshot.capabilityVersion.schemaVersion)"
+                    )
+                    DockerMetric(
+                        title: copy("docker.discovery.capabilities"),
+                        value: snapshot.capabilityVersion.capabilities
+                            .map(\.rawValue)
+                            .sorted()
+                            .joined(separator: " · ")
+                    )
+                }
             }
-            Text(snapshot.capabilityVersion.capabilities.map(\.rawValue).sorted().joined(separator: " · "))
-                .font(.caption.monospaced())
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
         }
     }
 
-    private func images(_ values: [RemoteDockerImage]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                SectionHeader(title: "Images", subtitle: "\(values.count) image record(s)")
-                Spacer()
-                Button("Pull") {
-                    mutationDraft = RemoteDockerMutationDraft(kind: .imagePull)
+    @ViewBuilder
+    private func resourceWorkspace(
+        _ snapshot: RemoteDockerSnapshot,
+        layout: RemoteDockerWorkbenchLayout
+    ) -> some View {
+        switch layout {
+        case .splitInspector:
+            HStack(spacing: 0) {
+                resourceTable(snapshot)
+                if selection != nil {
+                    inspector(snapshot)
+                        .frame(width: 360)
                 }
-                Button("Prune", role: .destructive) {
-                    mutationDraft = RemoteDockerMutationDraft(kind: .imagePrune)
-                }
-                .disabled(values.isEmpty)
             }
-            if values.isEmpty {
-                Text("No images returned by this sample.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        case .overlayInspector:
+            resourceTable(snapshot)
+        }
+    }
+
+    @ViewBuilder
+    private func resourceTable(_ snapshot: RemoteDockerSnapshot) -> some View {
+        let hasQuery = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        switch scope {
+        case .containers:
+            let rows = containerRows(snapshot)
+            if rows.isEmpty {
+                dockerEmptyState(hasQuery: hasQuery)
             } else {
-                ForEach(values, id: \.presentationIdentity) { image in
-                    HStack {
-                        Text("\(image.repository):\(image.tag)").font(.system(.body, design: .monospaced))
-                        Spacer()
-                        Text(image.size).foregroundStyle(.secondary)
-                        Text(short(image.id)).font(.caption.monospaced()).foregroundStyle(.secondary)
-                        Menu("Actions") {
-                            Button("Tag") {
-                                mutationDraft = RemoteDockerMutationDraft(
-                                    kind: .imageTag(image.identity)
-                                )
-                            }
-                            Button("Remove", role: .destructive) {
-                                mutationDraft = RemoteDockerMutationDraft(
-                                    kind: .imageRemove(image.identity)
-                                )
-                            }
-                        }
-                        .disabled(isRunning)
-                    }
-                    .textSelection(.enabled)
+                CapsuleDataTable(
+                    rows: rows,
+                    selection: $selection,
+                    minimumWidth: 820,
+                    axes: [.horizontal, .vertical]
+                ) {
+                    containerHeader
+                } rowContent: { row in
+                    containerRow(row)
                 }
+                .accessibilityIdentifier("docker.resource.table")
             }
-        }
-    }
-
-    private func containers(_ snapshot: RemoteDockerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(
-                title: "Containers",
-                subtitle: "Running and stopped containers with sampled stats"
-            )
-            if snapshot.containers.isEmpty {
-                Text("No containers returned by this sample.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        case .images:
+            let rows = imageRows(snapshot)
+            if rows.isEmpty {
+                dockerEmptyState(hasQuery: hasQuery)
             } else {
-                ForEach(snapshot.containers, id: \.id) { container in
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text(container.name).fontWeight(.medium)
-                            Text(container.state.uppercased())
-                                .font(.caption2.monospaced())
-                                .foregroundStyle(container.state == "running" ? Theme.accent : .secondary)
-                            Spacer()
-                            detailButtons(container)
-                            containerActions(container)
-                        }
-                        Text("\(container.image) · \(short(container.id)) · \(container.status)")
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                        if let stats = snapshot.stats.first(where: {
-                            $0.containerID == container.id || $0.name == container.name
-                        }) {
-                            Text(
-                                "CPU \(percent(stats.cpuPercent)) · Memory \(stats.memoryUsage) (\(percent(stats.memoryPercent))) · PIDs \(stats.pids.map(String.init) ?? "—")"
-                            )
-                            .font(.caption.monospaced())
-                            .foregroundStyle(.secondary)
-                        }
-                    }
-                    .padding(.vertical, 5)
+                CapsuleDataTable(
+                    rows: rows,
+                    selection: $selection,
+                    minimumWidth: 680,
+                    axes: [.horizontal, .vertical]
+                ) {
+                    imageHeader
+                } rowContent: { row in
+                    imageRow(row)
                 }
+                .accessibilityIdentifier("docker.resource.table")
             }
-        }
-    }
-
-    private func compose(_ snapshot: RemoteDockerSnapshot) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionHeader(
-                title: "Compose",
-                subtitle: "Projects, services, containers, and resolved config summary"
-            )
+        case .compose:
             switch snapshot.composeAvailability {
             case .unavailable(let failure):
-                Label(failure.displayMessage, systemImage: "questionmark.circle")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            case .available:
-                if snapshot.composeProjects.isEmpty {
-                    Text("Compose is available; no projects were returned.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                ForEach(snapshot.composeProjects, id: \.name) { project in
-                    VStack(alignment: .leading, spacing: 5) {
-                        HStack {
-                            Text(project.name).fontWeight(.medium)
-                            Text(project.status).font(.caption.monospaced()).foregroundStyle(.secondary)
-                            Spacer()
-                            Button("Config") {
-                                Task {
-                                    await model.readRemoteDocker(
-                                        .composeConfig(project.identity),
-                                        hostID: host.id
-                                    )
-                                }
-                            }
-                            composeActions(project)
-                            .disabled(isRunning)
-                        }
-                        let services = snapshot.composeServices.filter {
-                            $0.projectName == project.name
-                        }
-                        let containers = snapshot.composeContainers.filter {
-                            $0.composeProject == project.name
-                        }
-                        let serviceNames = services.map(\.name).sorted()
-                        let containerNames = containers.map(\.name).sorted()
-                        Text(
-                            "Services: \(display(serviceNames)) · Containers: \(services.flatMap(\.containerIDs).count)"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        Text(
-                            "Compose containers: \(display(containerNames))"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        Text(project.configFiles.joined(separator: ", "))
-                            .font(.caption2.monospaced())
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
+                FailurePanel(
+                    category: copy("docker.compose.unavailable.title"),
+                    summary: failure.localizedMessage(locale: locale),
+                    evidence: failure.evidence,
+                    recovery: copy("docker.compose.unavailable.recovery"),
+                    retry: {
+                        Task { await model.refreshRemoteDocker(hostID: host.id) }
                     }
-                    .padding(.vertical, 5)
+                )
+            case .available:
+                let rows = composeRows(snapshot)
+                if rows.isEmpty {
+                    dockerEmptyState(hasQuery: hasQuery)
+                } else {
+                    CapsuleDataTable(
+                        rows: rows,
+                        selection: $selection,
+                        minimumWidth: 720,
+                        axes: [.horizontal, .vertical]
+                    ) {
+                        composeHeader
+                    } rowContent: { row in
+                        composeRow(row)
+                    }
+                    .accessibilityIdentifier("docker.resource.table")
                 }
             }
         }
     }
 
-    private func detailButtons(_ container: RemoteDockerContainer) -> some View {
-        HStack(spacing: 6) {
-            Button("Logs") {
-                Task {
-                    await model.readRemoteDocker(
-                        .containerLogs(container.identity, tail: 500),
-                        hostID: host.id
-                    )
-                }
-            }
-            Button("Ports") {
-                Task {
-                    await model.readRemoteDocker(
-                        .containerPorts(container.identity),
-                        hostID: host.id
-                    )
-                }
-            }
-            Button("Inspect") {
-                Task {
-                    await model.readRemoteDocker(
-                        .containerInspect(container.identity),
-                        hostID: host.id
-                    )
-                }
-            }
-        }
-        .controlSize(.small)
-        .disabled(isRunning)
+    private func inspector(_ snapshot: RemoteDockerSnapshot) -> some View {
+        RemoteDockerResourceInspector(
+            model: model,
+            host: host,
+            snapshot: snapshot,
+            selection: selection,
+            detail: presentation.detail,
+            isRunning: isRunning,
+            close: { selection = nil },
+            mutate: draft
+        )
+        .accessibilityIdentifier("docker.resource.inspector")
     }
 
-    private func containerActions(
-        _ container: RemoteDockerContainer
-    ) -> some View {
-        Menu("Actions") {
-            if container.state == "running" {
-                Button("Stop") { draft(.containerStop(container.identity)) }
-                Button("Restart") { draft(.containerRestart(container.identity)) }
-                Button("Exec") { draft(.containerExec(container.identity)) }
-                Button("Kill", role: .destructive) {
-                    draft(.containerKill(container.identity))
-                }
+    private var unavailableWorkspace: some View {
+        Group {
+            if let failure = freshness.failure {
+                FailurePanel(
+                    category: copy(freshnessTitleKey),
+                    summary: failure.localizedMessage(locale: locale),
+                    evidence: failure.evidence,
+                    recovery: copy("docker.status.detail.unavailable"),
+                    retry: {
+                        Task { await model.refreshRemoteDocker(hostID: host.id) }
+                    }
+                )
             } else {
-                Button("Start") { draft(.containerStart(container.identity)) }
-            }
-            Divider()
-            Button("Remove", role: .destructive) {
-                draft(.containerRemove(container.identity))
+                SurfacePanel {
+                    CapsuleEmptyState(
+                        symbol: "shippingbox",
+                        title: copy("docker.empty.never.title"),
+                        detail: copy("docker.empty.never.detail"),
+                        actionTitle: copy("docker.refresh"),
+                        action: {
+                            Task {
+                                await model.refreshRemoteDocker(hostID: host.id)
+                            }
+                        }
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
-        .controlSize(.small)
-        .disabled(isRunning)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func composeActions(
-        _ project: RemoteDockerComposeProject
-    ) -> some View {
-        Menu("Actions") {
-            Button("Pull") { draft(.composePull(project.identity)) }
-            Button("Up") { draft(.composeUp(project.identity)) }
-            Button("Start") { draft(.composeStart(project.identity)) }
-            Button("Stop") { draft(.composeStop(project.identity)) }
-            Button("Restart") { draft(.composeRestart(project.identity)) }
-            Button("Logs") { draft(.composeLogs(project.identity)) }
-            Divider()
-            Button("Down", role: .destructive) {
-                draft(.composeDown(project.identity))
-            }
+    private func dockerEmptyState(hasQuery: Bool) -> some View {
+        SurfacePanel {
+            CapsuleEmptyState(
+                symbol: hasQuery ? "line.3.horizontal.decrease.circle" : "shippingbox",
+                title: copy(
+                    hasQuery
+                        ? "docker.empty.filter.title"
+                        : "docker.empty.scope.title"
+                ),
+                detail: hasQuery
+                    ? copy("docker.empty.filter.detail")
+                    : CapsuleCopy.formatted(
+                        "docker.empty.scope.detail",
+                        locale: locale,
+                        copy(scope.copyKey)
+                    ),
+                actionTitle: hasQuery ? copy("docker.filter.clear") : nil,
+                action: hasQuery ? { query = "" } : nil
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("docker.resource.table")
+    }
+
+    private var containerHeader: some View {
+        HStack(spacing: 0) {
+            tableHeader("docker.table.name", width: 160)
+            tableHeader("docker.table.image", width: 180)
+            tableHeader("docker.table.status", width: 110)
+            tableHeader("docker.table.cpu", width: 85)
+            tableHeader("docker.table.memory", width: 140)
+            tableHeader("docker.table.ports", width: 165)
+        }
+    }
+
+    private func containerRow(_ row: RemoteDockerContainerRow) -> some View {
+        HStack(spacing: 0) {
+            resourceName(row.resource.name, symbol: "shippingbox", width: 160)
+            tableValue(row.resource.image, width: 180, monospaced: true)
+            HStack {
+                StatusPill(
+                    text: resourceState(row.resource.state),
+                    kind: row.resource.state == "running" ? .healthy : .warning
+                )
+                Spacer()
+            }
+            .frame(width: 110)
+            tableValue(percent(row.stats?.cpuPercent), width: 85)
+            tableValue(
+                row.stats.map {
+                    "\($0.memoryUsage) · \(percent($0.memoryPercent))"
+                } ?? "—",
+                width: 140
+            )
+            tableValue(row.resource.ports.isEmpty ? "—" : row.resource.ports, width: 165, monospaced: true)
+        }
+    }
+
+    private var imageHeader: some View {
+        HStack(spacing: 0) {
+            tableHeader("docker.table.repository", width: 220)
+            tableHeader("docker.table.tag", width: 120)
+            tableHeader("docker.table.size", width: 110)
+            tableHeader("docker.table.created", width: 170)
+        }
+    }
+
+    private func imageRow(_ row: RemoteDockerImageRow) -> some View {
+        HStack(spacing: 0) {
+            resourceName(row.resource.repository, symbol: "square.stack.3d.up", width: 220)
+            tableValue(row.resource.tag, width: 120, monospaced: true)
+            tableValue(row.resource.size, width: 110)
+            tableValue(row.resource.createdAt, width: 170)
+        }
+    }
+
+    private var composeHeader: some View {
+        HStack(spacing: 0) {
+            tableHeader("docker.table.project", width: 180)
+            tableHeader("docker.table.status", width: 120)
+            tableHeader("docker.table.services", width: 100)
+            tableHeader("docker.table.containers", width: 120)
+            tableHeader("docker.table.config", width: 260)
+        }
+    }
+
+    private func composeRow(_ row: RemoteDockerComposeRow) -> some View {
+        HStack(spacing: 0) {
+            resourceName(row.project.name, symbol: "square.3.layers.3d", width: 180)
+            HStack {
+                StatusPill(
+                    text: row.project.status,
+                    kind: composeStatusKind(row.project.status)
+                )
+                Spacer()
+            }
+            .frame(width: 120)
+            tableValue(String(row.services.count), width: 100)
+            tableValue(String(row.containers.count), width: 120)
+            tableValue(
+                row.project.configFiles.isEmpty
+                    ? copy("common.none")
+                    : row.project.configFiles.joined(separator: ", "),
+                width: 260,
+                monospaced: true
+            )
+        }
+    }
+
+    private func tableHeader(_ key: String, width: CGFloat) -> some View {
+        Text(copy(key))
+            .font(CapsuleTypography.metadata.weight(.semibold))
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .frame(width: width, alignment: .leading)
+    }
+
+    private func resourceName(
+        _ value: String,
+        symbol: String,
+        width: CGFloat
+    ) -> some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Image(systemName: symbol)
+                .foregroundStyle(theme.palette.accent.color)
+            Text(value).lineLimit(1)
+            Spacer(minLength: 0)
+        }
+        .font(CapsuleTypography.label)
+        .foregroundStyle(theme.palette.primaryText.color)
+        .frame(width: width, alignment: .leading)
+    }
+
+    private func tableValue(
+        _ value: String,
+        width: CGFloat,
+        monospaced: Bool = false
+    ) -> some View {
+        Text(value)
+            .font(monospaced ? CapsuleTypography.mono : CapsuleTypography.body)
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .lineLimit(1)
+            .frame(width: width, alignment: .leading)
+    }
+
+    private func containerRows(
+        _ snapshot: RemoteDockerSnapshot
+    ) -> [RemoteDockerContainerRow] {
+        snapshot.containers.compactMap { container in
+            guard matches([
+                container.name,
+                container.image,
+                container.state,
+                container.status,
+                container.ports
+            ]) else { return nil }
+            return RemoteDockerContainerRow(
+                hostID: host.id,
+                resource: container,
+                stats: snapshot.stats.first {
+                    $0.containerID == container.id || $0.name == container.name
+                }
+            )
+        }
+    }
+
+    private func imageRows(
+        _ snapshot: RemoteDockerSnapshot
+    ) -> [RemoteDockerImageRow] {
+        snapshot.images.compactMap { image in
+            guard matches([
+                image.repository,
+                image.tag,
+                image.digest,
+                image.id
+            ]) else { return nil }
+            return RemoteDockerImageRow(hostID: host.id, resource: image)
+        }
+    }
+
+    private func composeRows(
+        _ snapshot: RemoteDockerSnapshot
+    ) -> [RemoteDockerComposeRow] {
+        snapshot.composeProjects.compactMap { project in
+            let services = snapshot.composeServices.filter {
+                $0.projectName == project.name
+            }
+            let containers = snapshot.composeContainers.filter {
+                $0.composeProject == project.name
+            }
+            guard matches(
+                [project.name, project.status]
+                    + project.configFiles
+                    + services.map(\.name)
+                    + containers.map(\.name)
+            ) else { return nil }
+            return RemoteDockerComposeRow(
+                hostID: host.id,
+                project: project,
+                services: services,
+                containers: containers
+            )
+        }
+    }
+
+    private func matches(_ values: [String]) -> Bool {
+        let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !needle.isEmpty else { return true }
+        return values.contains {
+            $0.localizedCaseInsensitiveContains(needle)
+        }
+    }
+
+    private func visibleSelections() -> [RemoteDockerResourceSelection] {
+        guard let snapshot else { return [] }
+        return switch scope {
+        case .containers: containerRows(snapshot).map(\.id)
+        case .images: imageRows(snapshot).map(\.id)
+        case .compose: composeRows(snapshot).map(\.id)
+        }
+    }
+
+    private func keepSelectionVisible() {
+        let values = visibleSelections()
+        if let selection, values.contains(selection) { return }
+        selection = values.first
+    }
+
+    private func selectFirstVisibleResource() {
+        guard selection == nil else { return }
+        selection = visibleSelections().first
     }
 
     private func draft(_ kind: RemoteDockerMutationDraft.Kind) {
         mutationDraft = RemoteDockerMutationDraft(kind: kind)
     }
 
-    @ViewBuilder
-    private func detail(_ detail: RemoteDockerPresentation.Detail) -> some View {
-        switch detail {
-        case .idle:
-            EmptyView()
-        case .running(let operation):
-            Label("Reading \(operation.label)…", systemImage: "arrow.triangle.2.circlepath")
-                .font(.caption)
-        case .failed(let failure):
-            DockerDetailBox(title: "Detail read failed", subtitle: failure.displayMessage) {
-                EmptyView()
-            }
-        case .succeeded(let result):
-            DockerDetailBox(
-                title: result.payload.title,
-                subtitle: "Host \(host.name) · sampled \(result.sampledAt.formatted(date: .abbreviated, time: .standard)) · capability v\(result.capabilityVersion.schemaVersion)"
-            ) {
-                DockerDetailPayloadView(payload: result.payload)
-            }
-        }
-    }
-
-    private var statusTitle: String {
+    private var freshnessTitleKey: String {
         switch freshness.state {
-        case .neverRefreshed: "Not sampled"
-        case .fresh: "Current sample"
-        case .stale: "Stale sample"
-        case .lastKnown: "Last-Known sample"
-        case .unavailable: "Docker read unavailable"
+        case .neverRefreshed: "docker.status.notSampled"
+        case .fresh: "docker.status.current"
+        case .stale: "docker.status.stale"
+        case .lastKnown: "docker.status.lastKnown"
+        case .unavailable: "docker.status.unavailable"
         }
     }
 
-    private var statusIcon: String {
+    private var freshnessDetail: String {
+        if let failure = freshness.failure {
+            return failure.localizedMessage(locale: locale)
+        }
+        return switch freshness.state {
+        case .neverRefreshed: copy("docker.status.detail.notSampled")
+        case .fresh: copy("docker.status.detail.current")
+        case .stale: copy("docker.status.detail.stale")
+        case .lastKnown: copy("docker.status.detail.lastKnown")
+        case .unavailable: copy("docker.status.detail.unavailable")
+        }
+    }
+
+    private var freshnessIcon: String {
         switch freshness.state {
         case .fresh: "checkmark.circle"
         case .stale: "clock.badge.exclamationmark"
@@ -427,17 +709,36 @@ struct RemoteDockerView: View {
         }
     }
 
-    private var statusColor: Color {
+    private var freshnessColor: Color {
         switch freshness.state {
-        case .fresh: Theme.accent
-        case .stale: Theme.warning
-        case .lastKnown, .unavailable: Theme.danger
-        case .neverRefreshed: .secondary
+        case .fresh: theme.palette.accent.color
+        case .stale: theme.palette.warning.color
+        case .lastKnown, .unavailable: theme.palette.danger.color
+        case .neverRefreshed: theme.palette.secondaryText.color
         }
     }
 
+    private var freshnessKind: CapsuleStatusKind {
+        switch freshness.state {
+        case .fresh: .healthy
+        case .stale: .warning
+        case .lastKnown, .unavailable: .danger
+        case .neverRefreshed: .neutral
+        }
+    }
+
+    private func sampleLabel(_ snapshot: RemoteDockerSnapshot) -> String {
+        CapsuleCopy.formatted(
+            "docker.sample.format",
+            locale: locale,
+            version(snapshot.capabilityVersion.dockerCLI),
+            composeValue(snapshot.composeAvailability),
+            snapshot.sampledAt.formatted(date: .omitted, time: .shortened)
+        )
+    }
+
     private func version(_ value: RemoteDockerSemanticVersion?) -> String {
-        value?.displayValue ?? "Missing"
+        value?.displayValue ?? copy("common.missing")
     }
 
     private func composeValue(
@@ -445,19 +746,69 @@ struct RemoteDockerView: View {
     ) -> String {
         switch availability {
         case .available(let version): version.displayValue
-        case .unavailable: "Unavailable"
+        case .unavailable: copy("docker.discovery.unavailable")
         }
-    }
-
-    private func short(_ value: String) -> String {
-        String(value.prefix(20))
     }
 
     private func percent(_ value: Double?) -> String {
         value.map { String(format: "%.1f%%", $0) } ?? "—"
     }
 
-    private func display(_ values: [String]) -> String {
-        values.isEmpty ? "None" : values.joined(separator: ", ")
+    private func resourceState(_ value: String) -> String {
+        switch value.lowercased() {
+        case "running": copy("docker.resource.running")
+        case "restarting": copy("docker.resource.restarting")
+        case "exited", "stopped": copy("docker.resource.stopped")
+        default: value
+        }
+    }
+
+    private func composeStatusKind(_ value: String) -> CapsuleStatusKind {
+        let normalized = value.lowercased()
+        if normalized.contains("running") && !normalized.contains("partial") {
+            return .healthy
+        }
+        if normalized.contains("partial") || normalized.contains("degraded") {
+            return .warning
+        }
+        return .neutral
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
+}
+
+private struct DockerSearchField: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Binding var query: String
+    let placeholder: String
+
+    var body: some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(theme.palette.secondaryText.color)
+            TextField(placeholder, text: $query)
+                .textFieldStyle(.plain)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(placeholder)
+            }
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .frame(minHeight: CapsuleSize.controlHeight)
+        .background(
+            theme.palette.raisedBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                .stroke(theme.palette.defaultBorder.color)
+        }
     }
 }

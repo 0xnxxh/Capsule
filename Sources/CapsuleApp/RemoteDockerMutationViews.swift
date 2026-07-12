@@ -20,35 +20,37 @@ struct RemoteDockerMutationDraft: Identifiable {
         case composeStop(RemoteDockerComposeProjectIdentity)
         case composeRestart(RemoteDockerComposeProjectIdentity)
         case composeLogs(RemoteDockerComposeProjectIdentity)
+
+        var titleKey: String {
+            switch self {
+            case .containerStart: "docker.mutation.title.containerStart"
+            case .containerStop: "docker.mutation.title.containerStop"
+            case .containerRestart: "docker.mutation.title.containerRestart"
+            case .containerKill: "docker.mutation.title.containerKill"
+            case .containerRemove: "docker.mutation.title.containerRemove"
+            case .containerExec: "docker.mutation.title.containerExec"
+            case .imagePull: "docker.mutation.title.imagePull"
+            case .imageTag: "docker.mutation.title.imageTag"
+            case .imageRemove: "docker.mutation.title.imageRemove"
+            case .imagePrune: "docker.mutation.title.imagePrune"
+            case .composePull: "docker.mutation.title.composePull"
+            case .composeUp: "docker.mutation.title.composeUp"
+            case .composeDown: "docker.mutation.title.composeDown"
+            case .composeStart: "docker.mutation.title.composeStart"
+            case .composeStop: "docker.mutation.title.composeStop"
+            case .composeRestart: "docker.mutation.title.composeRestart"
+            case .composeLogs: "docker.mutation.title.composeLogs"
+            }
+        }
     }
 
     let id = UUID()
     let kind: Kind
-
-    var title: String {
-        switch kind {
-        case .containerStart: "Start Container"
-        case .containerStop: "Stop Container"
-        case .containerRestart: "Restart Container"
-        case .containerKill: "Kill Container"
-        case .containerRemove: "Remove Container"
-        case .containerExec: "Exec in Container"
-        case .imagePull: "Pull Image"
-        case .imageTag: "Tag Image"
-        case .imageRemove: "Remove Image"
-        case .imagePrune: "Prune Images"
-        case .composePull: "Compose Pull"
-        case .composeUp: "Compose Up"
-        case .composeDown: "Compose Down"
-        case .composeStart: "Compose Start"
-        case .composeStop: "Compose Stop"
-        case .composeRestart: "Compose Restart"
-        case .composeLogs: "Compose Logs"
-        }
-    }
 }
 
 struct RemoteDockerMutationForm: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let draft: RemoteDockerMutationDraft
     let submit: (RemoteDockerMutationAction) -> Void
@@ -69,72 +71,144 @@ struct RemoteDockerMutationForm: View {
     @State private var forceRecreate = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(draft.title).font(.title3.weight(.semibold))
-            HostIdentityLabel(host: host)
-            Form { fields }
-                .formStyle(.grouped)
-            Spacer(minLength: 0)
-            HStack {
-                Button("Cancel", role: .cancel, action: cancel)
+        CapsuleModal {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                Text(copy(draft.kind.titleKey))
+                    .font(CapsuleTypography.pageTitle)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                HostIdentityLabel(host: host)
+                Text(copy("docker.mutation.form.detail"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                fields
+                SurfacePanel(padding: CapsuleSpacing.sm) {
+                    Label(
+                        copy("docker.mutation.form.boundary"),
+                        systemImage: "shield.lefthalf.filled"
+                    )
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                }
+            }
+        } footer: {
+            HStack(spacing: CapsuleSpacing.sm) {
+                Button(copy("common.cancel"), action: cancel)
+                    .buttonStyle(.capsuleSecondary)
+                    .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Calculate Impact") {
+                Button(copy("docker.mutation.form.impact")) {
                     guard let action else { return }
                     submit(action)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
+                .buttonStyle(.capsulePrimary)
+                .keyboardShortcut(.defaultAction)
                 .disabled(action == nil)
             }
         }
-        .padding(22)
-        .frame(width: 620, height: formHeight)
+        .frame(minWidth: 520, idealWidth: 620, minHeight: formHeight)
         .interactiveDismissDisabled()
+        .accessibilityIdentifier("docker.mutation.form")
     }
 
     @ViewBuilder
     private var fields: some View {
         switch draft.kind {
         case .containerStart:
-            note("Capsule will re-read the Host and bind the current container identity before preview.")
+            note("docker.mutation.note.rebind")
         case .containerStop, .containerRestart, .composeStop, .composeRestart:
-            TextField("Timeout seconds (optional, 0–600)", text: $timeout)
+            timeoutField
             servicesFieldIfCompose
         case .containerKill:
-            TextField("Signal", text: $signal)
-            note("Kill is irreversible for the current process. Impact review is elevated.")
+            textField(
+                "docker.mutation.field.signal",
+                hint: "docker.mutation.hint.signal",
+                text: $signal
+            )
+            note("docker.mutation.note.kill")
         case .containerRemove:
-            Toggle("Force removal", isOn: $force)
-            Toggle("Remove anonymous volumes", isOn: $removeVolumes)
+            toggle("docker.mutation.toggle.force", isOn: $force)
+            toggle(
+                "docker.mutation.toggle.removeVolumes",
+                isOn: $removeVolumes
+            )
         case .containerExec:
-            TextField("Executable", text: $executable)
-            Text("Arguments — one non-empty argv value per line")
-            TextEditor(text: $arguments).frame(minHeight: 90)
-            note("Non-interactive only. No shell parsing and no PTY is allocated.")
+            textField(
+                "docker.mutation.field.executable",
+                hint: "docker.mutation.hint.executable",
+                text: $executable
+            )
+            editorField(
+                "docker.mutation.field.arguments",
+                hint: "docker.mutation.hint.arguments",
+                text: $arguments,
+                height: 96
+            )
+            note("docker.mutation.note.exec")
         case .imagePull:
-            TextField("Image reference", text: $reference)
+            textField(
+                "docker.mutation.field.imageReference",
+                hint: "docker.mutation.hint.imageReference",
+                text: $reference
+            )
         case .imageTag:
-            TextField("Target image reference", text: $reference)
+            textField(
+                "docker.mutation.field.targetReference",
+                hint: "docker.mutation.hint.targetReference",
+                text: $reference
+            )
         case .imageRemove:
-            Toggle("Force removal", isOn: $force)
-            Toggle("Prune untagged parent layers", isOn: $pruneChildren)
+            toggle("docker.mutation.toggle.force", isOn: $force)
+            toggle(
+                "docker.mutation.toggle.pruneChildren",
+                isOn: $pruneChildren
+            )
         case .imagePrune:
-            Toggle("Include all unused images", isOn: $allUnused)
-            note("The impact preview lists images not referenced by sampled containers.")
+            toggle(
+                "docker.mutation.toggle.allUnused",
+                isOn: $allUnused
+            )
+            note("docker.mutation.note.prune")
         case .composePull, .composeStart:
             servicesField
         case .composeUp:
             servicesField
-            Toggle("Force recreate containers", isOn: $forceRecreate)
-            Toggle("Remove orphan containers", isOn: $removeOrphans)
+            toggle(
+                "docker.mutation.toggle.forceRecreate",
+                isOn: $forceRecreate
+            )
+            toggle(
+                "docker.mutation.toggle.removeOrphans",
+                isOn: $removeOrphans
+            )
         case .composeDown:
-            Toggle("Remove project volumes", isOn: $removeVolumes)
-            Toggle("Remove orphan containers", isOn: $removeOrphans)
+            toggle(
+                "docker.mutation.toggle.removeProjectVolumes",
+                isOn: $removeVolumes
+            )
+            toggle(
+                "docker.mutation.toggle.removeOrphans",
+                isOn: $removeOrphans
+            )
         case .composeLogs:
             servicesField
-            TextField("Tail lines (1–10000)", text: $tail)
-            note("This is a bounded, non-following logs request.")
+            textField(
+                "docker.mutation.field.tail",
+                hint: "docker.mutation.hint.tail",
+                text: $tail
+            )
+            note("docker.mutation.note.logs")
         }
+    }
+
+    private var timeoutField: some View {
+        textField(
+            "docker.mutation.field.timeout",
+            hint: "docker.mutation.hint.timeout",
+            text: $timeout
+        )
     }
 
     @ViewBuilder
@@ -148,22 +222,75 @@ struct RemoteDockerMutationForm: View {
     }
 
     private var servicesField: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text("Services (optional, comma or newline separated)")
-            TextEditor(text: $services).frame(minHeight: 70)
+        editorField(
+            "docker.mutation.field.services",
+            hint: "docker.mutation.hint.services",
+            text: $services,
+            height: 72
+        )
+    }
+
+    private func textField(
+        _ labelKey: String,
+        hint hintKey: String,
+        text: Binding<String>
+    ) -> some View {
+        CapsuleField(
+            label: copy(labelKey),
+            hint: copy(hintKey),
+            error: nil
+        ) {
+            TextField(copy(labelKey), text: text)
+                .font(CapsuleTypography.mono)
         }
     }
 
-    private func note(_ value: String) -> some View {
-        Text(value).font(.caption).foregroundStyle(.secondary)
+    private func editorField(
+        _ labelKey: String,
+        hint hintKey: String,
+        text: Binding<String>,
+        height: CGFloat
+    ) -> some View {
+        CapsuleField(
+            label: copy(labelKey),
+            hint: copy(hintKey),
+            error: nil
+        ) {
+            TextEditor(text: text)
+                .font(CapsuleTypography.mono)
+                .scrollContentBackground(.hidden)
+                .frame(height: height)
+        }
+    }
+
+    private func toggle(
+        _ key: String,
+        isOn: Binding<Bool>
+    ) -> some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            CapsuleToggle(
+                isOn: isOn,
+                label: copy(key),
+                detail: copy("docker.mutation.toggle.detail")
+            )
+        }
+    }
+
+    private func note(_ key: String) -> some View {
+        Label(copy(key), systemImage: "info.circle")
+            .font(CapsuleTypography.caption)
+            .foregroundStyle(theme.palette.secondaryText.color)
     }
 
     private var action: RemoteDockerMutationAction? {
         let actionTimeout = timeout.isEmpty ? nil : Int(timeout)
         if !timeout.isEmpty,
-           actionTimeout.map({ !(0...600).contains($0) }) ?? true { return nil }
+           actionTimeout.map({ !(0...600).contains($0) }) ?? true {
+            return nil
+        }
         switch draft.kind {
-        case .containerStart(let value): return .containerStart(value)
+        case .containerStart(let value):
+            return .containerStart(value)
         case .containerStop(let value):
             return .containerStop(value, timeoutSeconds: actionTimeout)
         case .containerRestart(let value):
@@ -243,13 +370,18 @@ struct RemoteDockerMutationForm: View {
 
     private var formHeight: CGFloat {
         switch draft.kind {
-        case .containerExec: 470
-        default: 390
+        case .containerExec: 600
+        default: 470
         }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
 private struct HostIdentityLabel: View {
+    @Environment(\.capsuleTheme) private var theme
     let host: CapsuleCore.Host
 
     var body: some View {
@@ -257,8 +389,8 @@ private struct HostIdentityLabel: View {
             "\(host.name) · \(host.username)@\(host.hostname):\(host.port) · \(host.environment.rawValue)",
             systemImage: "server.rack"
         )
-        .font(.caption.monospaced())
-        .foregroundStyle(.secondary)
+        .font(CapsuleTypography.metadata.monospaced())
+        .foregroundStyle(theme.palette.secondaryText.color)
         .textSelection(.enabled)
     }
 }

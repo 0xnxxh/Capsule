@@ -17,6 +17,30 @@ public struct RemoteDockerSnapshot: Equatable, Sendable {
     public let composeContainers: [RemoteDockerContainer]
     public let composeAvailability: ComposeAvailability
 
+    public init(
+        hostID: UUID,
+        sampledAt: Date,
+        capabilityVersion: RemoteDockerCapabilityVersion,
+        images: [RemoteDockerImage],
+        containers: [RemoteDockerContainer],
+        stats: [RemoteDockerStats],
+        composeProjects: [RemoteDockerComposeProject],
+        composeServices: [RemoteDockerComposeService],
+        composeContainers: [RemoteDockerContainer],
+        composeAvailability: ComposeAvailability
+    ) {
+        self.hostID = hostID
+        self.sampledAt = sampledAt
+        self.capabilityVersion = capabilityVersion
+        self.images = images
+        self.containers = containers
+        self.stats = stats
+        self.composeProjects = composeProjects
+        self.composeServices = composeServices
+        self.composeContainers = composeContainers
+        self.composeAvailability = composeAvailability
+    }
+
     public static func empty(
         hostID: UUID,
         sampledAt: Date,
