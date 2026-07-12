@@ -10,12 +10,13 @@ enum TerminalRequestFactory {
     }
 
     static func reconnect(
-        from request: SSHTerminalSessionRequest
+        from request: SSHTerminalSessionRequest,
+        initialSize: TerminalSize? = nil
     ) throws -> SSHTerminalSessionRequest {
         try SSHTerminalSessionRequest(
             host: request.host,
             terminalType: request.terminalType,
-            initialSize: request.initialSize,
+            initialSize: initialSize ?? request.initialSize,
             encoding: request.encoding,
             keepalivePolicy: request.keepalivePolicy,
             streamPolicy: request.streamPolicy,
@@ -52,8 +53,6 @@ enum TerminalPastePreview {
 }
 
 enum TerminalHandoff {
-    static let boundaryWarning = "Terminal.app and system ssh use independent known-host and credential configuration. Capsule does not pass Vault secrets."
-
     static func url(for host: CapsuleCore.Host) throws -> URL {
         try HostValidator.validateConnection(host)
         var components = URLComponents()
@@ -75,9 +74,16 @@ struct TerminalPresentation: Equatable {
     var isScrollbackTruncated = false
     var pasteCandidate: TerminalPasteCandidate?
     var emulatorFailure: CapsuleError?
+    var startFailure: CapsuleError?
     var handoffConfirmationRequested = false
+    var latestSize: TerminalSize?
 
-    var isTerminal: Bool { outcome != nil }
+    var isTerminal: Bool {
+        switch state {
+        case .closed, .failed: true
+        default: false
+        }
+    }
     var canDisconnect: Bool {
         switch state {
         case .connecting, .allocatingPTY, .active: true

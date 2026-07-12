@@ -154,6 +154,21 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-design-foundation-evidence.md`。
 
+## Gate 8 Commands & Terminal
+
+状态：`Verified / Archived`
+
+- Remote Command composer、immutable review、执行/取消与 structured stdout/stderr/
+  exit/duration/failure/Audit warning 已迁移到 shared Capsule surfaces；preview 与执行继续
+  使用同一 request。
+- Terminal toolbar、live size、paste review、handoff、truncation、failure/outcome 与
+  reconnect 已迁移；transport start failure 与 emulator failure 分离，dispose 不产生假失败。
+- 15 类 Terminal failure 均有 English/简体中文 copy；one-shot exec 与 PTY owner 不变。
+- focused/full unit、受控 SSH/APT/PTTY/resilience、debug build、secret scan、package、
+  plist、codesign、isolated launch 与 packaged UI/source comparison 已通过。
+
+完整证据：`docs/qa/gate8-commands-terminal-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。

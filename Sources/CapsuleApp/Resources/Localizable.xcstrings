@@ -1,6 +1,750 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "command.cancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancel command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "取消命令" } }
+      }
+    },
+    "command.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One immutable, bounded SSH exec request. Preview and execution always use the same request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "每次只执行一个不可变且有边界的 SSH exec 请求；预览与执行始终使用同一请求。" } }
+      }
+    },
+    "command.error.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Wait for the active Remote Command to finish or cancel it." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请等待当前远程命令完成，或先取消它。" } }
+      }
+    },
+    "command.failure.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review the exact category and bounded stdout/stderr before building a new request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查确切失败类别及有界 stdout/stderr，再创建新请求。" } }
+      }
+    },
+    "command.failure.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote Command failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程命令失败" } }
+      }
+    },
+    "command.field.command" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令" } }
+      }
+    },
+    "command.field.command.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "One line only. Capsule does not add sudo or open a PTY." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "仅支持单行；Capsule 不会添加 sudo，也不会打开 PTY。" } }
+      }
+    },
+    "command.field.command.placeholder" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "systemctl status nginx --no-pager" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "systemctl status nginx --no-pager" } }
+      }
+    },
+    "command.output.combined" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "combined" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "合计" } }
+      }
+    },
+    "command.outputPolicy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Output policy" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出策略" } }
+      }
+    },
+    "command.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查命令" } }
+      }
+    },
+    "command.result.auditWarning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The remote outcome is shown, but terminal Audit persistence failed." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程结果已显示，但终态审计记录保存失败。" } }
+      }
+    },
+    "command.result.duration" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Duration" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "耗时" } }
+      }
+    },
+    "command.result.duration.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%.0f ms" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%.0f 毫秒" } }
+      }
+    },
+    "command.result.empty" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "(empty)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "（空）" } }
+      }
+    },
+    "command.result.exit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出码" } }
+      }
+    },
+    "command.result.running" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Waiting for a bounded terminal result…" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在等待有界终态结果…" } }
+      }
+    },
+    "command.result.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Last result" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "最近结果" } }
+      }
+    },
+    "command.review.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I reviewed this Host, command, timeout, and output policy." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我已检查此主机、命令、超时和输出策略。" } }
+      }
+    },
+    "command.review.confirm.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Any change to the request requires a new review." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请求发生任何变化都必须重新检查。" } }
+      }
+    },
+    "command.review.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This immutable request is exactly what Capsule will send." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "这个不可变请求就是 Capsule 将要发送的确切内容。" } }
+      }
+    },
+    "command.review.elevated.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "This acknowledgement is bound to the same immutable request." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "此确认绑定到同一个不可变请求。" } }
+      }
+    },
+    "command.review.elevated.high" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I confirm this high-risk command." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我确认执行此高风险命令。" } }
+      }
+    },
+    "command.review.elevated.production" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "I confirm this elevated-risk command targets production." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "我确认此提升风险命令的目标是生产环境。" } }
+      }
+    },
+    "command.review.environment" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Environment" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "环境" } }
+      }
+    },
+    "command.review.executable" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Executable request" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "可执行请求" } }
+      }
+    },
+    "command.review.execute" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm and run" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认并运行" } }
+      }
+    },
+    "command.review.host" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Target Host" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "目标主机" } }
+      }
+    },
+    "command.review.risk" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Risk" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "风险" } }
+      }
+    },
+    "command.review.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超时" } }
+      }
+    },
+    "command.review.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查命令" } }
+      }
+    },
+    "command.risk.derived" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Risk is derived from the final request" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "风险级别由最终请求计算" } }
+      }
+    },
+    "command.risk.high" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "High" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "高" } }
+      }
+    },
+    "command.risk.low" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Low" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "低" } }
+      }
+    },
+    "command.risk.medium" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Medium" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "中" } }
+      }
+    },
+    "command.secret.boundary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Secrets stay in memory and are never shown in output history." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "秘密仅保留在内存中，绝不会出现在输出历史里。" } }
+      }
+    },
+    "command.snippet.empty.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Create a Snippet that allows the %@ environment." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请创建允许 %@ 环境的命令片段。" } }
+      }
+    },
+    "command.snippet.empty.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No Compatible Snippets" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "没有兼容的命令片段" } }
+      }
+    },
+    "command.snippet.select" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Snippet" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令片段" } }
+      }
+    },
+    "command.source.manual" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Manual" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "手动输入" } }
+      }
+    },
+    "command.source.snippet" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Snippet" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "命令片段" } }
+      }
+    },
+    "command.state.cancelled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cancelled" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已取消" } }
+      }
+    },
+    "command.state.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "command.state.running" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Running" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "运行中" } }
+      }
+    },
+    "command.state.succeeded" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Succeeded" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "成功" } }
+      }
+    },
+    "command.timeout" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "超时" } }
+      }
+    },
+    "command.timeout.decrease" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Decrease timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "减少超时" } }
+      }
+    },
+    "command.timeout.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%d seconds" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%d 秒" } }
+      }
+    },
+    "command.timeout.increase" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Increase timeout" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "增加超时" } }
+      }
+    },
+    "command.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote Command" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远程命令" } }
+      }
+    },
+    "command.variable.required.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ (required)" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@（必填）" } }
+      }
+    },
+    "command.variable.secret.hint" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleared immediately after the immutable request is built." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "不可变请求构建完成后立即清空。" } }
+      }
+    },
+    "common.no" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "No" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "否" } }
+      }
+    },
+    "common.yes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Yes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "是" } }
+      }
+    },
+    "terminal.connecting.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Capsule is establishing the owned SSH transport and PTY." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Capsule 正在建立受管 SSH transport 与 PTY。" } }
+      }
+    },
+    "terminal.disconnect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Disconnect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "断开连接" } }
+      }
+    },
+    "terminal.error.alreadyOpen" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Close the current SSH Terminal before opening another Host." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请先关闭当前 SSH 终端，再打开其他主机。" } }
+      }
+    },
+    "terminal.failure.authentication" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Authentication" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "身份验证" } }
+      }
+    },
+    "terminal.failure.cleanup" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Cleanup" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "资源清理" } }
+      }
+    },
+    "terminal.failure.credential" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Credential" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "凭据" } }
+      }
+    },
+    "terminal.failure.emulation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal emulation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端仿真" } }
+      }
+    },
+    "terminal.failure.encoding" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Encoding" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "编码" } }
+      }
+    },
+    "terminal.failure.keepalive" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Keepalive" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保活" } }
+      }
+    },
+    "terminal.failure.network_disconnected" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Network disconnected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络断开" } }
+      }
+    },
+    "terminal.failure.persistence" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Audit persistence" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "审计持久化" } }
+      }
+    },
+    "terminal.failure.pty_allocation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "PTY allocation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "PTY 分配" } }
+      }
+    },
+    "terminal.failure.resize" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Resize" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "调整尺寸" } }
+      }
+    },
+    "terminal.failure.shell_startup" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Shell startup" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Shell 启动" } }
+      }
+    },
+    "terminal.failure.stream_backpressure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Stream backpressure" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "流背压" } }
+      }
+    },
+    "terminal.failure.transport" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH transport" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 传输" } }
+      }
+    },
+    "terminal.failure.trust" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Host trust" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "主机信任" } }
+      }
+    },
+    "terminal.failure.validation" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Request validation" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "请求校验" } }
+      }
+    },
+    "terminal.footer.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ · PTY · %@" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ · PTY · %@" } }
+      }
+    },
+    "terminal.handoff.action" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in Terminal.app" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Terminal.app 中打开" } }
+      }
+    },
+    "terminal.handoff.boundary" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal.app and system ssh use independent known-host and credential configuration. Capsule passes the verified destination, never Vault secrets or a command." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "Terminal.app 与系统 ssh 使用独立的已知主机和凭据配置；Capsule 只传递已验证目标，绝不传递凭据库秘密或命令。" } }
+      }
+    },
+    "terminal.handoff.continue" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Continue to Terminal.app" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "继续打开 Terminal.app" } }
+      }
+    },
+    "terminal.handoff.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review the independent trust and credential boundary before leaving Capsule." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "离开 Capsule 前，请检查独立的信任与凭据边界。" } }
+      }
+    },
+    "terminal.handoff.safe" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Safe handoff" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "安全交接" } }
+      }
+    },
+    "terminal.handoff.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Open in Terminal.app" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 Terminal.app 中打开" } }
+      }
+    },
+    "terminal.identity.format" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "%@ · %@ · %d×%d" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "%@ · %@ · %d×%d" } }
+      }
+    },
+    "terminal.outcome.auditWarning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "The terminal outcome completed, but its allowlisted Audit record could not be saved." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端结果已完成，但允许列表中的审计记录无法保存。" } }
+      }
+    },
+    "terminal.outcome.closed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已关闭" } }
+      }
+    },
+    "terminal.outcome.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Structured terminal state; transcript bytes are never persisted." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "结构化终态；终端转录字节绝不持久化。" } }
+      }
+    },
+    "terminal.outcome.duration" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Duration" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "耗时" } }
+      }
+    },
+    "terminal.outcome.emulatorFailure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Terminal emulator failure" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终端模拟器失败" } }
+      }
+    },
+    "terminal.outcome.exit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Exit status" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "退出状态" } }
+      }
+    },
+    "terminal.outcome.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "terminal.outcome.failure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failure category" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败类别" } }
+      }
+    },
+    "terminal.outcome.history" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Output history" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "输出历史" } }
+      }
+    },
+    "terminal.outcome.history.notPersisted" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not persisted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未持久化" } }
+      }
+    },
+    "terminal.outcome.history.truncated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Truncated at 5,000 rows" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "在 5,000 行处截断" } }
+      }
+    },
+    "terminal.outcome.notProvided" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Not provided" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "未提供" } }
+      }
+    },
+    "terminal.outcome.recovery" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review the failure category, then reconnect explicitly if the Host and credential remain valid." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "检查失败类别；若主机和凭据仍有效，再显式重新连接。" } }
+      }
+    },
+    "terminal.outcome.termination" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Termination" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "终止原因" } }
+      }
+    },
+    "terminal.outcome.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "SSH Terminal ended" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "SSH 终端已结束" } }
+      }
+    },
+    "terminal.paste.bytes" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Bytes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "字节" } }
+      }
+    },
+    "terminal.paste.confirm" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste exact bytes" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴确切字节" } }
+      }
+    },
+    "terminal.paste.controls" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Controls" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "控制字符" } }
+      }
+    },
+    "terminal.paste.detail" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Review multiline or control-character input before it reaches the PTY." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "多行或包含控制字符的输入在到达 PTY 前必须检查。" } }
+      }
+    },
+    "terminal.paste.enabled" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste safety on" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴保护已开启" } }
+      }
+    },
+    "terminal.paste.escape" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "ESC" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "ESC" } }
+      }
+    },
+    "terminal.paste.lines" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Lines" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "行数" } }
+      }
+    },
+    "terminal.paste.nul" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "NUL" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "NUL" } }
+      }
+    },
+    "terminal.paste.preview" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Escaped preview" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "转义预览" } }
+      }
+    },
+    "terminal.paste.title" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Paste into SSH Terminal?" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "粘贴到 SSH 终端？" } }
+      }
+    },
+    "terminal.paste.warning" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Confirm sends the exact bytes without appending Enter. Cancel sends nothing." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "确认会发送确切字节，不会附加回车；取消不会发送任何内容。" } }
+      }
+    },
+    "terminal.privacy" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Session input and output are not persisted" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "会话输入与输出不会持久化" } }
+      }
+    },
+    "terminal.reconnect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Reconnect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "重新连接" } }
+      }
+    },
+    "terminal.state.active" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已连接" } }
+      }
+    },
+    "terminal.state.allocatingPTY" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Allocating PTY" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在分配 PTY" } }
+      }
+    },
+    "terminal.state.awaitingCredential" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Awaiting passphrase" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待密语" } }
+      }
+    },
+    "terminal.state.awaitingTrust" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Awaiting trust" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "等待信任确认" } }
+      }
+    },
+    "terminal.state.closed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Disconnected" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "已断开" } }
+      }
+    },
+    "terminal.state.closing" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Closing" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在关闭" } }
+      }
+    },
+    "terminal.state.connecting" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Connecting" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "正在连接" } }
+      }
+    },
+    "terminal.state.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "terminal.state.idle" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Idle" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "空闲" } }
+      }
+    },
+    "terminal.termination.failed" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Failed" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "失败" } }
+      }
+    },
+    "terminal.termination.keepaliveFailure" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Keepalive failure" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "保活失败" } }
+      }
+    },
+    "terminal.termination.localCancel" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local cancel" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地取消" } }
+      }
+    },
+    "terminal.termination.localClose" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Local close" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "本地关闭" } }
+      }
+    },
+    "terminal.termination.networkDisconnect" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Network disconnect" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "网络断开" } }
+      }
+    },
+    "terminal.termination.remoteExit" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Remote exit" } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "远端退出" } }
+      }
+    },
+    "terminal.truncated" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Older terminal rows were evicted at the 5,000-line limit." } },
+        "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "较早的终端行已在 5,000 行上限处被移除。" } }
+      }
+    },
     "appearance.dark" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Dark" } },

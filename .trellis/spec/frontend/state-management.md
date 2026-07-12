@@ -390,7 +390,7 @@ try await outputGate.acknowledge(token: parsedToken)
 - `AppModel` owns one `TerminalPresentation` and one emulator adapter. Views never own credentials, rebuild requests, or keep terminal bytes after handing them to the adapter.
 - Trust and missing-passphrase sheets retain the exact immutable request. A one-time passphrase is copied before the view clears its field. Trust state never retains that secret.
 - `terminalSecurityPrompt` is explicit AppModel state presented by one sheet. Trust → passphrase changes the typed content while the sheet stays presented; do not derive two competing nested sheets from `pendingTrust` and `pendingPassphrase`.
-- Disconnect closes the current request. Reconnect is user-triggered only after a terminal outcome and creates a new request ID from the same selected Host snapshot.
+- Disconnect closes the current request. Reconnect is user-triggered only after a terminal outcome and creates a new request ID from the same selected Host snapshot, promoting the last live terminal size into the new request's immutable initial size.
 - Host selection, edit/delete, Vault lock, metadata/Vault restore, and application termination await coordinator cancellation, terminal Audit, SSH resource cleanup, event forwarding termination, and emulator disposal before the mutation or process exit continues.
 - `CommandGroup(replacing: .appTermination)` routes the normal Quit command through `prepareForTermination()`; the AppKit delegate remains the fallback for external termination requests.
 - Open in Terminal constructs an `ssh:` URL with `URLComponents`, passes no Vault value or shell string, and displays the independent trust/credential warning before handoff.
@@ -403,7 +403,8 @@ try await outputGate.acknowledge(token: parsedToken)
 - trust required -> same request enters trust presentation; acceptance retries that request.
 - missing protected-key passphrase -> same request enters passphrase presentation; submission retries that request with runtime-only bytes.
 - terminal Audit failure -> preserve the real terminal outcome and display an Audit warning.
-- adapter/parser failure -> fail the SSH request explicitly, dispose WebKit, and await cleanup.
+- transport/start failure -> preserve the typed SSH failure without also reporting an emulator failure; dispose WebKit and keep the structured outcome visible.
+- adapter/parser failure -> fail the SSH request explicitly, dispose WebKit, and await cleanup. Disposal is idempotent and must not emit a late emulator failure.
 
 ### 5. Good/Base/Bad Cases
 

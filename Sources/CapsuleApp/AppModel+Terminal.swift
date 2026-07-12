@@ -24,11 +24,15 @@ extension AppModel {
             return
         }
         guard terminalPresentation == nil else {
-            alertMessage = "Close the current SSH Terminal before opening another Host."
+            alertMessage = CapsuleCopy.localized(
+                "terminal.error.alreadyOpen",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
         do {
             let request = try TerminalRequestFactory.make(for: host)
+            terminalPendingSize = nil
             terminalPresentation = TerminalPresentation(request: request)
             await startTerminal(request: request, unsavedPassphrase: nil)
         } catch {
@@ -70,6 +74,7 @@ extension AppModel {
         terminalPresentation?.state = .connecting
         terminalPresentation?.outcome = nil
         terminalPresentation?.emulatorFailure = nil
+        terminalPresentation?.startFailure = nil
         terminalPresentation?.pasteCandidate = nil
     }
 
@@ -115,16 +120,19 @@ extension AppModel {
         _ error: CapsuleError,
         request: SSHTerminalSessionRequest
     ) async {
-        await terminalAdapter?.dispose()
-        terminalAdapter = nil
         if error == .credentialPassphraseRequired {
+            await terminalAdapter?.dispose()
+            terminalAdapter = nil
             terminalPresentation?.state = .awaitingCredential
             pendingPassphrase = .terminal(request)
             terminalSecurityPrompt = .passphrase(request.id)
             return
         }
         terminalPresentation?.state = .failed(terminalFailureCategory(error))
-        terminalPresentation?.emulatorFailure = error
+        await terminalAdapter?.dispose()
+        terminalAdapter = nil
+        terminalPresentation?.emulatorFailure = nil
+        terminalPresentation?.startFailure = error
     }
 
     func disconnectTerminal() async {
@@ -140,8 +148,10 @@ extension AppModel {
             await terminalAdapter?.dispose()
             terminalAdapter = nil
             let request = try TerminalRequestFactory.reconnect(
-                from: previous.request
+                from: previous.request,
+                initialSize: previous.currentSize
             )
+            terminalPendingSize = nil
             terminalPresentation = TerminalPresentation(request: request)
             await startTerminal(request: request, unsavedPassphrase: nil)
         } catch {
@@ -163,6 +173,7 @@ extension AppModel {
         if case .terminal = pendingPassphrase { pendingPassphrase = nil }
         if pendingTrust?.terminalRequest != nil { pendingTrust = nil }
         terminalSecurityPrompt = nil
+        terminalPendingSize = nil
         terminalPresentation = nil
     }
 
@@ -172,6 +183,7 @@ extension AppModel {
         terminalAdapter = nil
         terminalEventTask?.cancel()
         terminalEventTask = nil
+        terminalPendingSize = nil
         terminalPresentation = nil
     }
 
@@ -188,6 +200,7 @@ extension AppModel {
         do {
             let terminalSize = try TerminalSize(columns: columns, rows: rows)
             terminalPendingSize = terminalSize
+            terminalPresentation?.latestSize = terminalSize
             try await adapter.resize(terminalSize)
         } catch {
             await failTerminal(error as? CapsuleError ?? .terminalResizeFailed)
@@ -235,6 +248,7 @@ extension AppModel {
     }
 
     func failTerminalPresentation(_ error: CapsuleError) async {
+        guard terminalPresentation?.startFailure == nil else { return }
         await failTerminal(error)
     }
 
@@ -297,6 +311,7 @@ extension AppModel {
             await sendTerminalInput(bytes)
         case .resize(let size):
             terminalPendingSize = size
+            terminalPresentation?.latestSize = size
             do {
                 try await terminalCoordinator.resize(
                     requestID: requestID,
@@ -316,6 +331,7 @@ extension AppModel {
         case .scrollbackTruncated:
             terminalPresentation?.isScrollbackTruncated = true
         case .failed(let error):
+            guard terminalPresentation?.startFailure == nil else { return }
             terminalPresentation?.emulatorFailure = error
             await failTerminal(error)
         }
@@ -334,7 +350,8 @@ extension AppModel {
     }
 
     private func failTerminal(_ error: CapsuleError) async {
-        guard let requestID = terminalPresentation?.request.id else { return }
+        guard terminalPresentation?.startFailure == nil,
+              let requestID = terminalPresentation?.request.id else { return }
         terminalPresentation?.emulatorFailure = error
         await terminalCoordinator.fail(requestID: requestID, error: error)
     }

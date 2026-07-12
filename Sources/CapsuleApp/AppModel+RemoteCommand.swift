@@ -33,7 +33,10 @@ extension AppModel {
             return
         }
         guard activeRemoteCommandRequest == nil else {
-            alertMessage = "Wait for the active Remote Command to finish or cancel it."
+            alertMessage = CapsuleCopy.localized(
+                "command.error.active",
+                locale: AppPreferenceStore().language.locale
+            )
             return
         }
 

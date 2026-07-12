@@ -3,18 +3,15 @@ import SwiftUI
 
 struct RemoteCommandView: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
-    @State private var source: Source = .manual
+    @State private var source: RemoteCommandSourceOption = .manual
     @State private var manualCommand = ""
     @State private var selectedSnippetID: UUID?
     @State private var values: [String: String] = [:]
     @State private var timeoutSeconds = RemoteCommandPolicy.defaultTimeoutSeconds
     @State private var pendingRequest: RemoteCommandExecutionRequest?
-
-    private enum Source: String, CaseIterable {
-        case manual = "Manual"
-        case snippet = "Snippet"
-    }
 
     private var compatibleSnippets: [CommandSnippet] {
         model.document.commandSnippets
@@ -27,49 +24,17 @@ struct RemoteCommandView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(
-                title: "Remote Command",
-                subtitle: "One explicit SSH exec request; no PTY, background task, or sudo fallback"
+        VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+            CapsuleSectionHeader(
+                title: copy("command.title"),
+                detail: copy("command.detail")
             )
-            Picker("Source", selection: $source) {
-                ForEach(Source.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            if source == .manual {
-                TextField("Command", text: $manualCommand, axis: .vertical)
-                    .font(.system(.body, design: .monospaced))
-                    .lineLimit(3...8)
-            } else {
-                snippetForm
-            }
-            Stepper(
-                "Timeout: \(timeoutSeconds) seconds",
-                value: $timeoutSeconds,
-                in: RemoteCommandPolicy.timeoutRange
-            )
-            HStack {
-                Text("Output: 1 MiB stdout · 1 MiB stderr · 2 MiB combined")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if isRunning {
-                    Button("Cancel", role: .destructive) {
-                        Task { await model.cancelActiveRemoteCommand() }
-                    }
-                } else {
-                    Button("Preview") { preparePreview() }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .disabled(!canPreview)
-                }
-            }
+            composer
             if let presentation = model.remoteCommandPresentation(for: host.id) {
                 RemoteCommandResultView(presentation: presentation)
             }
         }
-        .padding(16)
-        .background(Theme.panel, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityIdentifier("command.composer")
         .sheet(
             isPresented: Binding(
                 get: { pendingRequest != nil },
@@ -91,28 +56,141 @@ struct RemoteCommandView: View {
             pendingRequest = nil
             resetValues()
         }
+        .capsuleErrorOverlay(message: $model.alertMessage)
+    }
+
+    private var composer: some View {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+                HStack(alignment: .center, spacing: CapsuleSpacing.md) {
+                    CapsuleSegmentedControl(selection: $source) {
+                        copy($0.copyKey)
+                    }
+                    .accessibilityIdentifier("command.source")
+                    Spacer()
+                    Label(
+                        copy("command.risk.derived"),
+                        systemImage: "shield.checkered"
+                    )
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                }
+
+                if source == .manual {
+                    CapsuleField(
+                        label: copy("command.field.command"),
+                        hint: copy("command.field.command.hint"),
+                        error: nil
+                    ) {
+                        TextField(
+                            copy("command.field.command.placeholder"),
+                            text: $manualCommand,
+                            axis: .vertical
+                        )
+                        .font(CapsuleTypography.mono)
+                        .lineLimit(3...8)
+                        .accessibilityIdentifier("command.manual")
+                    }
+                } else {
+                    snippetForm
+                }
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: CapsuleSpacing.md) {
+                        timeoutControl
+                        outputPolicy
+                    }
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                        timeoutControl
+                        outputPolicy
+                    }
+                }
+
+                Divider().overlay(theme.palette.subtleBorder.color)
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: CapsuleSpacing.md) {
+                        secretBoundary
+                        Spacer(minLength: CapsuleSpacing.sm)
+                        commandAction
+                    }
+                    VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                        secretBoundary
+                        HStack {
+                            Spacer()
+                            commandAction
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var secretBoundary: some View {
+        Label(
+            copy("command.secret.boundary"),
+            systemImage: "lock.shield"
+        )
+        .font(CapsuleTypography.caption)
+        .foregroundStyle(theme.palette.secondaryText.color)
+    }
+
+    @ViewBuilder
+    private var commandAction: some View {
+        if isRunning {
+            Button(copy("command.cancel")) {
+                Task { await model.cancelActiveRemoteCommand() }
+            }
+            .buttonStyle(.capsuleDanger)
+            .accessibilityIdentifier("command.cancel")
+        } else {
+            Button(copy("command.preview"), systemImage: "shield.checkered") {
+                preparePreview()
+            }
+            .buttonStyle(.capsulePrimary)
+            .disabled(!canPreview)
+            .accessibilityIdentifier("command.preview")
+        }
     }
 
     @ViewBuilder
     private var snippetForm: some View {
         if compatibleSnippets.isEmpty {
-            ContentUnavailableView(
-                "No Compatible Snippets",
-                systemImage: "nosign",
-                description: Text("Create a Snippet that allows the \(host.environment.rawValue) environment.")
+            CapsuleEmptyState(
+                symbol: "nosign",
+                title: copy("command.snippet.empty.title"),
+                detail: CapsuleCopy.formatted(
+                    "command.snippet.empty.detail",
+                    locale: locale,
+                    copy("host.environment.\(host.environment.rawValue)")
+                ),
+                actionTitle: nil,
+                action: nil
             )
-            .frame(height: 140)
-        } else {
-            Picker("Snippet", selection: $selectedSnippetID) {
-                ForEach(compatibleSnippets) { snippet in
-                    Text("\(snippet.name) · \(snippet.riskLevel.rawValue)")
-                        .tag(Optional(snippet.id))
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("command.snippet.empty")
+        } else if let snippet = selectedSnippet {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                    Text(copy("command.snippet.select"))
+                        .font(CapsuleTypography.label)
+                    CapsuleSelect(
+                        label: copy("command.snippet.select"),
+                        selection: selectedSnippetSelection,
+                        options: compatibleSnippets.map(\.id),
+                        optionLabel: snippetLabel
+                    )
+                    .accessibilityIdentifier("command.snippet.select")
                 }
-            }
-            if let snippet = selectedSnippet {
-                Text(snippet.summary)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text(snippet.summary)
+                        .font(CapsuleTypography.caption)
+                        .foregroundStyle(theme.palette.secondaryText.color)
+                    Spacer()
+                    StatusPill(
+                        text: riskLabel(snippet.riskLevel),
+                        kind: riskKind(snippet.riskLevel)
+                    )
+                }
                 ForEach(snippet.variables, id: \.key) { variable in
                     CommandSnippetValueField(
                         variable: variable,
@@ -123,16 +201,88 @@ struct RemoteCommandView: View {
         }
     }
 
+    private var timeoutControl: some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                Text(copy("command.timeout"))
+                    .font(CapsuleTypography.label)
+                HStack(spacing: CapsuleSpacing.sm) {
+                    CapsuleIconButton(
+                        symbol: "minus",
+                        label: copy("command.timeout.decrease"),
+                        help: copy("command.timeout.decrease"),
+                        identifier: "command.timeout.decrease",
+                        action: { adjustTimeout(by: -30) }
+                    )
+                    .disabled(timeoutSeconds == RemoteCommandPolicy.timeoutRange.lowerBound)
+                    Text(
+                        CapsuleCopy.formatted(
+                            "command.timeout.format",
+                            locale: locale,
+                            timeoutSeconds
+                        )
+                    )
+                    .font(CapsuleTypography.mono)
+                    .frame(minWidth: 92)
+                    CapsuleIconButton(
+                        symbol: "plus",
+                        label: copy("command.timeout.increase"),
+                        help: copy("command.timeout.increase"),
+                        identifier: "command.timeout.increase",
+                        action: { adjustTimeout(by: 30) }
+                    )
+                    .disabled(timeoutSeconds == RemoteCommandPolicy.timeoutRange.upperBound)
+                }
+            }
+        }
+        .frame(maxWidth: 260)
+    }
+
+    private var outputPolicy: some View {
+        let facts = RemoteCommandOutputLimitFacts(policy: .standard)
+        return SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+                Text(copy("command.outputPolicy"))
+                    .font(CapsuleTypography.label)
+                HStack(spacing: CapsuleSpacing.md) {
+                    policyFact("stdout", facts.standardOutput)
+                    policyFact("stderr", facts.standardError)
+                    policyFact(copy("command.output.combined"), facts.combined)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func policyFact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+            Text(label)
+                .font(CapsuleTypography.metadata.weight(.semibold))
+                .foregroundStyle(theme.palette.tertiaryText.color)
+            Text(value)
+                .font(CapsuleTypography.mono)
+                .foregroundStyle(theme.palette.primaryText.color)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var canPreview: Bool {
         guard model.vaultState == .unlocked, !isRunning else { return false }
         return switch source {
-        case .manual: !manualCommand.isEmpty
+        case .manual: !manualCommand.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         case .snippet: selectedSnippet != nil
         }
     }
 
     private var isRunning: Bool {
         model.activeRemoteCommandRequest?.host.id == host.id
+    }
+
+    private var selectedSnippetSelection: Binding<UUID> {
+        Binding(
+            get: { selectedSnippetID ?? compatibleSnippets[0].id },
+            set: { selectedSnippetID = $0 }
+        )
     }
 
     private func preparePreview() {
@@ -172,13 +322,9 @@ struct RemoteCommandView: View {
         }
     }
 
-    private func resetValues() {
-        values = [:]
-    }
+    private func resetValues() { values = [:] }
 
-    private func valueBinding(
-        for variable: CommandSnippetVariable
-    ) -> Binding<String> {
+    private func valueBinding(for variable: CommandSnippetVariable) -> Binding<String> {
         Binding(
             get: { values[variable.key] ?? variable.defaultValue ?? "" },
             set: { values[variable.key] = $0 }
@@ -190,197 +336,383 @@ struct RemoteCommandView: View {
             values.removeValue(forKey: variable.key)
         }
     }
+
+    private func snippetLabel(_ id: UUID) -> String {
+        guard let snippet = compatibleSnippets.first(where: { $0.id == id }) else {
+            return copy("common.missing")
+        }
+        return "\(snippet.name) · \(riskLabel(snippet.riskLevel))"
+    }
+
+    private func adjustTimeout(by delta: Int) {
+        timeoutSeconds = min(
+            RemoteCommandPolicy.timeoutRange.upperBound,
+            max(RemoteCommandPolicy.timeoutRange.lowerBound, timeoutSeconds + delta)
+        )
+    }
+
+    private func riskLabel(_ risk: CommandRiskLevel) -> String {
+        copy("command.risk.\(risk.rawValue)")
+    }
+
+    private func riskKind(_ risk: CommandRiskLevel) -> CapsuleStatusKind {
+        switch risk {
+        case .low: .healthy
+        case .medium: .warning
+        case .high: .danger
+        }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
+    }
 }
 
 private struct CommandSnippetValueField: View {
+    @Environment(\.locale) private var locale
     let variable: CommandSnippetVariable
     @Binding var value: String
 
     var body: some View {
         switch variable.kind {
         case .secret:
-            SecureField(label, text: $value)
+            CapsuleField(label: label, hint: copy("command.variable.secret.hint"), error: nil) {
+                SecureField("", text: $value)
+                    .accessibilityIdentifier("command.variable.\(variable.key)")
+            }
         case .boolean:
-            Picker(label, selection: $value) {
-                Text("False").tag("false")
-                Text("True").tag("true")
+            select(options: ["false", "true"]) { option in
+                copy(option == "true" ? "common.on" : "common.off")
             }
         case .choice:
-            Picker(label, selection: $value) {
-                ForEach(variable.options, id: \.self) { Text($0).tag($0) }
-            }
+            select(options: variable.options) { $0 }
         case .integer:
-            TextField(label, text: $value)
-                .font(.system(.body, design: .monospaced))
+            CapsuleField(label: label, hint: nil, error: nil) {
+                TextField("", text: $value)
+                    .font(CapsuleTypography.mono)
+                    .accessibilityIdentifier("command.variable.\(variable.key)")
+            }
         case .text:
-            TextField(label, text: $value)
+            CapsuleField(label: label, hint: nil, error: nil) {
+                TextField("", text: $value)
+                    .accessibilityIdentifier("command.variable.\(variable.key)")
+            }
+        }
+    }
+
+    private func select(
+        options: [String],
+        label: @escaping (String) -> String
+    ) -> some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            Text(self.label).font(CapsuleTypography.label)
+            CapsuleSelect(
+                label: self.label,
+                selection: $value,
+                options: options,
+                optionLabel: label
+            )
+            .accessibilityIdentifier("command.variable.\(variable.key)")
+        }
+        .onAppear {
+            if !options.contains(value), let first = options.first { value = first }
         }
     }
 
     private var label: String {
-        variable.required ? "\(variable.label) (required)" : variable.label
+        variable.required
+            ? CapsuleCopy.formatted(
+                "command.variable.required.format",
+                locale: locale,
+                variable.label
+            )
+            : variable.label
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
 private struct RemoteCommandPreviewSheet: View {
     @ObservedObject var model: AppModel
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let request: RemoteCommandExecutionRequest
     let dismissAction: () -> Void
     @State private var primaryConfirmed = false
     @State private var elevatedConfirmed = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Command Preview").font(.title3.weight(.semibold))
-            Text("The immutable request below is the exact request Capsule will send.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-            Group {
-                LabeledContent("Host", value: "\(request.host.username)@\(request.host.hostname):\(request.host.port)")
-                LabeledContent("Environment", value: request.host.environment.rawValue)
-                LabeledContent("Risk", value: request.riskLevel.rawValue)
-                LabeledContent("Timeout", value: "\(request.timeoutSeconds) seconds")
-                LabeledContent("Output policy", value: outputPolicy)
-            }
-            Text(request.displayCommand)
-                .font(.system(.body, design: .monospaced))
-                .textSelection(.enabled)
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 6))
-            Toggle("I reviewed this exact Host, command, timeout, and output policy.", isOn: $primaryConfirmed)
-            if request.requiresElevatedConfirmation {
-                Toggle(
-                    request.host.environment == .production
-                        ? "I confirm this elevated-risk command targets production."
-                        : "I confirm this high-risk command.",
-                    isOn: $elevatedConfirmed
+        CapsuleModal {
+            CapsuleSectionHeader(
+                title: copy("command.review.title"),
+                detail: copy("command.review.detail")
+            )
+        } bodyContent: {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
+                summary
+                executableRequest
+                policySummary
+                CapsuleToggle(
+                    isOn: $primaryConfirmed,
+                    label: copy("command.review.confirm"),
+                    detail: copy("command.review.confirm.detail")
                 )
-                .foregroundStyle(Theme.warning)
-            }
-            Spacer()
-            HStack {
-                Button("Cancel", role: .cancel, action: dismissAction)
-                Spacer()
-                Button("Execute") {
-                    let confirmation = RemoteCommandConfirmation(
-                        previewConfirmed: primaryConfirmed,
-                        elevatedConfirmed: elevatedConfirmed
+                .accessibilityIdentifier("command.review.primary")
+                if request.requiresElevatedConfirmation {
+                    CapsuleToggle(
+                        isOn: $elevatedConfirmed,
+                        label: copy(
+                            request.host.environment == .production
+                                ? "command.review.elevated.production"
+                                : "command.review.elevated.high"
+                        ),
+                        detail: copy("command.review.elevated.detail")
                     )
-                    dismissAction()
-                    Task {
-                        await model.submitRemoteCommand(
-                            request,
-                            confirmation: confirmation
-                        )
-                    }
+                    .accessibilityIdentifier("command.review.elevated")
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(request.requiresElevatedConfirmation ? Theme.warning : Theme.accent)
+            }
+        } footer: {
+            HStack {
+                Button(copy("common.cancel"), action: dismissAction)
+                    .buttonStyle(.capsuleSecondary)
+                    .keyboardShortcut(.cancelAction)
+                Spacer()
+                Button(copy("command.review.execute"), systemImage: "play.fill") {
+                    execute()
+                }
+                .buttonStyle(
+                    request.requiresElevatedConfirmation
+                        ? .capsuleDanger
+                        : .capsulePrimary
+                )
+                .keyboardShortcut(.defaultAction)
                 .disabled(
                     !primaryConfirmed
                         || request.requiresElevatedConfirmation && !elevatedConfirmed
                 )
+                .accessibilityIdentifier("command.review.execute")
             }
         }
-        .padding(22)
-        .frame(width: 680, height: 520)
+        .frame(width: 720, height: 620)
         .interactiveDismissDisabled()
+        .onExitCommand(perform: dismissAction)
+        .accessibilityIdentifier("command.review")
+        .capsuleErrorOverlay(message: $model.alertMessage)
     }
 
-    private var outputPolicy: String {
-        let policy = request.outputPolicy
-        return "\(policy.maximumStandardOutputBytes) / \(policy.maximumStandardErrorBytes) / \(policy.maximumCombinedOutputBytes) bytes"
+    private var summary: some View {
+        LazyVGrid(
+            columns: [GridItem(.adaptive(minimum: 130), spacing: CapsuleSpacing.sm)],
+            spacing: CapsuleSpacing.sm
+        ) {
+            fact("command.review.host", "\(request.host.name)\n\(request.host.username)@\(request.host.hostname):\(request.host.port)")
+            fact("command.review.environment", copy("host.environment.\(request.host.environment.rawValue)"))
+            fact("command.review.risk", copy("command.risk.\(request.riskLevel.rawValue)"))
+            fact(
+                "command.review.timeout",
+                CapsuleCopy.formatted(
+                    "command.timeout.format",
+                    locale: locale,
+                    request.timeoutSeconds
+                )
+            )
+        }
+    }
+
+    private func fact(_ key: String, _ value: String) -> some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(copy(key).uppercased(with: locale))
+                    .font(CapsuleTypography.metadata.weight(.semibold))
+                    .foregroundStyle(theme.palette.tertiaryText.color)
+                Text(value)
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.primaryText.color)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private var executableRequest: some View {
+        SurfacePanel(padding: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(copy("command.review.executable"))
+                    .font(CapsuleTypography.caption.weight(.semibold))
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                    .padding(CapsuleSpacing.sm)
+                Divider().overlay(theme.palette.subtleBorder.color)
+                Text(request.displayCommand)
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.primaryText.color)
+                    .textSelection(.enabled)
+                    .padding(CapsuleSpacing.md)
+                    .frame(maxWidth: .infinity, minHeight: 90, alignment: .topLeading)
+            }
+        }
+    }
+
+    private var policySummary: some View {
+        let facts = RemoteCommandOutputLimitFacts(policy: request.outputPolicy)
+        return HStack(spacing: CapsuleSpacing.sm) {
+            policyFact("stdout", facts.standardOutput)
+            policyFact("stderr", facts.standardError)
+            policyFact(copy("command.output.combined"), facts.combined)
+        }
+    }
+
+    private func policyFact(_ label: String, _ value: String) -> some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            HStack {
+                Text(label).font(CapsuleTypography.caption.weight(.semibold))
+                Spacer()
+                Text(value).font(CapsuleTypography.mono)
+            }
+        }
+    }
+
+    private func execute() {
+        let confirmation = RemoteCommandConfirmation(
+            previewConfirmed: primaryConfirmed,
+            elevatedConfirmed: elevatedConfirmed
+        )
+        dismissAction()
+        Task {
+            await model.submitRemoteCommand(request, confirmation: confirmation)
+        }
+    }
+
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }
 
 private struct RemoteCommandResultView: View {
+    @Environment(\.capsuleTheme) private var theme
+    @Environment(\.locale) private var locale
     let presentation: RemoteCommandPresentation
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Divider()
-            HStack {
-                Label(title, systemImage: icon)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(color)
-                Spacer()
-                if case .running = presentation.state { ProgressView().controlSize(.small) }
-            }
-            if presentation.auditPersistenceFailed {
-                Label(
-                    "The remote outcome is shown, but terminal Audit persistence failed.",
-                    systemImage: "externaldrive.badge.exclamationmark"
-                )
-                .font(.caption)
-                .foregroundStyle(Theme.warning)
-            }
-            Text(presentation.displayCommand)
-                .font(.system(.caption, design: .monospaced))
-                .textSelection(.enabled)
-            switch presentation.state {
-            case .running:
-                Text("Waiting for a bounded terminal result…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            case .succeeded(let result):
-                resultContent(result)
-            case .failed(let error):
-                LabeledContent("Category", value: error.remoteCommandFailureCategory.rawValue)
-                Text(error.localizedDescription).foregroundStyle(Theme.danger)
-                if case .remoteCommandRemoteExit(let result) = error {
+        SurfacePanel {
+            VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
+                CapsuleSectionHeader(
+                    title: copy("command.result.title"),
+                    detail: presentation.displayCommand
+                ) {
+                    StatusPill(text: title, kind: statusKind)
+                }
+                if case .running = presentation.state {
+                    HStack(spacing: CapsuleSpacing.sm) {
+                        ProgressView().controlSize(.small)
+                        Text(copy("command.result.running"))
+                            .font(CapsuleTypography.caption)
+                            .foregroundStyle(theme.palette.secondaryText.color)
+                    }
+                }
+                if presentation.auditPersistenceFailed {
+                    Label(
+                        copy("command.result.auditWarning"),
+                        systemImage: "externaldrive.badge.exclamationmark"
+                    )
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.warning.color)
+                }
+                switch presentation.state {
+                case .running:
+                    EmptyView()
+                case .succeeded(let result):
                     resultContent(result)
+                case .failed(let error):
+                    FailurePanel(
+                        category: copy("command.failure.title"),
+                        summary: error.localizedDescription,
+                        evidence: error.remoteCommandFailureCategory.rawValue,
+                        recovery: copy("command.failure.recovery"),
+                        retry: nil
+                    )
+                    if case .remoteCommandRemoteExit(let result) = error {
+                        resultContent(result)
+                    }
                 }
             }
         }
+        .accessibilityIdentifier("command.result")
     }
 
     @ViewBuilder
     private func resultContent(_ result: RemoteCommandResult) -> some View {
-        HStack {
-            LabeledContent("Exit", value: String(result.exitStatus))
-            LabeledContent("Duration", value: String(format: "%.0f ms", result.durationMilliseconds))
+        HStack(spacing: CapsuleSpacing.md) {
+            resultFact("command.result.exit", String(result.exitStatus))
+            resultFact(
+                "command.result.duration",
+                CapsuleCopy.formatted(
+                    "command.result.duration.format",
+                    locale: locale,
+                    result.durationMilliseconds
+                )
+            )
         }
         output(title: "stdout", text: result.standardOutput)
+            .accessibilityIdentifier("command.result.stdout")
         output(title: "stderr", text: result.standardError)
+            .accessibilityIdentifier("command.result.stderr")
+    }
+
+    private func resultFact(_ key: String, _ value: String) -> some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Text(copy(key))
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.secondaryText.color)
+            Text(value).font(CapsuleTypography.mono)
+        }
     }
 
     private func output(title: String, text: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            Text(title)
+                .font(CapsuleTypography.caption.weight(.semibold))
+                .foregroundStyle(theme.palette.secondaryText.color)
             ScrollView([.horizontal, .vertical]) {
-                Text(text.isEmpty ? "(empty)" : text)
-                    .font(.system(.caption, design: .monospaced))
+                Text(text.isEmpty ? copy("command.result.empty") : text)
+                    .font(CapsuleTypography.mono)
+                    .foregroundStyle(theme.palette.primaryText.color)
                     .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: 44, maxHeight: 160)
-            .padding(8)
-            .background(Theme.elevated, in: RoundedRectangle(cornerRadius: 5))
+            .frame(minHeight: 54, maxHeight: 180)
+            .padding(CapsuleSpacing.sm)
+            .background(
+                theme.palette.raisedBackground.color,
+                in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+            )
+            .overlay {
+                RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                    .stroke(theme.palette.subtleBorder.color)
+            }
         }
     }
 
     private var title: String {
         switch presentation.state {
-        case .running: "Running"
-        case .succeeded: "Succeeded"
-        case .failed(let error): error == .operationCancelled ? "Cancelled" : "Failed"
+        case .running: copy("command.state.running")
+        case .succeeded: copy("command.state.succeeded")
+        case .failed(let error):
+            error == .operationCancelled
+                ? copy("command.state.cancelled")
+                : copy("command.state.failed")
         }
     }
 
-    private var icon: String {
+    private var statusKind: CapsuleStatusKind {
         switch presentation.state {
-        case .running: "hourglass"
-        case .succeeded: "checkmark.circle"
-        case .failed: "xmark.octagon"
+        case .running: .warning
+        case .succeeded: .healthy
+        case .failed(let error): error == .operationCancelled ? .neutral : .danger
         }
     }
 
-    private var color: Color {
-        switch presentation.state {
-        case .running: Theme.warning
-        case .succeeded: Theme.accent
-        case .failed: Theme.danger
-        }
+    private func copy(_ key: String) -> String {
+        CapsuleCopy.localized(key, locale: locale)
     }
 }

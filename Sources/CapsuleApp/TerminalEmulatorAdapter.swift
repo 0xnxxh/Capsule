@@ -189,6 +189,7 @@ final class TerminalEmulatorAdapter: NSObject {
     func dispose() async {
         guard !isDisposing else { return }
         isDisposing = true
+        ready = false
         webView.navigationDelegate = nil
         webView.uiDelegate = nil
         bridgeHandler.owner = nil
@@ -196,11 +197,10 @@ final class TerminalEmulatorAdapter: NSObject {
             forName: "terminalBridge"
         )
         _ = try? await webView.callAsyncJavaScript(
-            "CapsuleTerminal.dispose()",
+            "if (globalThis.CapsuleTerminal) { CapsuleTerminal.dispose() }",
             contentWorld: .page
         )
         webView.stopLoading()
-        ready = false
     }
 
     private func startBridge() async {
