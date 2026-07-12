@@ -409,3 +409,36 @@ Implemented and verified adaptive Application Sidebar, Host Rail and tabs, Local
 ### Next Steps
 
 - None - task complete
+
+
+## Session 13: Gate 8 Commands and Terminal
+
+**Date**: 2026-07-13
+**Task**: Gate 8 Commands and Terminal
+**Branch**: `main`
+
+### Summary
+
+Migrated immutable Remote Command review/result and Interactive SSH Terminal chrome to Precision Workbench, verified controlled SSH/PTTY paths and packaged UI, and archived child 4.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `9c4897b` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
