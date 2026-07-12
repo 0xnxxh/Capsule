@@ -41,23 +41,16 @@
 |交付:用户可读输出默认简体中文；结论说明原因、范围、影响、已执行验证和未覆盖风险，引用关键文件行号；最终答复以 `Over!` 结尾。
 
 <!-- TRELLIS:START -->
-# Trellis Instructions
-
-These instructions are for AI assistants working in this project.
-
-This project is managed by Trellis. The working knowledge you need lives under `.trellis/`:
-
-- `.trellis/workflow.md` — development phases, when to create tasks, skill routing
-- `.trellis/spec/` — package- and layer-scoped coding guidelines (read before writing code in a given layer)
-- `.trellis/workspace/` — per-developer journals and session traces
-- `.trellis/tasks/` — active and archived tasks (PRDs, research, jsonl context)
-
-If a Trellis command is available on your platform (e.g. `/trellis:finish-work`, `/trellis:continue`), prefer it over manual steps. Not every platform exposes every command.
-
-If you're using Codex or another agent-capable tool, additional project-scoped helpers may live in:
-- `.agents/skills/` — reusable Trellis skills
-- `.codex/agents/` — optional custom subagents
-
-Managed by Trellis. Edits outside this block are preserved; edits inside may be overwritten by a future `trellis update`.
-
+|Trellis:本仓库由 Trellis 管理；开始工作先运行 `python3 ./.trellis/scripts/get_context.py`，再按需要读取 `.trellis/workflow.md`、`.trellis/spec/`、`.trellis/tasks/` 与 `.trellis/workspace/`。
+|Triage:无 active task 时先分类；小任务仅询问是否创建 Trellis task，用户未要求建 task 则直接最小闭环；复杂任务需先征得建 task 同意并进入 planning。
+|Lifecycle:创建 task 不等于允许实现；Phase 1 先写/审 `prd.md`，复杂任务还需 `design.md` 与 `implement.md`，再 `task.py start` 后进入 Phase 2。
+|CodexInline:本会话默认主线程直接实现/检查，不委派实现或检查子代理；写代码前读相关 `.trellis/spec/.../index.md` 与必要指南，改完后运行 `trellis-check` 或等价验证。
+|Skills:规划/需求不清用 `trellis-brainstorm`；写代码前用 `trellis-before-dev`；质量验证用 `trellis-check`；重复 bug 用 `trellis-break-loop`；需要沉淀规则用 `trellis-update-spec`。
+|Commands:若平台提供 `/trellis:*` 命令优先使用；否则用 `.trellis/scripts/get_context.py` 与 `.trellis/scripts/task.py` 的本地命令替代，并转述关键输出。
+|Managed:保留 `TRELLIS:START/END` marker；此块由 Trellis 管理，未来 `trellis update` 可能覆盖块内内容；块外项目规则不得被 Trellis 更新改写。
 <!-- TRELLIS:END -->
+<!-- GRAPHIFY:START -->
+|graphify:graphify-out/{graph.json,GRAPH_REPORT.md}|god nodes|community structure|cross-file relationships
+|graphify rules:先读 `graphify-out/GRAPH_REPORT.md` 再看源码；跨模块问题优先 `graphify query`/`graphify path`/`graphify explain`；若存在 `graphify-out/wiki/index.md` 则优先导航该索引
+|graphify update:改代码后运行 `graphify update .` 保持图谱同步；AST-only，无 API 成本
+<!-- GRAPHIFY:END -->
