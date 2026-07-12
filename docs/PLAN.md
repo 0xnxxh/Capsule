@@ -85,7 +85,7 @@
 
 ### Gate 5：Apple container Discovery 与 Version Management
 
-- 状态：Verified / Not Archived；Trellis parent task 为 `.trellis/tasks/07-12-gate5-apple-container-discovery-version-management/`，四个 child tasks 已按 Discovery/Local Process Runner、Official Metadata/Runtime Update Plan、Controlled Update Fixtures、UI/Verification 顺序完成，按用户要求未归档。
+- 状态：Verified / Archived；Trellis parent 与四个 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`，实现提交为 `d87f26f`。
 - 检测 macOS、Apple silicon、CLI、system service、installed version 和 capability。
 - 支持缺失状态引导、官方来源更新检查、目标版本展示和用户确认的安装/更新流程。
 - 更新前展示下载来源、权限、service/container 影响和不可用能力；更新后重新验证 version、service 与 CLI parity。

@@ -83,4 +83,4 @@ Apple 源码 commit `5f277a9cbf8640d166e0c166df5ebbd31bf16408` 显示 `SystemSta
 
 恢复审计逐项比较前后快照：CLI 1.1.0/release commit、package receipt 1.1.0、binary device/inode/size/mtime、service JSON 与 status exit code 全部一致；最终 service 为 `unregistered`，无 fixture/Capsule 进程残留。未执行真实 install/update/downgrade/uninstall。
 
-Gate 5 已满足 Verified 条件。按用户要求，task 未归档，改动未 git add/commit/push。
+Gate 5 已满足 Verified 条件。用户随后授权 commit 与 task archive：实现提交为 `d87f26f`，parent 与四个 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`，未 push。

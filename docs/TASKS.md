@@ -85,10 +85,10 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-11-gate4-remote-docker-
 
 四个 child tasks 与 parent task 已在用户批准后归档；工作提交为 `83c23f6`，未 push。
 
-## 当前任务：Gate 5 Apple container Discovery 与 Version Management
+## 已完成：Gate 5 Apple container Discovery 与 Version Management
 
-状态：Completed / Verified / Not Archived
-Trellis parent task：`.trellis/tasks/07-12-gate5-apple-container-discovery-version-management/`
+状态：Completed / Verified / Archived
+Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-container-discovery-version-management/`
 
 - [x] 核验 `main` 基线 `f5a69db`、干净工作树、Gate 0–4 archive/evidence 与现有用户改动；未重做已完成 Gate。
 - [x] 建立 Gate 5 parent task 与四个有序 child tasks：Discovery/Local Process Runner、Official Metadata/Runtime Update Plan、Controlled Update Fixtures、UI/Verification。
@@ -99,7 +99,7 @@ Trellis parent task：`.trellis/tasks/07-12-gate5-apple-container-discovery-vers
 - [x] 完成 Local Runtime UI、AppModel/package parity、文档与 Gate 5 evidence。
 - [x] 完成 clean build、完整 tests、只读 discovery、Gate 5 隔离 integration、secret scan、package、plist、codesign、launch 与 packaged UI smoke，并证明真实 runtime 前后不变。
 - [x] 经用户明确授权覆盖 service mutation 约束后重跑 Gate 0–4 全量 integration；所有 SSH/Command/Terminal/Docker 24+27/Compose 2.24+2.32/read/mutation/outcome/cleanup/secret isolation lanes 通过，service 最终恢复为 `unregistered`。
-- [x] 证据完整后标记 Gate 5 Verified；仍未经授权执行 git add、commit、archive 或 push。
+- [x] 证据完整后标记 Gate 5 Verified；用户随后授权 commit 与 task archive，实现提交为 `d87f26f`，未 push。
 
 ## 后续 Backlog
 
@@ -117,8 +117,8 @@ Trellis parent task：`.trellis/tasks/07-12-gate5-apple-container-discovery-vers
 
 ## Review
 
-完成情况：Gate 0–5 已验证；Gate 5 parent 与四个 child tasks 完成但按用户要求未归档。
+完成情况：Gate 0–5 已验证；Gate 5 parent 与四个 child tasks 已归档。
 
 遗留问题：Gate 6–7 未实现。
 
-完成门：Gate 5 evidence 与全部发布验证已完成；未授权提交/归档/push。
+完成门：Gate 5 evidence、全部发布验证、实现提交与 task archive 已完成；未 push。
