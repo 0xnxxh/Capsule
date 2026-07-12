@@ -376,3 +376,36 @@ Persisted the planned Precision Workbench design system, runnable verified HTML 
 ### Next Steps
 
 - None - task complete
+
+
+## Session 12: Complete Gate 8 Responsive Shell
+
+**Date**: 2026-07-13
+**Task**: Complete Gate 8 Responsive Shell
+**Branch**: `main`
+
+### Summary
+
+Implemented and verified adaptive Application Sidebar, Host Rail and tabs, Local Runtime navigation, narrow drawers, keyboard/focus/accessibility contracts, localized shell copy, and breakpoint QA.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `112bfe8` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
