@@ -106,21 +106,21 @@
 - Compose `down`、remove volumes、recreate、prune 和 force remove 必须展示 project、services、containers、networks、volumes 与数据丢失风险。
 - 禁止自动安装 Docker/Compose、修改 socket permission、加入 `docker` group 或使用 `sudo` fallback。
 
-## 未来 Local Runtime CommandRunner
+## Local Runtime ProcessRunner
 
-状态：`Planned`
+状态：Gate 5 foundation `Verified`；Gate 6 resource mutation surface `Planned`
 
 - 使用固定 executable + argv，不通过 `/bin/sh -c` 拼接用户输入。
 - 明确可传递的 environment allowlist；默认不继承无关 secret-bearing variables。
 - stdout/stderr 有大小上限或 streaming backpressure。
 - timeout/cancellation 必须终止子进程并报告真实 termination status。
 - preview 与 execution 来自同一个 typed command model。
-- command history 默认保存 redacted argv，不保存 registry password、token 或 secret-looking env value。
+- Gate 5 不持久化 local process command history；后续若新增 history，只能保存 redacted argv，不能保存 registry password、token 或 secret-looking env value。
 - unavailable capability 在执行前阻止，不以 command-not-found 作为正常 capability detection。
 
 ## Apple container 安装与版本更新
 
-状态：`Planned`
+状态：`Verified`
 
 - 更新信息、下载和安装机制只能来自实现时重新核对的 Apple 官方来源；第三方镜像或非官方脚本不能作为 silent fallback。
 - 更新前展示 current/target version、来源、权限、service interruption、running containers 和可能不可逆的格式/兼容影响。

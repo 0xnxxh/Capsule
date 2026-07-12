@@ -153,7 +153,8 @@ flowchart TB
 
 - 读取 installed version、官方 update metadata 和官方安装/更新机制。
 - 生成 `RuntimeUpdatePlan`：current/target version、source、权限、service interruption、running resource impact、execution 和 post-update checks。
-- 下载、校验、安装或更新的实际实现必须在进入 Gate 时依据当时 Apple 官方分发方式设计，当前文档不假定具体包管理器或命令。
+- 只接受 Apple GitHub stable signed package 与官方 SHA-256；下载到 private run directory，使用 `pkgutil --check-signature` 校验 Apple Containerization signer，再通过 `/usr/bin/open -a Installer.app` 交给可见系统授权 UI。
+- 执行前两次重新验证 host/binary/receipt/tool/release/service/resource binding；Installer handoff 后轮询 CLI、receipt、service 与 safe smoke truth。
 - 禁止 silent auto-update；只有用户确认后才能执行。更新完成后必须重新跑 version、service 和 CLI smoke checks。
 
 ## Runtime truth 与缓存
@@ -174,8 +175,8 @@ flowchart TB
 | Interactive SSH PTY | Verified | paste injection、session leak、unbounded stream、untrusted emulator output | `SSHTerminalCoordinator` / `SSHTerminalService` / `TerminalEmulatorAdapter` |
 | Remote Docker/Compose read | Verified | wrong Host/resource、version drift、unbounded/partial output | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
 | Remote Docker/Compose mutation | Verified | destructive dependency、stale impact、wrong target、unknown remote outcome | `RemoteDockerCoordinator` / `RemoteDockerAdapter` / `RemoteDockerService` |
-| Local process execution | Planned | argv injection、env leak、hung process | `ProcessRunner` |
-| Apple runtime update | Planned | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
+| Local process execution | Verified | argv injection、env leak、hung process | `LocalProcessRunner` |
+| Apple runtime update | Verified | untrusted source、privilege、service interruption、partial update | `AppleContainerVersionManager` |
 | Registry credentials | Planned | secret in argv/history/logs | future credential policy |
 
 ## 测试分层
@@ -185,7 +186,7 @@ flowchart TB
 - Remote Command integration：stdout/stderr/exit code、timeout/cancel、large output、Audit、`apt update` fixture。
 - SSH PTY integration：password/protected-key passphrase、Trust resume、interactive input/output、resize、UTF-8/control、backpressure、watchdog、PTY rejection、disconnect、cleanup。
 - Remote Docker/Compose integration：多版本 Linux fixtures、read + mutation CLI parity、impact/confirmation/drift、partial application、timeout/cancellation、large output、post-action refresh 与 cleanup。
-- Local Apple `container` integration：discovery、resource/action parity、version/update fixtures；不得在无隔离和明确用户确认的测试中修改开发机 runtime。
+- Local Apple `container` integration：Gate 5 discovery/version/update fixtures 与 CLI/service/receipt/smoke parity 已验证；Gate 6 resource/action parity 尚未实现。真实 runtime mutation 必须有明确用户确认与前后恢复证据。
 - App release：package、codesign、plist、launch with isolated data directory。
 
 ## 依赖与变更规则
