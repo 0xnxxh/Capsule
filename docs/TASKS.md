@@ -119,12 +119,12 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-containe
 - [x] Keyboard/menu commands、accessibility、Finder/Terminal integration、saved presets。
 - [x] Apple CLI 1.0.0/1.1.0/current-source matrix、metadata migration、controlled authenticated loopback、temporary Keychain restoration 与 zero-residue proof。
 - [x] clean build、full tests/integration、Gate 5/6/7 lanes、benchmark、secret scan、package/plist/codesign、isolated launch 与 packaged UI parity。
-- [x] 证据完整后标记 Gate 7 Verified；实现保持 unstaged/uncommitted，parent/children 保持 unarchived，等待用户另行授权 Git/Trellis 收尾。
+- [x] 证据完整后标记 Gate 7 Verified；用户随后授权 commit 与 task archive，实现提交为 `475d738`，parent/children 已归档，未 push。
 
 ## Review
 
-完成情况：Gate 0–7 已验证；Gate 7 实现与发布证据已完成。
+完成情况：Gate 0–7 已验证；Gate 7 实现提交与 parent/children task archive 已完成。
 
-遗留问题：Gate 7 尚未获得 git add/commit/task archive/push 授权；Gate 6 未 push。
+遗留问题：Gate 6 与 Gate 7 均未 push。
 
-完成门：Gate 7 evidence 与全部发布验证已完成；工作树保持 unstaged/uncommitted，Trellis task 保持 unarchived。
+完成门：Gate 7 evidence、全部发布验证、实现提交 `475d738` 与 task archive 已完成；未 push。

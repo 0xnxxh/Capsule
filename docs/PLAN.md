@@ -105,7 +105,7 @@
 
 ### Gate 7：Local Resources 与 Polish
 
-- 状态：Verified / Uncommitted / Unarchived；实现和证据完整，但按用户约束保持 unstaged/uncommitted，Trellis parent/children 不归档。
+- 状态：Verified / Archived；实现提交为 `475d738`，Gate 7 parent 与五个 child tasks 已归档至 `.trellis/tasks/archive/2026-07/`，未 push。
 - Volumes/Networks list/detail/inspect/create/delete/prune，绑定 dependency、affected count、built-in/in-use、data-loss、exact prune set 与 drift。
 - Registry list/login/logout、Apple CLI Keychain 单一 secret owner、typed one-shot stdin；authenticated push/pull 只在 run-ID loopback fixture 中验证。
 - Dashboard、bounded redacted Local Runtime History、typed presets、metadata v1→v2 staged migration 与 privacy-safe Diagnostics export。

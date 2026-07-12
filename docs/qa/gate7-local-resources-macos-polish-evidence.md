@@ -3,7 +3,7 @@
 状态：Verified
 日期：2026-07-12
 基线：`main` / `d494783d2b4a09924a7780d07695e38c0a8b02c1`
-实现状态：unstaged / uncommitted / Trellis unarchived
+实现提交：`475d738`；Trellis parent/children archived；未 push
 
 ## 决策
 
@@ -14,8 +14,8 @@ credential lifecycle、Dashboard、redacted Local Runtime History、Diagnostics�
 presets 与 macOS commands/handoff。完整自动化、受控真实 mutation、Keychain 恢复、
 cleanup、发布包与 packaged UI parity 均通过。
 
-本结论不代表 Git 或 Trellis 收尾已获授权。所有实现保持未暂存、未提交，Gate 7
-parent/children 保持未归档。
+验证完成后，用户于 2026-07-12 明确授权 Git commit 与 Trellis task archive；实现提交为
+`475d738`，Gate 7 parent/children 已归档至 `.trellis/tasks/archive/2026-07/`，未 push。
 
 ## 范围与代码边界
 
@@ -261,10 +261,9 @@ update safety contract。最终 direct CLI service state 与 smoke 前一致。
 - Diagnostics 当前为 privacy-safe JSON summary，不包含 raw troubleshooting payload。
 - Gate 7 提供 app menu/keyboard commands，不提供独立 `MenuBarExtra` status item 或 Command
   Palette；二者不得由文档暗示为已验证。
-- 当前工作树未提交；Task archive、Git commit/push 仍需用户再次明确授权。
+- 实现提交与 Task archive 已完成；push 仍需用户再次明确授权。
 
 ## 结论
 
 Gate 7 的功能、安全、真实 CLI、cleanup、回归和发布质量门均有证据支持，可标记
-`Verified`。Git/Trellis 状态单独保持 uncommitted/unarchived，不影响功能验证结论，也不得
-被误写为已交付提交。
+`Verified`。实现提交为 `475d738`，Gate 7 parent/children 已归档；未执行 push。
