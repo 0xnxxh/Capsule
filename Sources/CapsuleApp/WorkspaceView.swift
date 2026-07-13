@@ -9,7 +9,10 @@ struct WorkspaceView: View {
     @State private var showingDelete = false
     @State private var deleteCredential = false
     @State private var showingContextDrawer = false
+    @State private var showingSidebarOverlay = false
     @State private var runtimeSection = LocalRuntimeSection.dashboard
+    @AppStorage(AppPreferenceKeys.sidebarExpanded)
+    private var sidebarExpanded = true
     let visualFixture: VisualUIFixtureConfiguration
 
     init(
@@ -24,16 +27,35 @@ struct WorkspaceView: View {
     var body: some View {
         GeometryReader { geometry in
             let layout = WorkspaceLayoutMode(width: geometry.size.width)
+            let chrome = SidebarChrome.resolve(
+                width: geometry.size.width,
+                sidebarExpanded: sidebarExpanded
+            )
+            let showSidebarOverlay =
+                showingSidebarOverlay
+                && sidebarExpanded
+                && chrome.requiresOverlayForLabels
             ZStack(alignment: .leading) {
                 HStack(spacing: 0) {
                     ApplicationSidebar(
                         model: model,
                         showingVault: $showingVault,
-                        layout: layout,
+                        sidebarExpanded: sidebarExpandedBinding,
+                        showsLabels: chrome.showsDockedLabels,
+                        isOverlayPresentation: false,
+                        contextUsesDrawer: !layout.keepsContextNavigationVisible,
+                        chromeIsExpanded:
+                            chrome.showsDockedLabels || showSidebarOverlay,
+                        iconRailWidth: chrome.iconWidth,
                         workspaceFocus: $workspaceFocus,
-                        openContext: openContextDrawer
+                        openContext: openContextDrawer,
+                        requestExpand: {
+                            requestExpandedSidebar(width: geometry.size.width)
+                        },
+                        onCollapse: collapseSidebarChrome
                     )
-                    .frame(width: layout.sidebarWidth)
+                    .frame(width: chrome.dockedWidth)
+                    .zIndex(showSidebarOverlay ? 2 : 0)
 
                     if layout.keepsContextNavigationVisible,
                        showsContextNavigation {
@@ -45,18 +67,33 @@ struct WorkspaceView: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 .accessibilityHidden(
-                    showingContextDrawer
-                        && !layout.keepsContextNavigationVisible
+                    (showingContextDrawer
+                        && !layout.keepsContextNavigationVisible)
+                    || showSidebarOverlay
                 )
 
                 if showingContextDrawer && !layout.keepsContextNavigationVisible {
-                    contextDrawer(layout: layout)
+                    contextDrawer(layout: layout, chrome: chrome)
+                }
+
+                if showSidebarOverlay {
+                    sidebarOverlay(layout: layout, chrome: chrome)
                 }
             }
             .background(theme.palette.appBackground.color)
             .onChange(of: layout) { _, newLayout in
                 if newLayout.keepsContextNavigationVisible {
                     showingContextDrawer = false
+                }
+                // Leaving narrow dismisses labeled overlay; entering narrow while
+                // expanded keeps preference but does not auto-open the overlay.
+                if newLayout != .narrow {
+                    showingSidebarOverlay = false
+                }
+            }
+            .onChange(of: sidebarExpanded) { _, expanded in
+                if !expanded {
+                    showingSidebarOverlay = false
                 }
             }
             .onChange(of: model.destination) { _, destination in
@@ -86,9 +123,11 @@ struct WorkspaceView: View {
                 initialDraft: draft,
                 isNew: draft.hostID == nil
             )
+            .environment(\.locale, locale)
         }
         .sheet(isPresented: $showingVault) {
             VaultSheet(model: model)
+                .environment(\.locale, locale)
         }
         .sheet(item: Binding(
             get: {
@@ -100,6 +139,7 @@ struct WorkspaceView: View {
             set: { model.pendingTrust = $0 }
         )) { trust in
             KnownHostSheet(model: model, trust: trust)
+                .environment(\.locale, locale)
         }
         .sheet(
             isPresented: Binding(
@@ -114,6 +154,7 @@ struct WorkspaceView: View {
             )
         ) {
             TerminalView(model: model)
+                .environment(\.locale, locale)
                 .interactiveDismissDisabled(
                     model.terminalPresentation?.isTerminal != true
                 )
@@ -130,6 +171,7 @@ struct WorkspaceView: View {
             )
         ) {
             PassphraseSheet(model: model)
+                .environment(\.locale, locale)
         }
         .sheet(isPresented: $showingDelete) {
             CapsuleModal {
@@ -163,7 +205,8 @@ struct WorkspaceView: View {
                     .keyboardShortcut(.defaultAction)
                 }
             }
-            .frame(width: 560, height: 300)
+            .capsuleSheet(width: 560, minHeight: 300, idealHeight: 380)
+            .environment(\.locale, locale)
         }
         .overlay {
             if let blocker = model.startupBlocker {
@@ -239,7 +282,78 @@ struct WorkspaceView: View {
         }
     }
 
-    private func contextDrawer(layout: WorkspaceLayoutMode) -> some View {
+    private var sidebarExpandedBinding: Binding<Bool> {
+        Binding(
+            get: { sidebarExpanded },
+            set: { sidebarExpanded = $0 }
+        )
+    }
+
+    private func closeSidebarOverlay() {
+        showingSidebarOverlay = false
+    }
+
+    private func collapseSidebarChrome() {
+        showingSidebarOverlay = false
+        sidebarExpanded = false
+    }
+
+    private func requestExpandedSidebar(width: CGFloat) {
+        sidebarExpanded = true
+        let resolved = SidebarChrome.resolve(
+            width: width,
+            sidebarExpanded: true
+        )
+        showingSidebarOverlay = resolved.requiresOverlayForLabels
+    }
+
+    private func sidebarOverlay(
+        layout: WorkspaceLayoutMode,
+        chrome: SidebarChrome
+    ) -> some View {
+        // Scrim + text-only flyout sit after the docked icon rail. The docked
+        // rail keeps the fixed expand/collapse control so the pointer never moves.
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: chrome.dockedWidth)
+                .allowsHitTesting(false)
+
+            ZStack(alignment: .leading) {
+                Button(action: closeSidebarOverlay) {
+                    Color.black.opacity(0.55)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(copy("shell.sidebar.dismissOverlay"))
+                .accessibilityIdentifier("workspace.sidebar.overlay.scrim")
+
+                ApplicationSidebar(
+                    model: model,
+                    showingVault: $showingVault,
+                    sidebarExpanded: sidebarExpandedBinding,
+                    showsLabels: true,
+                    isOverlayPresentation: true,
+                    contextUsesDrawer: !layout.keepsContextNavigationVisible,
+                    chromeIsExpanded: true,
+                    iconRailWidth: chrome.iconWidth,
+                    workspaceFocus: $workspaceFocus,
+                    openContext: openContextDrawer,
+                    requestExpand: {},
+                    onCollapse: closeSidebarOverlay
+                )
+                .frame(width: chrome.labeledWidth)
+                .background(theme.palette.sidebarBackground.color)
+                .shadow(color: .black.opacity(0.35), radius: 24, x: 8)
+            }
+        }
+        .accessibilityIdentifier("workspace.sidebar.overlay.container")
+        .onExitCommand(perform: closeSidebarOverlay)
+    }
+
+    private func contextDrawer(
+        layout: WorkspaceLayoutMode,
+        chrome: SidebarChrome
+    ) -> some View {
         ZStack(alignment: .leading) {
             Button(action: closeContextDrawer) {
                 Color.black.opacity(0.55)
@@ -248,13 +362,13 @@ struct WorkspaceView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(copy("shell.closeNavigationDrawer"))
             .accessibilityIdentifier("workspace.context-drawer.scrim")
-            .padding(.leading, layout.sidebarWidth)
+            .padding(.leading, chrome.dockedWidth)
 
             contextNavigation(layout: layout, isDrawer: true)
                 .frame(width: min(layout.railWidth, 340))
                 .background(theme.palette.railBackground.color)
                 .shadow(color: .black.opacity(0.35), radius: 24, x: 8)
-                .offset(x: layout.sidebarWidth)
+                .offset(x: chrome.dockedWidth)
         }
         .accessibilityIdentifier("workspace.context-drawer")
         .onExitCommand(perform: closeContextDrawer)

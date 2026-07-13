@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-labelledby="title description">
+  <title id="title">Capsule logo</title>
+  <desc id="description">A mint C-shaped capsule containing a workload cell and a graphite wink.</desc>
+  <path
+    d="M244 35H130C83 35 54 61 54 99s29 64 76 64h104l24-22"
+    fill="none"
+    stroke="#69C4A3"
+    stroke-width="28"
+    stroke-linecap="butt"
+    stroke-linejoin="round"
+  />
+  <rect x="106" y="74" width="48" height="48" rx="12" fill="#69C4A3" />
+  <path
+    d="M203 91c12-12 30-12 42 0"
+    fill="none"
+    stroke="#18211E"
+    stroke-width="14"
+    stroke-linecap="round"
+  />
+</svg>

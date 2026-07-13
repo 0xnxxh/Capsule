@@ -102,6 +102,7 @@ struct RemoteDockerView: View {
                 },
                 cancel: { mutationDraft = nil }
             )
+            .environment(\.locale, locale)
         }
         .onChange(of: host.id) { _, _ in
             scope = .containers
@@ -174,9 +175,12 @@ struct RemoteDockerView: View {
     }
 
     private var searchField: some View {
-        DockerSearchField(
-            query: $query,
-            placeholder: copy("docker.search.placeholder")
+        CapsuleSearchField(
+            label: copy("docker.search.placeholder"),
+            placeholder: copy("docker.search.placeholder"),
+            text: $query,
+            identifier: "docker.search",
+            clearLabel: copy("docker.search.placeholder")
         )
     }
 
@@ -776,39 +780,5 @@ struct RemoteDockerView: View {
 
     private func copy(_ key: String) -> String {
         CapsuleCopy.localized(key, locale: locale)
-    }
-}
-
-private struct DockerSearchField: View {
-    @Environment(\.capsuleTheme) private var theme
-    @Binding var query: String
-    let placeholder: String
-
-    var body: some View {
-        HStack(spacing: CapsuleSpacing.xs) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(theme.palette.secondaryText.color)
-            TextField(placeholder, text: $query)
-                .textFieldStyle(.plain)
-            if !query.isEmpty {
-                Button {
-                    query = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(placeholder)
-            }
-        }
-        .padding(.horizontal, CapsuleSpacing.sm)
-        .frame(minHeight: CapsuleSize.controlHeight)
-        .background(
-            theme.palette.raisedBackground.color,
-            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
-        )
-        .overlay {
-            RoundedRectangle(cornerRadius: CapsuleRadius.control)
-                .stroke(theme.palette.defaultBorder.color)
-        }
     }
 }

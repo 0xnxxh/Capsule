@@ -84,6 +84,11 @@ final class HostsSecurityPresentationTests: XCTestCase {
             encoding: .utf8
         )
         XCTAssertTrue(surfaces.contains("security.error-overlay"))
+        XCTAssertGreaterThanOrEqual(
+            source.components(separatedBy: ".capsuleSheet(").count - 1,
+            4
+        )
+        XCTAssertTrue(source.contains(".environment(\\.locale, locale)"))
 
         for forbidden in [
             "Form {",

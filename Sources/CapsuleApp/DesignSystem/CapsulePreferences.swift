@@ -4,6 +4,7 @@ import SwiftUI
 enum AppPreferenceKeys {
     static let appearanceMode = "capsule.appearanceMode"
     static let language = "capsule.language"
+    static let sidebarExpanded = "capsule.sidebarExpanded"
 }
 
 enum AppearanceMode: String, Codable, CaseIterable, Sendable {
@@ -77,6 +78,20 @@ final class AppPreferenceStore {
         }
         set {
             defaults.set(newValue.rawValue, forKey: AppPreferenceKeys.language)
+        }
+    }
+
+    /// User-controlled Application Sidebar chrome. Geometry still decides whether
+    /// an expanded sidebar can dock or must use an overlay.
+    var sidebarExpanded: Bool {
+        get {
+            if defaults.object(forKey: AppPreferenceKeys.sidebarExpanded) == nil {
+                return true
+            }
+            return defaults.bool(forKey: AppPreferenceKeys.sidebarExpanded)
+        }
+        set {
+            defaults.set(newValue, forKey: AppPreferenceKeys.sidebarExpanded)
         }
     }
 }

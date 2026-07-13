@@ -206,6 +206,7 @@ where Row.ID: Hashable {
                         } label: {
                             rowContent(row)
                                 .frame(
+                                    maxWidth: .infinity,
                                     minHeight: CapsuleSize.tableRowHeight,
                                     alignment: .leading
                                 )
@@ -330,6 +331,42 @@ struct CapsuleModal<Header: View, Body: View, Footer: View>: View {
         .overlay {
             RoundedRectangle(cornerRadius: CapsuleRadius.overlay)
                 .stroke(theme.palette.defaultBorder.color)
+        }
+    }
+}
+
+extension View {
+    func capsuleSheet(
+        width: CGFloat,
+        minHeight: CGFloat,
+        idealHeight: CGFloat
+    ) -> some View {
+        frame(
+            minWidth: width,
+            idealWidth: width,
+            maxWidth: width,
+            minHeight: minHeight,
+            idealHeight: idealHeight,
+            maxHeight: .infinity
+        )
+        .presentationSizing(
+            .fitted
+                .fitted(horizontal: false, vertical: true)
+                .sticky(horizontal: false, vertical: true)
+        )
+        .background {
+            CapsuleSheetWindowConfigurator(
+                width: width,
+                minHeight: minHeight
+            )
+            .frame(width: 0, height: 0)
+        }
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: CapsuleSpacing.lg)
+                .contentShape(Rectangle())
+                .gesture(WindowDragGesture())
+                .allowsWindowActivationEvents(true)
         }
     }
 }

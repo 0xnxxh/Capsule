@@ -98,6 +98,9 @@ struct CapsuleIconButton: View {
                     width: CapsuleSize.controlHeight,
                     height: CapsuleSize.controlHeight
                 )
+                .contentShape(
+                    RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                )
         }
         .buttonStyle(.plain)
         .foregroundStyle(
@@ -173,6 +176,52 @@ struct CapsuleField<Content: View>: View {
     }
 }
 
+struct CapsuleSearchField: View {
+    @Environment(\.capsuleTheme) private var theme
+
+    let label: String
+    let placeholder: String
+    @Binding var text: String
+    let identifier: String
+    var clearLabel: String? = nil
+
+    var body: some View {
+        HStack(spacing: CapsuleSpacing.xs) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(theme.palette.secondaryText.color)
+            TextField(placeholder, text: $text)
+                .textFieldStyle(.plain)
+                .accessibilityIdentifier(identifier)
+            if !text.isEmpty, let clearLabel {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .frame(width: 28, height: 28)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(clearLabel)
+            }
+        }
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: CapsuleSize.controlHeight,
+            maxHeight: CapsuleSize.controlHeight
+        )
+        .background(
+            theme.palette.raisedBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                .stroke(theme.palette.defaultBorder.color)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
 struct CapsuleSelect<Value: Hashable>: View {
     @Environment(\.capsuleTheme) private var theme
 
@@ -195,27 +244,62 @@ struct CapsuleSelect<Value: Hashable>: View {
                 }
             }
         } label: {
-            HStack {
-                Text(optionLabel(selection))
-                    .font(CapsuleTypography.body)
-                Spacer(minLength: CapsuleSpacing.sm)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(CapsuleTypography.caption)
-            }
-            .foregroundStyle(theme.palette.primaryText.color)
-            .padding(.horizontal, CapsuleSpacing.xs)
-            .frame(minHeight: CapsuleSize.controlHeight)
-            .background(
-                theme.palette.raisedBackground.color,
-                in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
-            )
-            .overlay {
-                RoundedRectangle(cornerRadius: CapsuleRadius.control)
-                    .stroke(theme.palette.defaultBorder.color)
-            }
+            Text(optionLabel(selection))
+                .font(CapsuleTypography.body)
+                .foregroundStyle(theme.palette.primaryText.color)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
         .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .padding(.horizontal, CapsuleSpacing.sm)
+        .frame(
+            maxWidth: .infinity,
+            minHeight: CapsuleSize.controlHeight,
+            maxHeight: CapsuleSize.controlHeight,
+            alignment: .leading
+        )
+        .background(
+            theme.palette.raisedBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                .stroke(theme.palette.defaultBorder.color)
+        }
+        .overlay(alignment: .trailing) {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.primaryText.color)
+                .padding(.trailing, CapsuleSpacing.sm)
+                .allowsHitTesting(false)
+        }
+        .contentShape(
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
         .accessibilityLabel(label)
+    }
+}
+
+struct CapsuleSelectField<Value: Hashable>: View {
+    @Environment(\.capsuleTheme) private var theme
+
+    let label: String
+    @Binding var selection: Value
+    let options: [Value]
+    let optionLabel: (Value) -> String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            Text(label)
+                .font(CapsuleTypography.label)
+                .foregroundStyle(theme.palette.primaryText.color)
+            CapsuleSelect(
+                label: label,
+                selection: $selection,
+                options: options,
+                optionLabel: optionLabel
+            )
+        }
     }
 }
 
@@ -266,6 +350,9 @@ where Value.AllCases: RandomAccessCollection {
                         in: RoundedRectangle(
                             cornerRadius: CapsuleRadius.compact
                         )
+                    )
+                    .contentShape(
+                        RoundedRectangle(cornerRadius: CapsuleRadius.compact)
                     )
                 }
                 .buttonStyle(.plain)

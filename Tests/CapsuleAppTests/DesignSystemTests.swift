@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 import XCTest
@@ -38,10 +39,13 @@ final class DesignSystemTests: XCTestCase {
 
         store.appearanceMode = .dark
         store.language = .simplifiedChinese
+        XCTAssertTrue(store.sidebarExpanded)
+        store.sidebarExpanded = false
 
         let reloaded = AppPreferenceStore(defaults: defaults)
         XCTAssertEqual(reloaded.appearanceMode, .dark)
         XCTAssertEqual(reloaded.language, .simplifiedChinese)
+        XCTAssertFalse(reloaded.sidebarExpanded)
         XCTAssertNil(defaults.object(forKey: "preferDarkAppearance"))
     }
 
@@ -126,6 +130,134 @@ final class DesignSystemTests: XCTestCase {
             overlays.components(separatedBy: "CapsuleModalScrim(").count - 1,
             9
         )
+        XCTAssertTrue(surfaces.contains("func capsuleSheet("))
+        XCTAssertTrue(surfaces.contains("maxHeight: .infinity"))
+        XCTAssertTrue(surfaces.contains(".presentationSizing("))
+        XCTAssertTrue(surfaces.contains(".fitted\n                .fitted"))
+        XCTAssertTrue(surfaces.contains(".fitted(horizontal: false, vertical: true)"))
+        XCTAssertTrue(surfaces.contains(".sticky(horizontal: false, vertical: true)"))
+        XCTAssertTrue(surfaces.contains("CapsuleSheetWindowConfigurator("))
+        XCTAssertTrue(surfaces.contains(".gesture(WindowDragGesture())"))
+        XCTAssertTrue(surfaces.contains(".allowsWindowActivationEvents(true)"))
+        let app = try source(named: "CapsuleApp.swift")
+        XCTAssertTrue(app.contains("CapsuleSheetWindowConfigurationView"))
+        XCTAssertTrue(app.contains("override func viewDidMoveToWindow()"))
+        XCTAssertTrue(app.contains("window.styleMask.insert(.resizable)"))
+        XCTAssertTrue(app.contains("window.isMovable = true"))
+        XCTAssertTrue(app.contains("window.isMovableByWindowBackground = true"))
+        XCTAssertTrue(app.contains("window.minSize = minimumFrameSize"))
+        XCTAssertTrue(app.contains("window.maxSize = NSSize("))
+        XCTAssertTrue(app.contains("window.contentMinSize"))
+        XCTAssertTrue(app.contains("window.contentMaxSize"))
+        XCTAssertTrue(app.contains("window.contentView?.bounds.size"))
+        XCTAssertTrue(app.contains("window.setContentSize("))
+    }
+
+    @MainActor
+    func testSheetWindowConfigurationAppliesAfterViewAttachment() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 320),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        let rootView = NSView(frame: .zero)
+        window.contentView = rootView
+
+        let configurationView = CapsuleSheetWindowConfigurationView(
+            width: 620,
+            minHeight: 520
+        )
+        rootView.addSubview(configurationView)
+
+        XCTAssertTrue(window.styleMask.contains(.resizable))
+        XCTAssertTrue(window.isMovable)
+        XCTAssertTrue(window.isMovableByWindowBackground)
+        XCTAssertEqual(window.contentMinSize, NSSize(width: 620, height: 520))
+        XCTAssertEqual(window.contentMaxSize.width, 620)
+        XCTAssertEqual(window.minSize.width, window.maxSize.width)
+    }
+
+    func testSearchAndSelectShareOneControlHeightWithoutSystemMenuChrome() throws {
+        let controls = try source(named: "DesignSystem/CapsuleControls.swift")
+
+        XCTAssertTrue(controls.contains("struct CapsuleSearchField"))
+        XCTAssertTrue(controls.contains("struct CapsuleSelect"))
+        XCTAssertTrue(controls.contains("struct CapsuleSelectField"))
+        XCTAssertTrue(controls.contains(".menuIndicator(.hidden)"))
+        XCTAssertGreaterThanOrEqual(
+            controls.components(
+                separatedBy: "maxHeight: CapsuleSize.controlHeight"
+            ).count - 1,
+            2
+        )
+    }
+
+    func testInteractiveControlsDeclareFullHitTargets() throws {
+        let controls = try source(named: "DesignSystem/CapsuleControls.swift")
+        let surfaces = try source(named: "DesignSystem/CapsuleSurfaces.swift")
+        let shell = try [
+            "ApplicationSidebar.swift",
+            "LocalRuntimeNavigation.swift",
+            "HostRail.swift",
+            "HostDetailView.swift",
+            "AuditSettingsViews.swift",
+            "RemoteDockerView.swift",
+            "WorkspaceView.swift"
+        ].map(source(named:)).joined(separator: "\n")
+
+        for component in [
+            "struct CapsuleButtonStyle",
+            "struct CapsuleIconButton",
+            "struct CapsuleSelect",
+            "struct CapsuleSegmentedControl",
+            "struct CapsuleToggle",
+            "struct CapsuleDataTable"
+        ] {
+            XCTAssertTrue(controls.contains(component) || surfaces.contains(component), component)
+        }
+
+        // Plain buttons and tappable rows must declare an explicit content shape so
+        // empty padding / trailing space remains part of the hit target on macOS.
+        for source in [controls, surfaces, shell] {
+            var searchStart = source.startIndex
+            while let plainRange = source.range(
+                of: ".buttonStyle(.plain)",
+                range: searchStart..<source.endIndex
+            ) {
+                let prefix = source[source.startIndex..<plainRange.lowerBound]
+                let windowStart = prefix.index(
+                    prefix.endIndex,
+                    offsetBy: -min(prefix.count, 700),
+                    limitedBy: prefix.startIndex
+                ) ?? prefix.startIndex
+                let window = source[windowStart..<plainRange.lowerBound]
+                XCTAssertTrue(
+                    window.contains(".contentShape"),
+                    "plain button missing contentShape near offset \(source.distance(from: source.startIndex, to: plainRange.lowerBound))"
+                )
+                searchStart = plainRange.upperBound
+            }
+
+            searchStart = source.startIndex
+            while let tapRange = source.range(
+                of: ".onTapGesture",
+                range: searchStart..<source.endIndex
+            ) {
+                let prefix = source[source.startIndex..<tapRange.lowerBound]
+                let windowStart = prefix.index(
+                    prefix.endIndex,
+                    offsetBy: -min(prefix.count, 300),
+                    limitedBy: prefix.startIndex
+                ) ?? prefix.startIndex
+                let window = source[windowStart..<tapRange.lowerBound]
+                XCTAssertTrue(
+                    window.contains(".contentShape"),
+                    "onTapGesture missing contentShape near offset \(source.distance(from: source.startIndex, to: tapRange.lowerBound))"
+                )
+                searchStart = tapRange.upperBound
+            }
+        }
     }
 
     func testSharedCopyResolvesEnglishAndSimplifiedChinese() {

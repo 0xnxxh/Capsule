@@ -5,12 +5,32 @@ struct ApplicationSidebar: View {
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Binding var showingVault: Bool
-    let layout: WorkspaceLayoutMode
+    @Binding var sidebarExpanded: Bool
+    /// Docked labeled chrome or labeled overlay flyout.
+    let showsLabels: Bool
+    /// True when this instance is the narrow labeled flyout.
+    let isOverlayPresentation: Bool
+    /// True when Hosts / Local Runtime context navigation uses a drawer.
+    let contextUsesDrawer: Bool
+    /// Whether chrome is currently expanded (docked labels or open overlay).
+    /// Drives the fixed toggle: same control expands and collapses.
+    let chromeIsExpanded: Bool
+    /// Width of the docked icon rail at the current breakpoint.
+    let iconRailWidth: CGFloat
     let workspaceFocus: FocusState<WorkspaceFocus?>.Binding
     let openContext: () -> Void
+    let requestExpand: () -> Void
+    var onCollapse: (() -> Void)? = nil
+
+    private var iconGlyphWidth: CGFloat { 36 }
+    /// Shared by docked rail + labeled flyout so rows stay level in narrow overlay.
+    private var chromeRowHeight: CGFloat { CapsuleSize.navigationRowHeight }
+    private var chromeHeaderHeight: CGFloat { 36 }
+    private var chromeVerticalPadding: CGFloat { CapsuleSpacing.xs }
+    private var chromeItemSpacing: CGFloat { CapsuleSpacing.sm }
 
     var body: some View {
-        VStack(spacing: CapsuleSpacing.sm) {
+        VStack(spacing: chromeItemSpacing) {
             identity
             Divider().overlay(theme.palette.subtleBorder.color)
             destinationButton(
@@ -41,28 +61,78 @@ struct ApplicationSidebar: View {
             Spacer(minLength: CapsuleSpacing.sm)
             vaultButton
         }
-        .padding(layout.showsSidebarLabels ? CapsuleSpacing.md : CapsuleSpacing.xs)
+        .padding(
+            .horizontal,
+            isOverlayPresentation ? CapsuleSpacing.sm : 0
+        )
+        // Keep the same vertical rhythm for docked icon rail and labeled flyout.
+        .padding(.vertical, chromeVerticalPadding)
         .frame(maxHeight: .infinity)
         .background(theme.palette.sidebarBackground.color)
-        .accessibilityIdentifier("workspace.sidebar")
+        .accessibilityIdentifier(
+            isOverlayPresentation
+                ? "workspace.sidebar.overlay"
+                : "workspace.sidebar"
+        )
     }
 
     private var identity: some View {
-        HStack(spacing: CapsuleSpacing.sm) {
-            Image(systemName: "shippingbox.fill")
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(theme.palette.accent.color)
-                .frame(width: 36, height: 36)
-                .background(
-                    theme.palette.raisedBackground.color,
-                    in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
-                )
-            if layout.showsSidebarLabels {
-                Text("Capsule")
-                    .font(CapsuleTypography.sectionTitle)
-                    .foregroundStyle(theme.palette.primaryText.color)
-                Spacer()
+        Group {
+            if isOverlayPresentation {
+                Color.clear
+            } else {
+                sidebarToggleButton
+                    .frame(width: iconRailWidth, height: chromeHeaderHeight)
             }
+        }
+        .frame(
+            maxWidth: .infinity,
+            minHeight: chromeHeaderHeight,
+            maxHeight: chromeHeaderHeight,
+            alignment: .leading
+        )
+    }
+
+    private var sidebarToggleButton: some View {
+        let title = chromeIsExpanded
+            ? copy("shell.sidebar.collapse")
+            : copy("shell.sidebar.expand")
+        return Button(action: toggleSidebar) {
+            CapsuleBrandMark()
+                .frame(width: iconGlyphWidth, height: chromeHeaderHeight)
+                .contentShape(
+                    RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                )
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(theme.palette.primaryText.color)
+        .background(
+            theme.palette.raisedBackground.color,
+            in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+        )
+        .overlay {
+            RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                .stroke(
+                    chromeIsExpanded
+                        ? theme.palette.accent.color
+                        : theme.palette.defaultBorder.color
+                )
+        }
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(
+            chromeIsExpanded
+                ? "workspace.sidebar.collapse"
+                : "workspace.sidebar.expand"
+        )
+        .help(title)
+    }
+
+    private func toggleSidebar() {
+        if chromeIsExpanded {
+            onCollapse?()
+            sidebarExpanded = false
+        } else {
+            requestExpand()
         }
     }
 
@@ -74,25 +144,23 @@ struct ApplicationSidebar: View {
         let title = copy(titleKey)
         let isSelected = destinationMatches(destination)
         return Button {
-            if destinationMatches(destination),
-               hasContextNavigation(destination),
-               !layout.keepsContextNavigationVisible {
-                openContext()
-            } else {
-                model.destination = destination
-                if hasContextNavigation(destination),
-                   !layout.keepsContextNavigationVisible {
-                    openContext()
-                }
-            }
+            selectDestination(destination)
         } label: {
             HStack(spacing: CapsuleSpacing.sm) {
-                Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .medium))
-                    .frame(width: 30, height: 34)
-                if layout.showsSidebarLabels {
+                if isOverlayPresentation {
+                    // Flyout is text-first; icons stay on the docked rail only.
                     Text(title).lineLimit(1)
                     Spacer(minLength: 0)
+                } else if showsLabels {
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: iconRailWidth, height: chromeRowHeight)
+                    Text(title).lineLimit(1)
+                    Spacer(minLength: 0)
+                } else {
+                    Image(systemName: symbol)
+                        .font(.system(size: 15, weight: .medium))
+                        .frame(width: iconRailWidth, height: chromeRowHeight)
                 }
             }
             .font(CapsuleTypography.label)
@@ -101,24 +169,41 @@ struct ApplicationSidebar: View {
                     ? theme.palette.primaryText.color
                     : theme.palette.secondaryText.color
             )
-            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
-            .background(
-                isSelected
-                    ? theme.palette.selection.color
-                    : Color.clear,
-                in: RoundedRectangle(cornerRadius: CapsuleRadius.control)
+            .padding(
+                .horizontal,
+                isOverlayPresentation ? CapsuleSpacing.md : 0
             )
+            .frame(
+                maxWidth: .infinity,
+                minHeight: chromeRowHeight,
+                maxHeight: chromeRowHeight,
+                alignment: showsLabels || isOverlayPresentation ? .leading : .center
+            )
+            .background {
+                RoundedRectangle(cornerRadius: CapsuleRadius.control)
+                    .fill(
+                        isSelected
+                            ? theme.palette.selection.color
+                            : Color.clear
+                    )
+                    .padding(.horizontal, CapsuleSpacing.xs)
+            }
             .overlay(alignment: .leading) {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 1)
                         .fill(theme.palette.accent.color)
-                        .frame(width: 2, height: 24)
+                        .frame(width: 2, height: chromeRowHeight - 16)
+                        .padding(.leading, CapsuleSpacing.xs)
                 }
             }
+            .contentShape(
+                RoundedRectangle(cornerRadius: CapsuleRadius.control)
+            )
         }
         .buttonStyle(.plain)
         .focusable()
         .focused(workspaceFocus, equals: focusTarget(for: destination))
+        .focusEffectDisabled()
         .accessibilityLabel(title)
         .accessibilityIdentifier(
             "workspace.destination.\(destinationIdentifier(destination))"
@@ -126,19 +211,59 @@ struct ApplicationSidebar: View {
         .help(title)
     }
 
+    private func selectDestination(_ destination: AppModel.Destination) {
+        if isOverlayPresentation {
+            onCollapse?()
+        }
+        if destinationMatches(destination),
+           hasContextNavigation(destination),
+           contextUsesDrawer {
+            openContext()
+            return
+        }
+        model.destination = destination
+        if hasContextNavigation(destination), contextUsesDrawer {
+            openContext()
+        }
+    }
+
     private var vaultButton: some View {
         Button { showingVault = true } label: {
             HStack(spacing: CapsuleSpacing.sm) {
-                Circle().fill(vaultColor).frame(width: 8, height: 8)
-                if layout.showsSidebarLabels {
+                if isOverlayPresentation {
+                    Circle().fill(vaultColor).frame(width: 8, height: 8)
                     Text(vaultLabel)
                         .font(CapsuleTypography.caption)
                         .lineLimit(1)
-                    Spacer()
+                    Spacer(minLength: 0)
+                } else if showsLabels {
+                    Circle()
+                        .fill(vaultColor)
+                        .frame(width: 8, height: 8)
+                        .frame(width: iconRailWidth)
+                    Text(vaultLabel)
+                        .font(CapsuleTypography.caption)
+                        .lineLimit(1)
+                    Spacer(minLength: 0)
+                } else {
+                    Circle()
+                        .fill(vaultColor)
+                        .frame(width: 8, height: 8)
+                        .frame(width: iconRailWidth, height: chromeRowHeight)
                 }
             }
             .foregroundStyle(theme.palette.secondaryText.color)
-            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .padding(
+                .horizontal,
+                isOverlayPresentation ? CapsuleSpacing.md : 0
+            )
+            .frame(
+                maxWidth: .infinity,
+                minHeight: chromeRowHeight,
+                maxHeight: chromeRowHeight,
+                alignment: showsLabels || isOverlayPresentation ? .leading : .center
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(vaultLabel)

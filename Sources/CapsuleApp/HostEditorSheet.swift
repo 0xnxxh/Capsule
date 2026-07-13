@@ -39,7 +39,7 @@ struct HostEditorSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .frame(width: 620, height: 480)
+        .capsuleSheet(width: 620, minHeight: 480, idealHeight: 720)
         .accessibilityIdentifier("host.editor")
         .capsuleErrorOverlay(message: $model.alertMessage)
     }
@@ -55,18 +55,13 @@ struct HostEditorSheet: View {
                         .accessibilityIdentifier("host.editor.port")
                 }
                 field("host.editor.username", text: $draft.username, id: "host.editor.username")
-                VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-                    Text(copy("host.editor.environment"))
-                        .font(CapsuleTypography.label)
-                        .foregroundStyle(theme.palette.primaryText.color)
-                    CapsuleSelect(
-                        label: copy("host.editor.environment"),
-                        selection: $draft.environment,
-                        options: HostEnvironment.allCases,
-                        optionLabel: environmentLabel
-                    )
-                    .accessibilityIdentifier("host.editor.environment")
-                }
+                CapsuleSelectField(
+                    label: copy("host.editor.environment"),
+                    selection: $draft.environment,
+                    options: HostEnvironment.allCases,
+                    optionLabel: environmentLabel
+                )
+                .accessibilityIdentifier("host.editor.environment")
                 field("host.editor.group", text: $draft.group, id: "host.editor.group")
                 field("host.editor.tags", text: $draft.tags, id: "host.editor.tags")
                 field("host.editor.defaultPath", text: $draft.defaultRemotePath, id: "host.editor.default-path")
@@ -112,18 +107,13 @@ struct HostEditorSheet: View {
                 text: $draft.credential.displayName,
                 id: "host.editor.credential.name"
             )
-            VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-                Text(copy("host.editor.credential.authentication"))
-                    .font(CapsuleTypography.label)
-                    .foregroundStyle(theme.palette.primaryText.color)
-                CapsuleSelect(
-                    label: copy("host.editor.credential.authentication"),
-                    selection: $draft.credential.kind,
-                    options: CredentialKind.allCases,
-                    optionLabel: credentialKindLabel
-                )
-                .accessibilityIdentifier("host.editor.credential.kind")
-            }
+            CapsuleSelectField(
+                label: copy("host.editor.credential.authentication"),
+                selection: $draft.credential.kind,
+                options: CredentialKind.allCases,
+                optionLabel: credentialKindLabel
+            )
+            .accessibilityIdentifier("host.editor.credential.kind")
             switch draft.credential.kind {
             case .password:
                 CapsuleField(

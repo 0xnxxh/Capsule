@@ -60,7 +60,7 @@ struct ComponentGallery: View {
                 CapsuleSegmentedControl(selection: $appearance) {
                     appearanceLabel($0)
                 }
-                CapsuleSelect(
+                CapsuleSelectField(
                     label: copy("gallery.select.label"),
                     selection: $selectedOption,
                     options: AppearanceMode.allCases,

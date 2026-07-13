@@ -40,7 +40,6 @@ enum WorkspaceLayoutMode: Equatable {
         self != .narrow
     }
 }
-
 enum LocalRuntimeSection: String, CaseIterable, Hashable, Identifiable {
     case dashboard
     case containers
@@ -115,5 +114,52 @@ enum HostWorkspaceSection: String, CaseIterable, Identifiable {
         case .terminal: "shell.host.section.terminal"
         case .audit: "shell.host.section.audit"
         }
+    }
+}
+
+/// Resolved Application Sidebar chrome for the current window width and the
+/// persisted expand/collapse preference.
+struct SidebarChrome: Equatable {
+    /// Width of the always-docked sidebar strip.
+    let dockedWidth: CGFloat
+    /// Whether the docked strip shows labels.
+    let showsDockedLabels: Bool
+    /// Whether a labeled sidebar may only appear as a top-layer overlay.
+    let requiresOverlayForLabels: Bool
+    /// Icon-only strip width for the current breakpoint.
+    let iconWidth: CGFloat
+    /// Labeled strip width when docked or overlaid.
+    let labeledWidth: CGFloat
+
+    static func resolve(
+        width: CGFloat,
+        sidebarExpanded: Bool
+    ) -> SidebarChrome {
+        let mode = WorkspaceLayoutMode(width: width)
+        let iconWidth: CGFloat
+        switch mode {
+        case .expansive, .desktop, .compact: iconWidth = 68
+        case .narrow: iconWidth = 58
+        }
+        let labeledWidth: CGFloat = 216
+        // Narrow windows cannot spare a persistent labeled rail without crushing
+        // the work surface; expanded chrome becomes an overlay instead.
+        let requiresOverlay = mode == .narrow
+        if sidebarExpanded && !requiresOverlay {
+            return SidebarChrome(
+                dockedWidth: labeledWidth,
+                showsDockedLabels: true,
+                requiresOverlayForLabels: false,
+                iconWidth: iconWidth,
+                labeledWidth: labeledWidth
+            )
+        }
+        return SidebarChrome(
+            dockedWidth: iconWidth,
+            showsDockedLabels: false,
+            requiresOverlayForLabels: requiresOverlay,
+            iconWidth: iconWidth,
+            labeledWidth: labeledWidth
+        )
     }
 }

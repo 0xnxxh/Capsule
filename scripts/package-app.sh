@@ -18,6 +18,7 @@ rm -rf "$app"
 mkdir -p "$macos" "$frameworks" "$resources"
 cp "$bin_path/Capsule" "$macos/Capsule"
 cp "$root/Resources/Info.plist" "$contents/Info.plist"
+cp "$root/Resources/Capsule.icns" "$resources/Capsule.icns"
 cp -R "$bin_path/Capsule_CapsuleApp.bundle" "$resources/"
 
 stdlib_tool=$(xcrun --find swift-stdlib-tool)

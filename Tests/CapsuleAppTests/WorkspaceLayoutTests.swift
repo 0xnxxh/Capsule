@@ -15,6 +15,29 @@ final class WorkspaceLayoutTests: XCTestCase {
         XCTAssertFalse(WorkspaceLayoutMode.narrow.keepsContextNavigationVisible)
     }
 
+    func testSidebarChromeRespectsPersistedExpansionAndNarrowOverlay() {
+        let wideExpanded = SidebarChrome.resolve(width: 1_200, sidebarExpanded: true)
+        XCTAssertTrue(wideExpanded.showsDockedLabels)
+        XCTAssertEqual(wideExpanded.dockedWidth, 216)
+        XCTAssertFalse(wideExpanded.requiresOverlayForLabels)
+
+        let wideCollapsed = SidebarChrome.resolve(width: 1_200, sidebarExpanded: false)
+        XCTAssertFalse(wideCollapsed.showsDockedLabels)
+        XCTAssertEqual(wideCollapsed.dockedWidth, 68)
+        XCTAssertFalse(wideCollapsed.requiresOverlayForLabels)
+
+        let narrowExpanded = SidebarChrome.resolve(width: 800, sidebarExpanded: true)
+        XCTAssertFalse(narrowExpanded.showsDockedLabels)
+        XCTAssertEqual(narrowExpanded.dockedWidth, 58)
+        XCTAssertTrue(narrowExpanded.requiresOverlayForLabels)
+        XCTAssertEqual(narrowExpanded.labeledWidth, 216)
+
+        let narrowCollapsed = SidebarChrome.resolve(width: 800, sidebarExpanded: false)
+        XCTAssertFalse(narrowCollapsed.showsDockedLabels)
+        XCTAssertEqual(narrowCollapsed.dockedWidth, 58)
+        XCTAssertTrue(narrowCollapsed.requiresOverlayForLabels)
+    }
+
     func testLocalRuntimeNavigationHasStableCompleteIdentity() {
         XCTAssertEqual(
             LocalRuntimeSection.allCases,
@@ -94,8 +117,15 @@ final class WorkspaceLayoutTests: XCTestCase {
             "workspace.host-rail",
             "workspace.host-tabs",
             "workspace.context-drawer",
+            "workspace.sidebar.expand",
+            "workspace.sidebar.collapse",
+            "workspace.sidebar.overlay",
+            "chromeVerticalPadding",
+            "chromeRowHeight",
             ".onExitCommand",
-            ".accessibilityHidden"
+            ".accessibilityHidden",
+            ".contentShape",
+            ".focusEffectDisabled()"
         ] {
             XCTAssertTrue(source.contains(marker), marker)
         }

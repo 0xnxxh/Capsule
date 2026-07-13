@@ -33,7 +33,7 @@ struct VaultSheet: View {
         } footer: {
             footer
         }
-        .frame(width: 620, height: 480)
+        .capsuleSheet(width: 620, minHeight: 480, idealHeight: 680)
         .accessibilityIdentifier("vault.sheet")
         .fileExporter(
             isPresented: $showingVaultExporter,
@@ -356,7 +356,11 @@ struct KnownHostSheet: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .frame(width: 620, height: isChanged ? 460 : 420)
+        .capsuleSheet(
+            width: 620,
+            minHeight: isChanged ? 460 : 420,
+            idealHeight: isChanged ? 560 : 500
+        )
         .interactiveDismissDisabled()
         .accessibilityIdentifier("trust.sheet")
         .capsuleErrorOverlay(message: $model.alertMessage)
@@ -415,7 +419,7 @@ struct PassphraseSheet: View {
                     .disabled(passphrase.isEmpty)
             }
         }
-        .frame(width: 500, height: 280)
+        .capsuleSheet(width: 500, minHeight: 280, idealHeight: 360)
         .interactiveDismissDisabled()
         .accessibilityIdentifier("passphrase.sheet")
         .capsuleErrorOverlay(message: $model.alertMessage)

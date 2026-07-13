@@ -220,8 +220,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/AuditSettingsViews.swift": {
-    "mtime": 1783907949.7524412,
-    "ast_hash": "6d7dfafa629804b7f38352045993151d",
+    "mtime": 1783926284.058542,
+    "ast_hash": "62a98a37e3735f7964d7fd91028c75e3",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/BackupFileDocument.swift": {
@@ -230,28 +230,28 @@
     "semantic_hash": "d46b4a781574714f942c3681e6cfa84b"
   },
   "Sources/CapsuleApp/CapsuleApp.swift": {
-    "mtime": 1783901429.5212994,
-    "ast_hash": "22754aa5f61dd8e2cf9369ece456dcfe",
+    "mtime": 1783927257.943161,
+    "ast_hash": "7f558fb01942c94ae4e7a5d9f1ff4d02",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/CommandSnippetViews.swift": {
-    "mtime": 1783907949.7520788,
-    "ast_hash": "e03fb30e15eb79e61eddce388465c799",
+    "mtime": 1783926288.097968,
+    "ast_hash": "d9bfec92e261768da988347bfe3f9bbc",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/HostDetailView.swift": {
-    "mtime": 1783885680.1300983,
-    "ast_hash": "5ce271be46f7b989f6750847940155a4",
+    "mtime": 1783912320.1308446,
+    "ast_hash": "7034853dca41605d46eca4d80b7448aa",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/HostEditorSheet.swift": {
-    "mtime": 1783877580.0944657,
-    "ast_hash": "c770e29c39c25c0a0a4fe0bb8e07ffa0",
+    "mtime": 1783926288.0985677,
+    "ast_hash": "9ded9b03c6ca336d5f5ed4df810fc46b",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteCommandViews.swift": {
-    "mtime": 1783881034.1044564,
-    "ast_hash": "6b403b67669a932631dd22cc85fa92fc",
+    "mtime": 1783926288.0988812,
+    "ast_hash": "89bc12130f921e4185b4c6249f6c074e",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerDetailViews.swift": {
@@ -265,8 +265,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerMutationViews.swift": {
-    "mtime": 1783884200.6610634,
-    "ast_hash": "85975c1cefdbaf9648c4d0975cfd667a",
+    "mtime": 1783926284.535024,
+    "ast_hash": "04eee035c68e6325791994d0994e9d7a",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerPresentation.swift": {
@@ -275,8 +275,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerView.swift": {
-    "mtime": 1783889305.0384767,
-    "ast_hash": "bb72cea8fe1314d6678a9e5c4e0aee3a",
+    "mtime": 1783926284.059165,
+    "ast_hash": "c970a06dd347336b755e84907d381590",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/Resources/Terminal/terminal-bridge.js": {
@@ -295,8 +295,8 @@
     "semantic_hash": "d7aaaef27ff18a0e8deff9b29439090e"
   },
   "Sources/CapsuleApp/SecuritySheets.swift": {
-    "mtime": 1783908096.5601106,
-    "ast_hash": "fa3b959d2d2e5ca5f2cb44af82d7d9db",
+    "mtime": 1783926284.5351775,
+    "ast_hash": "c4fc0404e0951680fbf2e0ba7b783024",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/TerminalBridgeModels.swift": {
@@ -325,13 +325,13 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/TerminalView.swift": {
-    "mtime": 1783908026.331333,
-    "ast_hash": "396254c5f8d159ad17ce6fa1a295ed79",
+    "mtime": 1783926285.026054,
+    "ast_hash": "1ae8ff92fa7688347d308376263fc86f",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/WorkspaceView.swift": {
-    "mtime": 1783901429.5219123,
-    "ast_hash": "2c8f188fb689733848fc3dd58f9e1bc7",
+    "mtime": 1783926284.5355065,
+    "ast_hash": "0f10953540fdc7dd445120483e3b5d97",
     "semantic_hash": ""
   },
   "Sources/CapsuleCore/AppleContainerAdapter.swift": {
@@ -1010,9 +1010,9 @@
     "semantic_hash": "fc4890d01139d0271198d584aa622e24"
   },
   "scripts/package-app.sh": {
-    "mtime": 1783733722.3641427,
-    "ast_hash": "6fb66b04e7c05ee2d19ce4d74cdd7b96",
-    "semantic_hash": "6fb66b04e7c05ee2d19ce4d74cdd7b96"
+    "mtime": 1783921152.6610467,
+    "ast_hash": "a15ab053f8e50a1029291354a6f75e71",
+    "semantic_hash": ""
   },
   "scripts/test-integration.sh": {
     "mtime": 1783834331.2217934,
@@ -1335,8 +1335,8 @@
     "semantic_hash": "2cbd0dd8db8b6f7f9671360b30fbd9ec"
   },
   ".trellis/spec/frontend/component-guidelines.md": {
-    "mtime": 1783910684.3239753,
-    "ast_hash": "b92f6661e90659290e72a27f45b210a9",
+    "mtime": 1783926285.9805763,
+    "ast_hash": "2f36066f6005be372703f3f53fbef4fd",
     "semantic_hash": ""
   },
   ".trellis/spec/frontend/directory-structure.md": {
@@ -1390,13 +1390,13 @@
     "semantic_hash": "e9bb74e84774022350af420e0c5084d7"
   },
   ".trellis/workspace/hoon/index.md": {
-    "mtime": 1783883417.8722298,
-    "ast_hash": "9a280826d80cabfd2cb723af5dad2837",
+    "mtime": 1783911404.8031201,
+    "ast_hash": "8ec0513bf9a7fe07beba417e07732772",
     "semantic_hash": ""
   },
   ".trellis/workspace/hoon/journal-1.md": {
-    "mtime": 1783883417.871383,
-    "ast_hash": "ab1bce0dfd5fcac0a81756cd4bfe1885",
+    "mtime": 1783911404.8018963,
+    "ast_hash": "cf0defab6eb83995429cf3b55e923970",
     "semantic_hash": ""
   },
   ".trellis/workspace/index.md": {
@@ -1425,8 +1425,8 @@
     "semantic_hash": ""
   },
   "docs/PLAN.md": {
-    "mtime": 1783910534.7805822,
-    "ast_hash": "d2967b9d8805b09bd0caae9bd27599de",
+    "mtime": 1783911022.29235,
+    "ast_hash": "acf8f5f46f0593567754a383e34ba8f7",
     "semantic_hash": ""
   },
   "docs/README.md": {
@@ -1435,8 +1435,8 @@
     "semantic_hash": ""
   },
   "docs/TASKS.md": {
-    "mtime": 1783910534.781457,
-    "ast_hash": "59c2a3044eacde98b0c5de4c8d0bc222",
+    "mtime": 1783911022.2927885,
+    "ast_hash": "abd7f3f948e9c18a84062e383464fa65",
     "semantic_hash": ""
   },
   "docs/adr/0001-encrypted-credential-vault.md": {
@@ -1515,8 +1515,8 @@
     "semantic_hash": ""
   },
   "docs/qa/00-verification.md": {
-    "mtime": 1783910461.1473668,
-    "ast_hash": "aaac9dec1d8f4ab9d87262304363fe7a",
+    "mtime": 1783911064.7113266,
+    "ast_hash": "e3bd4504b7e5aa125dd4cf85aca462db",
     "semantic_hash": ""
   },
   "docs/qa/gate0-ssh-foundation-evidence.md": {
@@ -1650,8 +1650,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/LocalRuntimeView.swift": {
-    "mtime": 1783897829.8105474,
-    "ast_hash": "62ff94deff1366e41c8673422d32bf29",
+    "mtime": 1783926284.0590117,
+    "ast_hash": "ca8357d098366c4301b67fe008756cd8",
     "semantic_hash": ""
   },
   "Sources/CapsuleCore/AppleContainerImageActionAdapter.swift": {
@@ -1994,14 +1994,9 @@
     "ast_hash": "0ac9bbb2698c0448f9565619dc3e4485",
     "semantic_hash": ""
   },
-  ".trellis/.runtime/sessions/codex_019f569e-d8dd-73d0-999c-8e1defc299e1.json": {
-    "mtime": 1783902951.955524,
-    "ast_hash": "32c9318315c32fc0923394aaad03ec58",
-    "semantic_hash": ""
-  },
   "Sources/CapsuleApp/DesignSystem/CapsuleControls.swift": {
-    "mtime": 1783868376.5944278,
-    "ast_hash": "01106875f55b3c74469519474cf77b0c",
+    "mtime": 1783926288.0982256,
+    "ast_hash": "c8f4ab66cc757c44332ff222729c199a",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsuleCopy.swift": {
@@ -2015,13 +2010,13 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsulePreferences.swift": {
-    "mtime": 1783867530.0765631,
-    "ast_hash": "899521b6ee5d9a226f4464334489cf57",
+    "mtime": 1783912852.1076915,
+    "ast_hash": "bfbc61231a70401bfcb9859952da5863",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsuleSurfaces.swift": {
-    "mtime": 1783910787.2932365,
-    "ast_hash": "33e8b8bc5b136af6186270d49eb74da4",
+    "mtime": 1783927771.1371484,
+    "ast_hash": "57f63d46f5ffb8dd94072f468aee450c",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsuleTheme.swift": {
@@ -2030,13 +2025,13 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/ComponentGallery.swift": {
-    "mtime": 1783868708.02135,
-    "ast_hash": "c14c7dc21f72e2c803503c9852dc5a28",
+    "mtime": 1783926288.098416,
+    "ast_hash": "1087f98a16be097a4bd547db6a3d0cc1",
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/DesignSystemTests.swift": {
-    "mtime": 1783910787.2935822,
-    "ast_hash": "dcf0d0578071de002be695a54f9848bf",
+    "mtime": 1783927771.1376815,
+    "ast_hash": "335f68082cf666694c43b10d104ea38f",
     "semantic_hash": ""
   },
   "docs/design/prototype/package.json": {
@@ -2057,11 +2052,6 @@
   "docs/design/prototype/vite.config.mjs": {
     "mtime": 1783862754.1432476,
     "ast_hash": "35bd6b6e2f414c828515fbdfbdc58571",
-    "semantic_hash": ""
-  },
-  "design-qa.md": {
-    "mtime": 1783870361.2759433,
-    "ast_hash": "78fa68f400a38f4883401cb78cdd8f8d",
     "semantic_hash": ""
   },
   "docs/design/CODEX-UI-UX-REDESIGN-GOAL.md": {
@@ -2135,28 +2125,28 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/ApplicationSidebar.swift": {
-    "mtime": 1783897829.809923,
-    "ast_hash": "afa42439bc7fc8b7d0e59e76661d4d19",
+    "mtime": 1783922889.5657332,
+    "ast_hash": "2111627415f3be5f434f0425753e17a5",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/HostRail.swift": {
-    "mtime": 1783877194.97154,
-    "ast_hash": "c8e6d78aa5115164a1d7c142017a2477",
+    "mtime": 1783912320.1297634,
+    "ast_hash": "6e738bf6770ffffa901557c2d17a84a6",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/LocalRuntimeNavigation.swift": {
-    "mtime": 1783874115.9498162,
-    "ast_hash": "f4ebe1cc40c10db617f1e5525b90ae78",
+    "mtime": 1783912098.384238,
+    "ast_hash": "a1daa8ff35be6a49bbc6a8c224526e82",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/WorkspaceLayout.swift": {
-    "mtime": 1783875441.7230392,
-    "ast_hash": "4488cc268c0e32681a5fc652e68457ba",
+    "mtime": 1783922188.4153883,
+    "ast_hash": "a8f86d8f1a45301af3de04973047e202",
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/WorkspaceLayoutTests.swift": {
-    "mtime": 1783875514.8420746,
-    "ast_hash": "69727df3a71198cb0491fb56af7073c3",
+    "mtime": 1783922889.5661304,
+    "ast_hash": "4b994aea02df37b220c52498dc80d0c7",
     "semantic_hash": ""
   },
   "docs/qa/gate8-responsive-shell-evidence.md": {
@@ -2165,8 +2155,8 @@
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/HostsSecurityPresentationTests.swift": {
-    "mtime": 1783878346.5231974,
-    "ast_hash": "113e8f47833bd77e9d959f29eaea145e",
+    "mtime": 1783926285.5048766,
+    "ast_hash": "37d4cc6635280d4183779121d9d9be5c",
     "semantic_hash": ""
   },
   "docs/qa/gate8-hosts-security-evidence.md": {
@@ -2210,8 +2200,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/LocalRuntimeMutationForm.swift": {
-    "mtime": 1783891869.827356,
-    "ast_hash": "ee802ac4c27acf981f024c85d529a7f9",
+    "mtime": 1783926288.098731,
+    "ast_hash": "ac155d430bfbaf93db902a0e3823cede",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/LocalRuntimeUIFixture.swift": {
@@ -2240,8 +2230,8 @@
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/ToolsSettingsPresentationTests.swift": {
-    "mtime": 1783901429.5225606,
-    "ast_hash": "9ee0c9f17304dd3804aec75d8cbe3a1a",
+    "mtime": 1783926285.505019,
+    "ast_hash": "c4db1552258f1fedc4457f689e8d03f4",
     "semantic_hash": ""
   },
   "docs/qa/gate8-tools-settings-evidence.md": {
@@ -2250,8 +2240,33 @@
     "semantic_hash": ""
   },
   "docs/qa/gate8-integration-release-evidence.md": {
-    "mtime": 1783910741.22493,
-    "ast_hash": "749a6de2e4b732fe20e8d5edbd55e41f",
+    "mtime": 1783911207.6425781,
+    "ast_hash": "44fdc74895cc2a0302b67ad2425ccfef",
+    "semantic_hash": ""
+  },
+  "Sources/CapsuleApp/DesignSystem/CapsuleBrand.swift": {
+    "mtime": 1783921152.65969,
+    "ast_hash": "4fc3e40baa549f9714bb385f504a3d75",
+    "semantic_hash": ""
+  },
+  "Tests/CapsuleAppTests/BrandAssetTests.swift": {
+    "mtime": 1783922188.4146633,
+    "ast_hash": "c74bfb42918e6494f363b2f070f6e331",
+    "semantic_hash": ""
+  },
+  "Resources/Brand/CapsuleAppIcon.svg": {
+    "mtime": 1783921152.6592143,
+    "ast_hash": "c6f0a3bc323ce3726d4610a24e9ae1d1",
+    "semantic_hash": ""
+  },
+  "Resources/Brand/CapsuleLogo.svg": {
+    "mtime": 1783921152.6585543,
+    "ast_hash": "46564d423b08772c082a62968e6388d8",
+    "semantic_hash": ""
+  },
+  "docs/qa/gate8-design-foundation-design-qa.md": {
+    "mtime": 1783870361.2759433,
+    "ast_hash": "78fa68f400a38f4883401cb78cdd8f8d",
     "semantic_hash": ""
   }
 }

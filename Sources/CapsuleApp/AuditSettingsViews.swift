@@ -106,14 +106,12 @@ struct AuditLogView: View {
     }
 
     private var searchField: some View {
-        CapsuleField(label: copy("audit.search.label"), hint: nil, error: nil) {
-            HStack(spacing: CapsuleSpacing.xs) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(theme.palette.secondaryText.color)
-                TextField(copy("audit.search.placeholder"), text: $query)
-                    .accessibilityIdentifier("audit.search")
-            }
-        }
+        CapsuleSearchField(
+            label: copy("audit.search.label"),
+            placeholder: copy("audit.search.placeholder"),
+            text: $query,
+            identifier: "audit.search"
+        )
     }
 
     private var outcomeFilter: some View {
@@ -461,6 +459,9 @@ struct SettingsView: View {
                         .frame(width: 2, height: 24)
                 }
             }
+            .contentShape(
+                RoundedRectangle(cornerRadius: CapsuleRadius.control)
+            )
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(section == item ? .isSelected : [])

@@ -38,6 +38,7 @@ struct CommandSnippetLibraryView: View {
         .background(theme.palette.mainBackground.color)
         .sheet(item: $editorDraft) { draft in
             CommandSnippetEditorSheet(model: model, initialDraft: draft)
+                .environment(\.locale, locale)
         }
         .accessibilityHidden(pendingDelete != nil)
         .overlay {
@@ -110,14 +111,12 @@ struct CommandSnippetLibraryView: View {
     }
 
     private var searchField: some View {
-        CapsuleField(label: copy("snippet.search.label"), hint: nil, error: nil) {
-            HStack(spacing: CapsuleSpacing.xs) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(theme.palette.secondaryText.color)
-                TextField(copy("snippet.search.placeholder"), text: $query)
-                    .accessibilityIdentifier("snippet.search")
-            }
-        }
+        CapsuleSearchField(
+            label: copy("snippet.search.label"),
+            placeholder: copy("snippet.search.placeholder"),
+            text: $query,
+            identifier: "snippet.search"
+        )
     }
 
     private var riskFilter: some View {
@@ -421,14 +420,7 @@ private struct CommandSnippetEditorSheet: View {
                 .accessibilityIdentifier("snippet.editor.save")
             }
         }
-        .frame(
-            minWidth: 620,
-            idealWidth: 760,
-            maxWidth: 820,
-            minHeight: 520,
-            idealHeight: 720,
-            maxHeight: 780
-        )
+        .capsuleSheet(width: 760, minHeight: 520, idealHeight: 720)
         .padding(CapsuleSpacing.md)
         .interactiveDismissDisabled()
         .capsuleErrorOverlay(message: $model.alertMessage)
@@ -454,7 +446,7 @@ private struct CommandSnippetEditorSheet: View {
                         .font(CapsuleTypography.mono)
                         .frame(minHeight: 90)
                 }
-                CapsuleSelect(
+                CapsuleSelectField(
                     label: copy("snippet.field.risk"),
                     selection: $draft.riskLevel,
                     options: CommandRiskLevel.allCases,
@@ -570,7 +562,7 @@ private struct CommandSnippetVariableEditor: View {
                         action: deleteAction
                     )
                 }
-                CapsuleSelect(
+                CapsuleSelectField(
                     label: copy("snippet.variable.kind"),
                     selection: $variable.kind,
                     options: CommandSnippetVariableKind.allCases,

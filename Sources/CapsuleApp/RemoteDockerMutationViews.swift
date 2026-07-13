@@ -108,7 +108,11 @@ struct RemoteDockerMutationForm: View {
                 .disabled(action == nil)
             }
         }
-        .frame(minWidth: 520, idealWidth: 620, minHeight: formHeight)
+        .capsuleSheet(
+            width: 620,
+            minHeight: formHeight,
+            idealHeight: formHeight + 140
+        )
         .interactiveDismissDisabled()
         .accessibilityIdentifier("docker.mutation.form")
     }

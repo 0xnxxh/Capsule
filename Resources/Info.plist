@@ -10,6 +10,8 @@
     <string>io.capsule.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
+    <key>CFBundleIconFile</key>
+    <string>Capsule.icns</string>
     <key>CFBundleName</key>
     <string>Capsule</string>
     <key>CFBundlePackageType</key>

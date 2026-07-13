@@ -51,6 +51,7 @@ struct LocalRuntimeView: View {
                 draft: draft,
                 cancel: { mutationDraft = nil }
             )
+            .environment(\.locale, locale)
         }
         .onChange(of: section) { _, _ in
             selection = nil
@@ -121,26 +122,13 @@ struct LocalRuntimeView: View {
     }
 
     private var searchField: some View {
-        CapsuleField(
+        CapsuleSearchField(
             label: copy("runtime.search.label"),
-            hint: nil,
-            error: nil
-        ) {
-            HStack(spacing: CapsuleSpacing.xs) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(theme.palette.secondaryText.color)
-                TextField(copy("runtime.search.placeholder"), text: $query)
-                    .accessibilityIdentifier("local-runtime-resource-search")
-                if !query.isEmpty {
-                    CapsuleIconButton(
-                        symbol: "xmark.circle.fill",
-                        label: copy("runtime.search.clear"),
-                        help: copy("runtime.search.clear"),
-                        identifier: "local-runtime-resource-search.clear"
-                    ) { query = "" }
-                }
-            }
-        }
+            placeholder: copy("runtime.search.placeholder"),
+            text: $query,
+            identifier: "local-runtime-resource-search",
+            clearLabel: copy("runtime.search.clear")
+        )
     }
 
     @ViewBuilder

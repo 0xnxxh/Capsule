@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="title description">
+  <title id="title">Capsule app icon</title>
+  <desc id="description">The Capsule logo on a quiet rounded macOS application tile.</desc>
+  <rect x="48" y="48" width="928" height="928" rx="208" fill="#F6F8F7" />
+  <rect
+    x="54"
+    y="54"
+    width="916"
+    height="916"
+    rx="202"
+    fill="none"
+    stroke="#DDE4E1"
+    stroke-width="12"
+  />
+  <g transform="translate(136 300) scale(2.35)">
+    <path
+      d="M244 35H130C83 35 54 61 54 99s29 64 76 64h104l24-22"
+      fill="none"
+      stroke="#69C4A3"
+      stroke-width="28"
+      stroke-linecap="butt"
+      stroke-linejoin="round"
+    />
+    <rect x="106" y="74" width="48" height="48" rx="12" fill="#69C4A3" />
+    <path
+      d="M203 91c12-12 30-12 42 0"
+      fill="none"
+      stroke="#18211E"
+      stroke-width="14"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

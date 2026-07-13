@@ -65,6 +65,11 @@ struct LocalRuntimeNavigation: View {
                                     cornerRadius: CapsuleRadius.control
                                 )
                             )
+                            .contentShape(
+                                RoundedRectangle(
+                                    cornerRadius: CapsuleRadius.control
+                                )
+                            )
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier(

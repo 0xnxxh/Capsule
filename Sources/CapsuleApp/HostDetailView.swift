@@ -148,9 +148,13 @@ struct HostDetailView: View {
                 )
             } label: {
                 Image(systemName: "ellipsis")
+                    .frame(
+                        width: CapsuleSize.controlHeight,
+                        height: CapsuleSize.controlHeight
+                    )
+                    .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
-            .frame(width: 32)
         }
         .padding(.horizontal, 20)
         .frame(height: 72)

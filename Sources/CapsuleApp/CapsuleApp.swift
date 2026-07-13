@@ -86,6 +86,7 @@ struct CapsuleApp: App {
                     galleryFixture.applyWindowSizeIfNeeded()
                 }
         }
+        .windowStyle(.hiddenTitleBar)
         .defaultSize(
             width: galleryFixture.defaultWidth,
             height: galleryFixture.defaultHeight
@@ -307,6 +308,87 @@ struct DesignSystemGalleryFixture {
             return fallback
         }
         return max(CGFloat(value), minimum)
+    }
+}
+
+struct CapsuleSheetWindowConfigurator: NSViewRepresentable {
+    let width: CGFloat
+    let minHeight: CGFloat
+
+    func makeNSView(context: Context) -> CapsuleSheetWindowConfigurationView {
+        CapsuleSheetWindowConfigurationView(
+            width: width,
+            minHeight: minHeight
+        )
+    }
+
+    func updateNSView(
+        _ view: CapsuleSheetWindowConfigurationView,
+        context: Context
+    ) {
+        view.update(width: width, minHeight: minHeight)
+    }
+}
+
+@MainActor
+final class CapsuleSheetWindowConfigurationView: NSView {
+    private var width: CGFloat
+    private var minHeight: CGFloat
+
+    init(width: CGFloat, minHeight: CGFloat) {
+        self.width = width
+        self.minHeight = minHeight
+        super.init(frame: .zero)
+    }
+
+    required init?(coder: NSCoder) {
+        nil
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        configureWindow()
+    }
+
+    func update(width: CGFloat, minHeight: CGFloat) {
+        self.width = width
+        self.minHeight = minHeight
+        configureWindow()
+    }
+
+    private func configureWindow() {
+        guard let window else { return }
+
+        let minimumContentSize = NSSize(width: width, height: minHeight)
+        let minimumFrameSize = window.frameRect(
+            forContentRect: NSRect(origin: .zero, size: minimumContentSize)
+        ).size
+
+        window.styleMask.insert(.resizable)
+        window.isMovable = true
+        window.isMovableByWindowBackground = true
+        window.minSize = minimumFrameSize
+        window.maxSize = NSSize(
+            width: minimumFrameSize.width,
+            height: CGFloat.greatestFiniteMagnitude
+        )
+        window.contentMinSize = minimumContentSize
+        window.contentMaxSize = NSSize(
+            width: width,
+            height: CGFloat.greatestFiniteMagnitude
+        )
+
+        let currentContentSize = window.contentView?.bounds.size
+            ?? window.contentRect(forFrameRect: window.frame).size
+        if abs(currentContentSize.width - width) > 0.5
+            || currentContentSize.height < minHeight {
+            window.setContentSize(
+                NSSize(
+                    width: width,
+                    height: max(currentContentSize.height, minHeight)
+                )
+            )
+        }
     }
 }
 

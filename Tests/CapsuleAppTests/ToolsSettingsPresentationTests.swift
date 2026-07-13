@@ -167,6 +167,13 @@ final class ToolsSettingsPresentationTests: XCTestCase {
         XCTAssertTrue(source.contains("if hostID == nil"))
         XCTAssertTrue(source.contains("TerminalPasteSafetyPolicy.maximumBytes"))
         XCTAssertTrue(source.contains("settings.terminal.fixed.detail"))
+        XCTAssertGreaterThanOrEqual(
+            source.components(separatedBy: "CapsuleSearchField(").count - 1,
+            2
+        )
+        XCTAssertFalse(source.contains("CapsuleField(label: copy(\"snippet.search.label\")"))
+        XCTAssertFalse(source.contains("CapsuleField(label: copy(\"audit.search.label\")"))
+        XCTAssertTrue(source.contains(".environment(\\.locale, locale)"))
     }
 
     private func source(named name: String) throws -> String {

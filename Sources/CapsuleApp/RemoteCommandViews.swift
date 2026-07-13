@@ -47,6 +47,7 @@ struct RemoteCommandView: View {
                     request: pendingRequest,
                     dismissAction: { self.pendingRequest = nil }
                 )
+                .environment(\.locale, locale)
             }
         }
         .onAppear { selectFirstCompatibleSnippet() }
@@ -170,17 +171,13 @@ struct RemoteCommandView: View {
             .accessibilityIdentifier("command.snippet.empty")
         } else if let snippet = selectedSnippet {
             VStack(alignment: .leading, spacing: CapsuleSpacing.md) {
-                VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-                    Text(copy("command.snippet.select"))
-                        .font(CapsuleTypography.label)
-                    CapsuleSelect(
-                        label: copy("command.snippet.select"),
-                        selection: selectedSnippetSelection,
-                        options: compatibleSnippets.map(\.id),
-                        optionLabel: snippetLabel
-                    )
-                    .accessibilityIdentifier("command.snippet.select")
-                }
+                CapsuleSelectField(
+                    label: copy("command.snippet.select"),
+                    selection: selectedSnippetSelection,
+                    options: compatibleSnippets.map(\.id),
+                    optionLabel: snippetLabel
+                )
+                .accessibilityIdentifier("command.snippet.select")
                 HStack {
                     Text(snippet.summary)
                         .font(CapsuleTypography.caption)
@@ -404,16 +401,13 @@ private struct CommandSnippetValueField: View {
         options: [String],
         label: @escaping (String) -> String
     ) -> some View {
-        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-            Text(self.label).font(CapsuleTypography.label)
-            CapsuleSelect(
-                label: self.label,
-                selection: $value,
-                options: options,
-                optionLabel: label
-            )
-            .accessibilityIdentifier("command.variable.\(variable.key)")
-        }
+        CapsuleSelectField(
+            label: self.label,
+            selection: $value,
+            options: options,
+            optionLabel: label
+        )
+        .accessibilityIdentifier("command.variable.\(variable.key)")
         .onAppear {
             if !options.contains(value), let first = options.first { value = first }
         }
@@ -495,7 +489,7 @@ private struct RemoteCommandPreviewSheet: View {
                 .accessibilityIdentifier("command.review.execute")
             }
         }
-        .frame(width: 720, height: 620)
+        .capsuleSheet(width: 720, minHeight: 620, idealHeight: 760)
         .interactiveDismissDisabled()
         .onExitCommand(perform: dismissAction)
         .accessibilityIdentifier("command.review")

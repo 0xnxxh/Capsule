@@ -26,6 +26,15 @@
 - Host editor and security flows use Capsule modal/field/select/toggle/status/
   failure components. Owned flows must not expose default `Form`, alert, or
   confirmation-dialog appearance.
+- Standalone sheets keep their designed width, expose a sensible minimum and
+  initial height, and allow vertical resizing. `CapsuleModal` owns scrolling so
+  long forms remain reachable when a sheet is shortened.
+- Sheet presentation boundaries explicitly forward the active `Locale`; a
+  sheet must not fall back to English when the main workspace is Chinese.
+- `CapsuleField`, `CapsuleSearchField`, and `CapsuleSelect` use the same 36px
+  control height. Filter rows use the compact search field without a visible
+  label slot, and custom selects hide the system menu indicator to avoid a
+  duplicate chevron or a visually shorter control.
 - Secret strings remain view-local. Submit paths synchronously copy and clear
   one-time values with `OneTimeSecretInput.take` before creating an async task.
 - Restore and delete confirmation overlays hide background accessibility,
@@ -98,11 +107,26 @@ Task { await model.unlockVault(masterPassword: submitted) }
 
 ### 3. Contracts
 
-- Layout derives from current geometry; it is not persisted product state.
-- `>= 1440` uses 216px sidebar + 304px context rail.
-- `1180...1439` uses 216px sidebar + 276px context rail.
-- `961...1179` uses 68px icon sidebar + 260px context rail.
-- `760...960` uses 58px icon sidebar + context drawer after the sidebar.
+- Window breakpoint derives from current geometry; it is not product state.
+- Application Sidebar expand/collapse is a user preference
+  (`capsule.sidebarExpanded`, default expanded) and persists until the user
+  changes it. Geometry still decides docked labels vs top-layer overlay.
+- `>= 1440` docked labeled sidebar is 216px + 304px context rail when expanded.
+- `1180...1439` docked labeled sidebar is 216px + 276px context rail when expanded.
+- `961...1179` expanded docks 216px labels; collapsed docks 68px centered icons
+  with a brand-area expand/collapse control; context rail stays 260px.
+- `760...960` always docks an icon-only strip (58px, centered icons). Expanded
+  labeled Application Sidebar opens as a top-layer overlay after the icon strip
+  (does not cover the docked icon rail). Host/Local Runtime context navigation
+  still uses the existing context drawer after the docked strip.
+- The product Logo is the expand/collapse control; no adjacent `Capsule`
+  wordmark or secondary sidebar symbol is rendered. It stays in the docked icon
+  rail for both states so expand and collapse share one pointer target. Every
+  docked navigation glyph uses that same 68px or 58px rail slot, so changing
+  sidebar width never shifts icon centers. Narrow expand opens a text-only
+  labeled flyout after the icon rail (no duplicate icons/toggle); the docked
+  control collapses it. Escape/scrim dismisses the flyout without requiring the
+  preference to clear; collapsing the control clears the preference.
 - Host selection and all execution state remain in `AppModel`; Host tab and Local
   Runtime section selection are presentation state.
 - Narrow drawers preserve the Application Sidebar visually, hide background
@@ -128,10 +152,12 @@ Task { await model.unlockVault(masterPassword: submitted) }
 
 ### 5. Good/Base/Bad Cases
 
-- Good: 760px shows icon sidebar + Host drawer with close focus and Escape return.
-- Base: 1180px shows labeled sidebar + persistent rail + localized Host tabs.
-- Bad: overlay starts at x=0 and covers the Application Sidebar, or a View stores
-  a second Host/runtime truth to survive resizing.
+- Good: 760px shows centered icon sidebar; expand opens labeled overlay after
+  the icon strip; Host drawer still has close focus and Escape return.
+- Base: 1180px expanded shows labeled sidebar + persistent rail + Host tabs;
+  collapsed shows centered 68px icons until the user expands again.
+- Bad: labeled narrow overlay covers the docked icon strip, expand state is
+  forgotten across launches, or a View stores a second Host/runtime truth.
 
 ### 6. Tests Required
 

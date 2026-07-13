@@ -44,7 +44,11 @@ struct LocalRuntimeMutationForm: View {
                 .keyboardShortcut(.defaultAction)
             }
         }
-        .frame(width: 620, height: modalHeight)
+        .capsuleSheet(
+            width: 620,
+            minHeight: modalHeight,
+            idealHeight: modalHeight + 140
+        )
     }
 
     @ViewBuilder
@@ -52,7 +56,7 @@ struct LocalRuntimeMutationForm: View {
         switch draft {
         case .containerRun:
             field("runtime.field.containerID", text: $primary)
-            CapsuleSelect(
+            CapsuleSelectField(
                 label: copy("runtime.field.image"),
                 selection: $secondary,
                 options: [""] + imageReferences,
@@ -90,7 +94,7 @@ struct LocalRuntimeMutationForm: View {
         case .registryLogin:
             field("runtime.field.registryEndpoint", text: $primary)
             field("runtime.field.account", text: $secondary)
-            CapsuleSelect(
+            CapsuleSelectField(
                 label: copy("runtime.field.scheme"),
                 selection: $registryScheme,
                 options: [.https, .auto, .http],

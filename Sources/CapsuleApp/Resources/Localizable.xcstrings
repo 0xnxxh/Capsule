@@ -1903,6 +1903,54 @@
         "zh-Hans" : { "stringUnit" : { "state" : "translated", "value" : "关闭导航抽屉" } }
       }
     },
+    "shell.sidebar.collapse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collapse sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "折叠侧边栏"
+          }
+        }
+      }
+    },
+    "shell.sidebar.dismissOverlay" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss expanded sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭展开的侧边栏"
+          }
+        }
+      }
+    },
+    "shell.sidebar.expand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand sidebar"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "展开侧边栏"
+          }
+        }
+      }
+    },
     "shell.host.add" : {
       "localizations" : {
         "en" : { "stringUnit" : { "state" : "translated", "value" : "Add Host" } },

@@ -51,16 +51,19 @@ private struct TerminalSessionView: View {
                 set: { if !$0 { model.abortTerminalSecurityPrompt() } }
             )
         ) {
-            switch model.terminalSecurityPrompt {
-            case .trust?:
-                if let trust = model.pendingTrust {
-                    KnownHostSheet(model: model, trust: trust)
+            Group {
+                switch model.terminalSecurityPrompt {
+                case .trust?:
+                    if let trust = model.pendingTrust {
+                        KnownHostSheet(model: model, trust: trust)
+                    }
+                case .passphrase?:
+                    PassphraseSheet(model: model)
+                case nil:
+                    EmptyView()
                 }
-            case .passphrase?:
-                PassphraseSheet(model: model)
-            case nil:
-                EmptyView()
             }
+            .environment(\.locale, locale)
         }
         .capsuleErrorOverlay(message: $model.alertMessage)
     }

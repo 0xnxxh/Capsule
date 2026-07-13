@@ -127,6 +127,7 @@ struct HostRail: View {
                             isSelected: model.selectedHostID == host.id,
                             isRefreshing: model.activeProbeHostIDs.contains(host.id)
                         )
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             Task {
