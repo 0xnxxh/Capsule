@@ -42,9 +42,7 @@ struct CommandSnippetLibraryView: View {
         .accessibilityHidden(pendingDelete != nil)
         .overlay {
             if let pendingDelete {
-                ZStack {
-                    theme.palette.appBackground.color.opacity(0.72)
-                        .ignoresSafeArea()
+                CapsuleModalScrim(identifier: "snippet.delete.review") {
                     CapsuleMessageModal(
                         symbol: "trash",
                         title: copy("snippet.delete.title"),
@@ -59,8 +57,6 @@ struct CommandSnippetLibraryView: View {
                         confirm: deletePendingSnippet,
                         cancel: { self.pendingDelete = nil }
                     )
-                    .padding(CapsuleSpacing.lg)
-                    .accessibilityIdentifier("snippet.delete.review")
                 }
             }
         }

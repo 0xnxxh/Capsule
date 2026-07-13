@@ -334,6 +334,34 @@ struct CapsuleModal<Header: View, Body: View, Footer: View>: View {
     }
 }
 
+struct CapsuleModalScrim<Content: View>: View {
+    @Environment(\.capsuleTheme) private var theme
+    let opacity: Double
+    let identifier: String
+    @ViewBuilder let content: () -> Content
+
+    init(
+        opacity: Double = 0.72,
+        identifier: String,
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.opacity = opacity
+        self.identifier = identifier
+        self.content = content
+    }
+
+    var body: some View {
+        ZStack {
+            theme.palette.appBackground.color.opacity(opacity)
+                .ignoresSafeArea()
+            content()
+                .shadow(radius: 22)
+                .padding(CapsuleSpacing.lg)
+        }
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 struct CapsuleMessageModal: View {
     @Environment(\.capsuleTheme) private var theme
     let symbol: String
@@ -409,8 +437,10 @@ private struct CapsuleErrorOverlay: ViewModifier {
             .accessibilityHidden(message != nil)
             .overlay {
                 if let message {
-                    ZStack {
-                        Color.black.opacity(0.55).ignoresSafeArea()
+                    CapsuleModalScrim(
+                        opacity: 0.55,
+                        identifier: "security.error-overlay"
+                    ) {
                         CapsuleMessageModal(
                             symbol: "exclamationmark.triangle.fill",
                             title: CapsuleCopy.localized(
@@ -427,9 +457,7 @@ private struct CapsuleErrorOverlay: ViewModifier {
                             confirm: { self.message = nil },
                             cancel: { self.message = nil }
                         )
-                        .padding(CapsuleSpacing.lg)
                     }
-                    .accessibilityIdentifier("security.error-overlay")
                 }
             }
     }

@@ -100,6 +100,25 @@ final class RemoteDockerServiceTests: XCTestCase {
         XCTAssertNil(recorded)
     }
 
+    func testMutationServiceMapsExecutorCancellationToUnknownOutcome() async throws {
+        let executor = CancellationRemoteCommandExecutor()
+        let service = RemoteDockerService(executor: executor)
+        let fixture = try MutationServiceFixture()
+        let request = try fixture.request(.containerStart(fixture.container))
+
+        do {
+            _ = try await service.execute(
+                request: request,
+                credential: .password(Data("password".utf8)),
+                knownHost: nil
+            )
+            XCTFail("Expected cancellation after dispatch")
+        } catch let error as RemoteDockerMutationExecutionFailure {
+            XCTAssertEqual(error.failure, .ssh(.operationCancelled))
+            XCTAssertEqual(error.dispatchState, .outcomeUnknown)
+        }
+    }
+
     func testServiceUsesAdapterRenderedRequestAndProjectsActivity() async throws {
         let executor = RecordingRemoteCommandExecutor()
         let service = RemoteDockerService(executor: executor)
@@ -304,6 +323,29 @@ private actor RecordingRemoteCommandExecutor: RemoteCommandExecuting {
             transportChannels: 0,
             sessionChannels: 0,
             peakOperations: request == nil ? 0 : 1
+        )
+    }
+}
+
+private actor CancellationRemoteCommandExecutor: RemoteCommandExecuting {
+    func execute(
+        request: RemoteCommandExecutionRequest,
+        credential: CredentialSecret,
+        unsavedPassphrase: Data?,
+        knownHost: KnownHostRecord?
+    ) async throws -> RemoteCommandResult {
+        throw CancellationError()
+    }
+
+    func cancel(requestID: UUID) async {}
+    func cancelAll() async {}
+
+    func activity() async -> RemoteCommandActivity {
+        RemoteCommandActivity(
+            activeOperations: 0,
+            transportChannels: 0,
+            sessionChannels: 0,
+            peakOperations: 1
         )
     }
 }

@@ -10,13 +10,10 @@ struct RemoteDockerMutationStatusView: View {
 
     var body: some View {
         if mutation.showsOverlay {
-            ZStack {
-                theme.palette.appBackground.color.opacity(0.72)
-                    .ignoresSafeArea()
+            CapsuleModalScrim(identifier: "docker.mutation.overlay") {
                 overlayContent
                     .frame(minWidth: 520, idealWidth: 680, maxWidth: 760)
                     .frame(maxHeight: 680)
-                    .padding(CapsuleSpacing.xl)
             }
         }
     }

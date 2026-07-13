@@ -1,7 +1,7 @@
 # Capsule 安全与隐私策略
 
-状态：Gate 0–7 Verified
-最后更新：2026-07-12
+状态：Gate 0–8 Verified
+最后更新：2026-07-13
 
 ## 核心原则
 
@@ -176,3 +176,15 @@ delete、prune、kill、Compose down、system stop 和 runtime update 等操作�
 任何遥测必须先定义 opt-in、event schema、forbidden fields、retention、identity、export/delete 和关闭行为。
 
 默认禁止上传：hostname、IP、username、local/remote path、command/output、inspect JSON、environment、registry credential、SSH credential、raw probe 或 diagnostics bundle。
+
+## Gate 8 presentation security
+
+状态：`Verified`
+
+- Redesign 只改变 presentation；View 不获得 credential、registry secret、raw Vault payload、shell rendering、local argv rendering 或 persistence write ownership。
+- Remote command preview、Docker/Compose impact、Local Runtime plan 与实际执行仍绑定同一 immutable typed request；主题、语言、breakpoint 或 inspector 切换不能重建或修改 request。
+- Shared modal scrim 与 feature modal background isolation 阻止 review 打开时底层资源表/inspector 接收 hit testing；关键 destructive flow 同时从 accessibility subtree 隐藏背景并保留 Cancel/Escape。
+- System/Light/Dark、English/简体中文与 200% text projection 不持久化 runtime truth，不将 raw command/output/path/Host identity 送入本地化字符串。
+- Gate 8 未新增 dependency、metadata schema、remote agent、Docker TCP/sudo fallback、Keychain/Vault fallback 或 production mutation path。
+
+完整回归与残余风险：`docs/qa/gate8-integration-release-evidence.md`。

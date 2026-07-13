@@ -40,9 +40,7 @@ struct AuditLogView: View {
         .accessibilityHidden(showingClear)
         .overlay {
             if showingClear {
-                ZStack {
-                    theme.palette.appBackground.color.opacity(0.72)
-                        .ignoresSafeArea()
+                CapsuleModalScrim(identifier: "audit.clear.review") {
                     CapsuleMessageModal(
                         symbol: "trash",
                         title: copy("audit.clear.title"),
@@ -53,8 +51,6 @@ struct AuditLogView: View {
                         confirm: clearAudit,
                         cancel: { showingClear = false }
                     )
-                    .padding(CapsuleSpacing.lg)
-                    .accessibilityIdentifier("audit.clear.review")
                 }
             }
         }
@@ -347,9 +343,7 @@ struct SettingsView: View {
         .accessibilityHidden(showingMetadataRestoreReview || showingAuditClear)
         .overlay {
             if showingMetadataRestoreReview {
-                ZStack {
-                    theme.palette.appBackground.color.opacity(0.72)
-                        .ignoresSafeArea()
+                CapsuleModalScrim(identifier: "settings.metadata-restore.review") {
                     CapsuleMessageModal(
                         symbol: "externaldrive.badge.timemachine",
                         title: copy("settings.restore.title"),
@@ -360,13 +354,9 @@ struct SettingsView: View {
                         confirm: restoreMetadata,
                         cancel: cancelMetadataRestore
                     )
-                    .padding(CapsuleSpacing.lg)
                 }
-                .accessibilityIdentifier("settings.metadata-restore.review")
             } else if showingAuditClear {
-                ZStack {
-                    theme.palette.appBackground.color.opacity(0.72)
-                        .ignoresSafeArea()
+                CapsuleModalScrim(identifier: "audit.clear.review") {
                     CapsuleMessageModal(
                         symbol: "trash",
                         title: copy("audit.clear.title"),
@@ -380,9 +370,7 @@ struct SettingsView: View {
                         },
                         cancel: { showingAuditClear = false }
                     )
-                    .padding(CapsuleSpacing.lg)
                 }
-                .accessibilityIdentifier("audit.clear.review")
             }
         }
         .capsuleErrorOverlay(message: $model.alertMessage)

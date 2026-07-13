@@ -1,7 +1,7 @@
 # Capsule 总体方案
 
 状态：Active  
-最后更新：2026-07-12
+最后更新：2026-07-13
 
 ## 目标
 
@@ -15,7 +15,7 @@
 
 ## 当前已完成
 
-- SwiftUI 三栏 app shell。
+- SwiftUI Precision Workbench adaptive app shell。
 - Host CRUD、Capsule Encrypted Credential Vault。
 - 三种 SSH authentication、Known Host Verification。
 - 固定只读 Linux Remote Probe、Host Snapshot、Last-Known View。
@@ -39,7 +39,7 @@
 
 ### Gate 8：Precision Workbench UI/UX Redesign
 
-- 状态：`In progress`；目标规范、HTML/CSS 参考原型与新会话启动 Prompt 已写入 `docs/design/`，Gate 8 parent 与 8 个有序 child tasks 已建立，Design Foundation、Responsive Shell、Hosts & Security、Commands & Terminal、Remote Docker/Compose、Local Runtime 与 Tools & Settings 已完成 child quality gate，下一步执行 Integration & Release QA。
+- 状态：`Verified / Archived`；八个有序 child 与 parent 均已完成独立 quality gate、reviewable commit 与 Trellis archive，未 push。
 - 建立 semantic Dark/Light/System token、应用内 English/简体中文、统一自定义 visible components、统一状态/错误/复核交互和响应式窗口 shell。
 - 分阶段覆盖 Hosts/Security、Commands/Terminal、Remote Docker/Compose、Local Runtime、Snippets/Audit/Settings，再执行完整集成与发布 QA。
 - 保留 Gate 0–7 已验证的 domain、security、runtime truth、immutable request、drift、Audit/redaction、timeout/cancel/cleanup 与执行边界。
@@ -51,9 +51,10 @@
 - Commands & Terminal 已将 command composer/immutable review/structured result 与 Terminal chrome/paste/handoff/outcome 迁移到 shared surfaces；one-shot exec 与 PTY 仍严格分离，同一 request resume、live resize/new-request reconnect、bounded output/backpressure/privacy 与 cleanup 合同均通过受控 SSH 和 packaged UI 验证。
 - Remote Docker/Compose 已实现响应式 Containers/Images/Compose typed tables、键盘选择、split/overlay inspector、typed reads、能力/版本/sample/Last-Known/error 状态和 destructive review/outcome；Host/capability/baseline binding、adapter command owner、drift、post-action CLI truth、Audit/redaction 与无 optimistic mutation 合同保持不变，并通过 Docker 24/27 + Compose 2.24/2.32 受控矩阵。
 - Tools & Settings 已将 Command Snippets library/editor、Global/Host Audit 与 General/Security/Local Data/Terminal Settings 迁移到 shared surfaces；appearance/language、probe timeout、Vault lock/manage、metadata backup/restore 与 Audit clear 均绑定真实 owner，固定 refresh/Terminal 合同明确只读展示，未模拟不存在的偏好或修改 metadata schema。
+- Integration & Release QA 已通过 Core 364/App 105 unit、完整 SSH/Command/PTTY/Docker 双版本 integration、Apple runtime Gate 5–7 controlled matrix、连续两次 benchmark、secret scan、clean build、package/plist/codesign/isolated launch、runtime cleanup 与最终设计审计；无未解决 P0/P1/P2。
 - 详细目标与验收：`docs/design/00-design-system.md`；完整新 Session Prompt：`docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`。
 
-以下 Gate 0–7 为当前已验证产品基线；Gate 8 只能在完整实现与证据通过后标记 `Verified`。
+以下 Gate 0–8 为当前已验证产品基线。
 
 ### Gate 0：现有 SSH 基座加固
 
@@ -153,4 +154,4 @@
 - SSH Terminal：PTY lifecycle、resize、paste、disconnect、credential/trust failure。
 - Remote Docker/Compose：Gate 3 read 与 Gate 4 mutation 的双版本 fixture、CLI parity、impact、drift、post-action refresh 和 unknown outcome 已验证。
 - Apple `container`：discovery、version/update fixture、CLI parity、service/resource smoke path。
-- 文档：六项用户目标均有需求、路线、架构、安全和 QA 映射，且 Gate 0–7 状态标签一致。
+- 文档：六项用户目标与 Gate 8 UI/UX 均有需求、路线、架构、安全和 QA 映射，且 Gate 0–8 状态标签一致。

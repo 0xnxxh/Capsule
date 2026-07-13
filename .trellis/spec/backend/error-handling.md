@@ -557,6 +557,10 @@ configuration.maximumPacketSize = 128 * 1_024
 - Image list identity and image-remove dispatch bind the exact Host + image ID + repository reference. Multiple tags sharing one digest remain distinct UI rows; remove renders the confirmed `repository:tag`, and post-action verification requires that exact reference to disappear without treating a surviving alias as the selected target.
 - Mutation execution never performs optimistic snapshot edits. A terminal result is one of `notDispatched`, `verified(freshSnapshot)`, `executedUnconfirmed`, or `outcomeUnknown(optionalFreshSnapshot, failure)`.
 - Cancellation closes tracked SSH resources but never claims rollback. If dispatch may have happened, the coordinator attempts a safe refresh and publishes `outcomeUnknown` even when the refreshed truth is available.
+- A raw Swift `CancellationError` from the injected executor is normalized to
+  `.ssh(.operationCancelled)` at the service boundary. Mutation after possible
+  dispatch still publishes `outcomeUnknown`; callers never observe an untyped
+  cancellation escape or a false rollback/success.
 - Container exec is non-interactive argv execution only: no PTY, stdin stream, environment injection or shell textarea.
 - Docker TCP, automatic installation, sudo fallback, socket permission changes and docker-group changes remain prohibited.
 
@@ -571,6 +575,9 @@ configuration.maximumPacketSize = 128 * 1_024
 - Remote command not dispatched -> `notDispatched(failure)`.
 - Remote exit/result received but refresh or postcondition fails -> `executedUnconfirmed(failure)`.
 - Timeout/cancellation/transport loss after possible dispatch -> `outcomeUnknown`; safe refresh is attempted.
+- Executor throws raw `CancellationError` -> `.ssh(.operationCancelled)`;
+  pre-dispatch read fails explicitly, mutation uses `outcomeUnknown` after the
+  dispatch boundary.
 - Parser, output limit or encoding failure is explicit; empty output is never converted to success unless that typed operation permits it.
 
 ### 5. Good/Base/Bad Cases
@@ -582,6 +589,8 @@ configuration.maximumPacketSize = 128 * 1_024
 ### 6. Tests Required
 
 - Unit: every typed rendering/validation/capability branch, canonical impact, confirmation binding, drift, postcondition, malformed output and all four outcomes.
+- Unit: injected executor raw `CancellationError` normalization for read and
+  mutation, including exact typed failure and terminal outcome.
 - Integration: Docker 24.0.9/Compose 2.24.7 and Docker 27.5.1/Compose 2.32.4 through real SSH; every mutation action, non-zero/partial application, timeout, cancellation, large output and zero tracked resources.
 - Fixture resources must use `capsule-g4-*` run labels/names and refuse non-loopback or unknown lane configuration. Cleanup asserts an empty run-scoped inventory.
 

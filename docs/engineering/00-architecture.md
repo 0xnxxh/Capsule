@@ -1,7 +1,7 @@
 # Capsule 工程架构
 
-状态：Gate 0–7 Verified
-最后更新：2026-07-12
+状态：Gate 0–8 Verified
+最后更新：2026-07-13
 
 ## 当前仓库事实
 
@@ -11,6 +11,14 @@
 - `CapsuleCoreTests`：unit 与受控 SSH integration tests。
 - `scripts/`：build、test、Apple `container` integration fixture、secret scan、package、launch。
 - 当前包含受确认、受边界约束的单 Host Remote Command、Command Snippets、单前台 Interactive SSH Terminal、typed Remote Docker/Compose read + mutation adapter，以及 typed LocalProcessRunner、AppleContainerAdapter/Coordinator、独立 AppleContainerVersionManager、Local Runtime resources/registry/history/diagnostics 与 Local Runtime UI。
+
+## Gate 8 presentation architecture
+
+- `Sources/CapsuleApp/DesignSystem/` 拥有 semantic color/typography/spacing/radius、Capsule-owned visible controls、state/failure/review/modal surfaces 与 appearance projection。
+- `WorkspaceView` 只按 760/960/1180/1440 breakpoint 投影 Application Sidebar、Host Rail/Tabs、Local Runtime subnav、drawer 与 inspector；它不复制 Host、Remote Docker 或 Local Runtime snapshot。
+- Application appearance/language 是 app-target preference，不修改 `MetadataDocument` schema；System mode 使用 SwiftUI dynamic color scheme，Terminal bridge只接收 theme payload，不重建 SSH session。
+- `CapsuleModalScrim` 统一 overlay theme、safe-area、shadow、padding 与 stable identifier；具体 modal content、focus/default/cancel、immutable request 与 dispatch owner 仍属于各 feature。
+- AppKit/WebKit 仍限于既有 window/terminal/handoff 边界；Gate 8 未新增依赖、万能 runner 或 persistence schema。
 
 ## 当前模块与数据流
 
@@ -196,6 +204,7 @@ flowchart TB
 | Apple container resources/actions | Verified | arbitrary argv、dependency/resource drift、unbounded stream、unknown local outcome | `AppleContainerResourceCoordinator` / typed action coordinators |
 | Registry credentials | Verified | secret in argv/history/logs、wrong endpoint/account deletion | `AppleContainerRegistryActionCoordinator` / `LocalRegistrySecretInputRunner` / Apple CLI Keychain |
 | Local Runtime workflow metadata | Verified | runtime truth persistence、secret/raw-output leakage、migration partial write | `MetadataStore` / `LocalRuntimeHistoryProjection` / `LocalRuntimeDiagnostics` |
+| Gate 8 presentation | Verified | hidden target/truth、inaccessible action、modal background leakage、theme/locale drift | `AppModel` projections / `DesignSystem` / feature Views |
 
 ## 测试分层
 
@@ -206,6 +215,7 @@ flowchart TB
 - Remote Docker/Compose integration：多版本 Linux fixtures、read + mutation CLI parity、impact/confirmation/drift、partial application、timeout/cancellation、large output、post-action refresh 与 cleanup。
 - Local Apple `container` integration：Gate 5 discovery/version/update、Gate 6 system/container/image 与 Gate 7 volume/network/registry/dashboard/history/diagnostics 均已验证，包含 immutable plan、impact、drift、five outcomes、streaming、typed stdin、Audit/History separation。真实 Gate 7 验证使用 run-ID resources、authenticated loopback registry、独立临时 Keychain、完整前后 inventory/service/default/search-list capture；cleanup 后零残留且 full regression/release matrix 通过。
 - App release：package、codesign、plist、launch with isolated data directory。
+- Gate 8 presentation：breakpoint/state/theme/locale/source-policy unit、AX/keyboard identifiers、200% text、same-state prototype/native audit 与 packaged interaction。
 
 ## 依赖与变更规则
 

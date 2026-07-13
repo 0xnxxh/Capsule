@@ -1,7 +1,7 @@
 # Capsule 文档中心
 
 状态：Active
-最后更新：2026-07-12
+最后更新：2026-07-13
 
 ## 产品定义
 
@@ -16,7 +16,7 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 5. 通过 SSH 查看和管理远端 Docker images、containers 与 Compose projects。
 6. 作为本地 Apple `container` GUI，管理资源、system 和 Apple `container` 版本更新。
 
-当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets、Gate 2 Interactive SSH Terminal、Gate 3–4 Remote Docker/Compose、Gate 5 Apple `container` discovery/version management、Gate 6 Local Apple Container system/container/image Core，以及 Gate 7 volumes/networks/registry、Dashboard、redacted History、Diagnostics 与 macOS polish。
+当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets、Gate 2 Interactive SSH Terminal、Gate 3–4 Remote Docker/Compose、Gate 5 Apple `container` discovery/version management、Gate 6 Local Apple Container system/container/image Core、Gate 7 resources/macOS polish，以及 Gate 8 Precision Workbench 原生 UI/UX。
 
 ## 核心原则
 
@@ -38,7 +38,7 @@ Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `
 2. `docs/product/00-product-brief.md`：定位、目标用户和非目标。
 3. `docs/product/01-roadmap.md`：已交付基座和后续 Gates。
 4. `docs/product/02-requirements.md`：六项目标对应的需求与验收。
-5. `docs/design/00-design-system.md`：Precision Workbench 目标设计 source of truth；原生改造状态为 `Planned`，HTML prototype 已验证。
+5. `docs/design/00-design-system.md`：Precision Workbench 原生实现与 HTML prototype 的设计 source of truth；两者均已验证。
 6. `docs/design/prototype/README.md`：可运行 HTML/CSS 参考原型与精选证据。
 7. `docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`：在新 Codex session 启动完整 SwiftUI 改造的 `/goal` prompt。
 8. `docs/engineering/00-architecture.md`：当前架构与四类执行边界。

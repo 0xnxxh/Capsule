@@ -1,12 +1,12 @@
 # Capsule UI/UX Framework — Precision Workbench
 
-状态：Target design `Planned` / HTML prototype `Verified`
+状态：Native implementation `Verified` / HTML prototype `Verified`
 
 版本：1.0
 
-日期：2026-07-12
+日期：2026-07-13
 
-> 本文定义后续 SwiftUI 改造的目标框架，不代表原生应用已经实现。`Implemented`、`Verified` 仍应以仓库代码、测试和 QA 证据为准。
+> 本文是 Gate 8 原生 SwiftUI 实现与后续维护的设计 source of truth。实现状态仍以仓库代码、测试和 `docs/qa/gate8-integration-release-evidence.md` 为准。
 
 ## 1. 结论
 
@@ -18,16 +18,16 @@ Capsule 应采用“Precision Workbench”方向：一个紧凑、可信、面�
 
 ## 2. 设计依据与审计结论
 
-### 2.1 仓库事实
+### 2.1 Gate 8 启动时的仓库事实
 
-- 当前原生应用为 macOS 15+、Swift 6、SwiftPM、SwiftUI。
-- 主界面当前采用三栏 shell，核心数据边界与操作模型已经形成。
-- 当前 UI 大量使用系统默认 `Form`、`Table`、`ContentUnavailableView`、`borderedProminent`、sheet 与 confirmation dialog 外观。
-- 当前 9 个固定暗色 token 不能构成真实 Light 主题；设置中的布尔值只表达“强制 Dark / 跟随系统”，不表达显式 Light。
+- 原生应用为 macOS 15+、Swift 6、SwiftPM、SwiftUI。
+- 主界面采用固定三栏 shell，核心数据边界与操作模型已经形成。
+- UI 大量使用系统默认 `Form`、`Table`、`ContentUnavailableView`、`borderedProminent`、sheet 与 confirmation dialog 外观。
+- 9 个固定暗色 token 不能构成真实 Light 主题；设置中的布尔值只表达“强制 Dark / 跟随系统”，不表达显式 Light。
 - 产品源码没有可工作的 String Catalog、翻译资源或应用内语言选择链路。
-- 当前窗口最小宽度 900px，而三栏最小宽度之和也为 900px，未给分隔条与内容留余量。
-- Local Runtime 当前是一张高密度长滚动页；目标方案将其拆为稳定的上下文导航与同构资源页面。
-- 当前设计文档仍鼓励系统默认控件外观，与本次目标冲突，应由本文取代其视觉与组件规则；安全和执行边界仍以工程与安全文档为准。
+- 窗口最小宽度 900px，而三栏最小宽度之和也为 900px，未给分隔条与内容留余量。
+- Local Runtime 是一张高密度长滚动页；目标方案将其拆为稳定的上下文导航与同构资源页面。
+- 旧设计文档鼓励系统默认控件外观，与本次目标冲突，应由本文取代其视觉与组件规则；安全和执行边界仍以工程与安全文档为准。
 
 ### 2.2 运行时验证发现
 
@@ -605,3 +605,11 @@ npm run dev -- --host 127.0.0.1 --port 4173
 cd docs/design/prototype
 npm run build
 ```
+
+## 17. 原生实现验证
+
+- Semantic Dark/Light/High Contrast tokens、System/Light/Dark preference、English/简体中文 String Catalog 与 shared visible components 已落地。
+- Application Sidebar、Host Rail/Tabs、Local Runtime subnav、table/inspector/drawer/modal 在 760/960/1180/1440 宽度与短窗矩阵通过 packaged 验证。
+- Host/Security、Commands/Terminal、Remote Docker/Compose、Local Runtime、Snippets/Audit/Settings 已迁移到统一 presentation contracts；四条执行边界与 Gate 0–7 Core owner 未改变。
+- 最终审计覆盖 Host、Docker、Local Runtime、Settings、200% text 与 destructive review；共享 modal scrim 一致性问题修复后无未解决 P0/P1/P2。
+- 完整发布、integration、benchmark、runtime cleanup 与残余风险见 `docs/qa/gate8-integration-release-evidence.md`。

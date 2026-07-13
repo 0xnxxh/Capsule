@@ -11,7 +11,7 @@
 
 ## R1. 添加与管理 SSH Server
 
-状态：`Implemented / Verification in progress`
+状态：`Verified`
 
 作为用户，我可以保存 Host 地址、端口、用户名、环境、标签和凭据引用，并编辑或删除 Server。
 
@@ -162,6 +162,23 @@
 - package、module、target、bundle、executable、环境变量和 Application Support 目录使用 Capsule 身份。
 - Capsule 只识别 `CAPSULE_*` 与 `Application Support/Capsule`。
 - 不自动读取或迁移身份切换前的数据、环境变量或 Vault。
+
+## R12. Precision Workbench 原生 UI/UX
+
+状态：`Verified`
+
+作为用户，我可以在一致、响应式、可本地化且可访问的原生 macOS 工作台中完成所有已验证的远端与本地工作流。
+
+验收：
+
+- 核心 visible controls 使用 semantic token 与 Capsule-owned appearance；System/Light/Dark、High Contrast 与 Terminal theme 保持同源。
+- English/简体中文可即时切换；静态文案来自 String Catalog，raw command/path/Host/resource identity 不翻译。
+- 760/960/1180/1440 宽度与 480/600/650/760 短窗无窗口级 overflow、不可达 persistent action 或无出口 overlay。
+- loading、empty、filter-empty、fresh、stale、Last-Known、partial、unsupported、permission denied、failure、drift、executed-unconfirmed 与 outcome-unknown 不混写。
+- overlay 具备 scrim、close/Escape、focus/background isolation；关键 keyboard、stable identifier、Reduced Motion 与 200% text 有直接证据。
+- Gate 0–7 的 immutable request、typed error、runtime truth、secret owner、Audit/redaction、timeout/cancellation、cleanup 与四条执行边界不回归。
+
+实现证据：八个有序 child 的独立 evidence 与 `docs/qa/gate8-integration-release-evidence.md`。
 
 ## 共同错误与安全合同
 

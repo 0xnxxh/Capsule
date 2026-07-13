@@ -1,7 +1,7 @@
 # 产品简报
 
 状态：Active
-最后更新：2026-07-12
+最后更新：2026-07-13
 
 ## 一句话定位
 
@@ -37,7 +37,7 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 
 
 当前 `Verified`：
 
-- Host CRUD 与三栏工作台。
+- Host CRUD 与响应式 Precision Workbench。
 - Capsule Encrypted Credential Vault。
 - Password、OpenSSH Ed25519 private key、protected private key 三种 authentication。
 - Known Host first-use/reject/changed-key。
@@ -52,6 +52,7 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：通过 SSH 
 - 本地 Apple `container` discovery、official signed installer plan/handoff、truthful outcome 与 Local Runtime UI。
 - 本地 Apple `container` system service、containers 与 images typed read/mutation、streaming 与 truthful outcomes。
 - 本地 Apple `container` volumes/networks、registry credential identity/login/logout、authenticated loopback image transfer、Dashboard、redacted Local Runtime History、Diagnostics、typed presets 与 macOS menu/handoff polish。
+- System/Light/Dark、English/简体中文、760–1440px adaptive shell、统一 Capsule visible components、truth/failure/review/outcome surfaces、200% text 与关键辅助功能路径。
 
 ## 目标用户
 

@@ -1,7 +1,7 @@
 # Capsule 上下文与术语
 
 状态：Active
-最后更新：2026-07-12
+最后更新：2026-07-13
 
 ## 产品边界
 
@@ -13,7 +13,7 @@ Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理�
 - `Implemented / Verified`：Local Apple `container` discovery 与版本管理。
 - `Implemented / Verified`：Local Apple Container system、container 与 image core。
 - `Implemented / Verified`：Local volumes/networks、registry credential management、Dashboard、Local Runtime History、Diagnostics 与 macOS polish。
-- `Planned`：Gate 8 Precision Workbench 原生 UI/UX 改造；目标规范与 HTML/CSS prototype 已验证，但 SwiftUI 尚未实现。
+- `Implemented / Verified`：Gate 8 Precision Workbench 原生 UI/UX；semantic appearance、应用内 English/简体中文、响应式 shell、统一状态/复核 surface 与可访问性发布矩阵已通过。
 - 不安装远端 agent，不默认开启 Docker TCP API，不自动提升远端权限。
 - Kubernetes、企业 RBAC、云同步和多租户不属于近期范围；Docker Compose 是远端 Docker 工作流的明确目标。
 

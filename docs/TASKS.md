@@ -4,9 +4,9 @@
 
 ## 当前任务：Gate 8 Precision Workbench UI/UX Redesign
 
-状态：In progress / Integration & Release QA next
-Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
-当前 child：`.trellis/tasks/07-12-gate8-tools-settings/`
+状态：Completed / Verified / Archived
+Trellis parent：`.trellis/tasks/archive/2026-07/07-12-gate8-precision-workbench-ui-ux/`
+Integration child：`.trellis/tasks/archive/2026-07/07-12-gate8-integration-release-qa/`
 
 - [x] 建立 Gate 8 parent 与 8 个有序 child tasks，并为每个任务写入 `prd.md`、`design.md`、`implement.md`。
 - [x] 使用隔离 `CAPSULE_DATA_DIR` 启动当前原生应用，捕获 1220×760 empty workspace 与 Settings 基线；未连接真实 Host 或修改 runtime。
@@ -19,9 +19,9 @@ Trellis parent：`.trellis/tasks/07-12-gate8-precision-workbench-ui-ux/`
 - [x] Child 5 — Remote Docker/Compose：响应式 typed resource tables/inspectors、能力与 Last-Known/error 状态、mutation impact/review/outcome、双版本 Docker/Compose integration、全量 release gate 与视觉证据已通过。
 - [x] Child 6 — Local Runtime：九个 domain 的 typed workbench、filter/table/inspector、Last-Known/failure、mutation/update review、English/简体中文、controlled Apple runtime/package parity 与同状态 Design QA 已通过。
 - [x] Child 7 — Tools & Settings：Snippet library/editor、Global/Host Audit、四区 Settings、真实 preference/backup/Vault/Audit owner、双语/响应式/packaged Design QA 与安全回归已通过。
-- [ ] Child 8 — Integration & Release QA；完成最终主题/语言/尺寸/状态/accessibility/release 矩阵与 parent 验收。
+- [x] Child 8 — Integration & Release QA：最终主题/语言/尺寸/状态/accessibility/release 矩阵、Gate 0–7 回归、runtime cleanup、无 P0/P1/P2 设计审计与权威文档收敛均已通过。
 
-约束：Gate 8 当前仍未验证；不得把设计目标或 child planning 写成 `Implemented`/`Verified`。默认不新增依赖、不修改 metadata schema、不执行真实远端或生产 runtime mutation。
+约束结果：未新增依赖、未修改 metadata schema、未执行真实生产远端 mutation；所有真实本地 runtime 验证使用受控 fixture 并恢复原状态。
 
 ## 已完成：Precision Workbench UI/UX Redesign Baseline
 
@@ -155,8 +155,8 @@ Trellis parent task：`.trellis/tasks/archive/2026-07/07-12-gate5-apple-containe
 
 ## Review
 
-完成情况：Gate 0–7 已验证；Gate 7 实现提交与 parent/children task archive 已完成。
+完成情况：Gate 0–8 已验证；Gate 8 work commit 与 child/parent archive 在本轮收尾，全部未 push。
 
-遗留问题：Gate 6 与 Gate 7 均未 push。
+遗留问题：所有 Gate 8 commits 均未 push；notarization 仍是 1.0 条件。
 
-完成门：Gate 7 evidence、全部发布验证、实现提交 `475d738` 与 task archive 已完成；未 push。
+完成门：Gate 8 evidence、全部发布验证、八个 child 与 parent task archive 完成；未 push。

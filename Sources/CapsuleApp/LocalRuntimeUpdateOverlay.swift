@@ -185,10 +185,14 @@ struct LocalRuntimeUpdateOverlay: View {
         .frame(width: 720, height: 620)
     }
 
-    private func overlay<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ZStack {
-            theme.palette.appBackground.color.opacity(0.76).ignoresSafeArea()
-            content().shadow(radius: 22).padding(CapsuleSpacing.lg)
+    private func overlay<Content: View>(
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        CapsuleModalScrim(
+            opacity: 0.76,
+            identifier: "local-runtime-update-overlay"
+        ) {
+            content()
         }
     }
 

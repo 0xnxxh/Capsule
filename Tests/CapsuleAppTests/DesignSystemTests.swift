@@ -57,6 +57,22 @@ final class DesignSystemTests: XCTestCase {
         XCTAssertNotEqual(light.info, light.accent)
     }
 
+    func testHighContrastPalettesStrengthenBordersAndSecondaryText() {
+        let dark = CapsulePalette.resolve(
+            colorScheme: .dark,
+            contrast: .increased
+        )
+        let light = CapsulePalette.resolve(
+            colorScheme: .light,
+            contrast: .increased
+        )
+
+        XCTAssertEqual(dark, .darkHighContrast)
+        XCTAssertEqual(light, .lightHighContrast)
+        XCTAssertNotEqual(dark.defaultBorder, CapsulePalette.dark.defaultBorder)
+        XCTAssertNotEqual(light.secondaryText, CapsulePalette.light.secondaryText)
+    }
+
     func testTerminalThemesKeepANSIRolesDistinct() {
         for theme in [TerminalTheme.dark, .light] {
             let payload = theme.payload
@@ -87,6 +103,29 @@ final class DesignSystemTests: XCTestCase {
         XCTAssertEqual(fixture.defaultWidth, 760)
         XCTAssertEqual(fixture.defaultHeight, 480)
         XCTAssertEqual(fixture.dynamicTypeSize, .accessibility1)
+    }
+
+    func testSharedMotionAndModalContractsAreCentralized() throws {
+        let controls = try source(named: "DesignSystem/CapsuleControls.swift")
+        let surfaces = try source(named: "DesignSystem/CapsuleSurfaces.swift")
+        let overlays = try [
+            "CommandSnippetViews.swift",
+            "AuditSettingsViews.swift",
+            "TerminalView.swift",
+            "RemoteDockerMutationStatusView.swift",
+            "LocalRuntimeActionView.swift",
+            "LocalRuntimeUpdateOverlay.swift",
+            "SecuritySheets.swift"
+        ].map(source(named:)).joined(separator: "\n")
+
+        XCTAssertTrue(controls.contains("accessibilityReduceMotion"))
+        XCTAssertTrue(controls.contains("reduceMotion ? nil"))
+        XCTAssertTrue(surfaces.contains("struct CapsuleModalScrim"))
+        XCTAssertFalse(overlays.contains("Color.black.opacity("))
+        XCTAssertGreaterThanOrEqual(
+            overlays.components(separatedBy: "CapsuleModalScrim(").count - 1,
+            9
+        )
     }
 
     func testSharedCopyResolvesEnglishAndSimplifiedChinese() {
@@ -173,5 +212,14 @@ final class DesignSystemTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+    }
+
+    private func source(named name: String) throws -> String {
+        try String(
+            contentsOf: repositoryRoot.appendingPathComponent(
+                "Sources/CapsuleApp/\(name)"
+            ),
+            encoding: .utf8
+        )
     }
 }

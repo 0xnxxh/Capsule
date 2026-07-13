@@ -1,7 +1,7 @@
 # Capsule 验证与发布证据
 
-状态：SSH MVP-0、Gate 0–7 Verified
-最后更新：2026-07-12
+状态：SSH MVP-0、Gate 0–8 Verified
+最后更新：2026-07-13
 
 ## 原则
 
@@ -154,6 +154,33 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-design-foundation-evidence.md`。
 
+## Gate 8 Responsive Shell
+
+状态：`Verified / Archived`
+
+- Application Sidebar、Host Rail/Header/Tabs 与 Local Runtime subnav 在 760/960/1180/1440
+  宽度按同一 breakpoint projection 切换 split、rail、drawer 与 overlay inspector。
+- 480/600/650/760 短窗保持内容滚动、modal footer 与 exit model 可达；无窗口级横向
+  overflow。
+- `Command-K`、`Command-R`、`Command-.`、Escape、drawer focus/return、AX labels 与 stable
+  identifiers 有 presentation/source-policy 与 packaged UI 证据。
+
+完整证据：`docs/qa/gate8-responsive-shell-evidence.md`。
+
+## Gate 8 Hosts & Security
+
+状态：`Verified / Archived`
+
+- Host overview/editor、Vault、Known Host、passphrase、Host deletion 与 metadata/Vault
+  backup/restore 使用 shared Capsule surfaces，fresh/stale/Last-Known/offline/never/loading/
+  filter-empty 互不混写。
+- credential、trust、typed error、Audit 与 staged atomic persistence owner 未移动到 View；
+  locked/wrong/damaged/missing 和 changed-key 继续 fail closed。
+- focused/full unit、真实 SSH security regression、package/sign/isolated launch 与 packaged
+  同状态 Design QA 已通过。
+
+完整证据：`docs/qa/gate8-hosts-security-evidence.md`。
+
 ## Gate 8 Commands & Terminal
 
 状态：`Verified / Archived`
@@ -222,10 +249,26 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-tools-settings-evidence.md`。
 
+## Gate 8 Integration & Release QA
+
+状态：`Verified / Archived`
+
+- Core 364 / App 105 全量 unit 通过；clean build、source/secret scan、package、plist、
+  codesign 与 isolated launch 通过。
+- 完整 SSH/Command/PTTY/Docker 24+27/Compose 2.24+2.32 integration 通过；Apple
+  runtime Gate 5–7 controlled lanes、inventory/service/Keychain restoration 与零残留通过。
+- 20 Host benchmark 连续两次通过：round p95 1132.7415 ms 与 1126.092625 ms。
+- 最终同状态设计/可访问性审计覆盖 Host、Docker、Local Runtime、Settings、200% text
+  与 destructive review；共享 modal scrim P2 修复后无未解决 P0/P1/P2。
+- 四条执行边界、runtime-only truth、immutable request、drift、redaction、timeout/
+  cancellation 与 cleanup 合同无回归。
+
+完整证据：`docs/qa/gate8-integration-release-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
-- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command、Command Snippets、Interactive SSH Terminal、Remote Docker Read/Mutation 与 Local Apple Container Gate 5–7。
+- `Verified` 当前用于 Host/Vault/trust/probe/Audit、单 Host Remote Command、Command Snippets、Interactive SSH Terminal、Remote Docker Read/Mutation、Local Apple Container Gate 5–7 与 Gate 8 Precision Workbench 原生 UI/UX。
 - 正式文档不得继续把 Remote Host、Compose 或 Apple `container` version update 写为产品非目标。
 - Remote Docker/Compose 与 Local Apple Container 不得写成共享 adapter/resource model。
 

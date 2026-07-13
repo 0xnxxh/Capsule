@@ -1,7 +1,7 @@
 # Capsule 路线图
 
 状态：Active
-最后更新：2026-07-11
+最后更新：2026-07-13
 
 ## 交付原则
 
@@ -13,7 +13,7 @@
 
 ## 已完成：MVP-0 Safe Host Visibility
 
-状态：`Implemented / Verification in progress`
+状态：`Verified`
 
 范围：SwiftUI app、Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、只读 Linux probe、Host Snapshot、Last-Known View、Audit、Settings、package/launch。
 
@@ -110,6 +110,16 @@ Apple `container` CLI 当前仅用于创建受控 Linux SSH test fixture，不�
 范围：volumes、networks、registries、dependency hints、Dashboard、redacted Local Runtime History、Diagnostics export、keyboard/menu commands、accessibility、Finder/Terminal integration、saved presets。
 
 出口：in-use/builtin resource 在 dispatch 前阻断；registry secret 不进入 argv/environment/preview/Audit/History/logs/Diagnostics/metadata；受控真实 CLI、临时 Keychain 恢复、完整发布矩阵和 packaged UI parity 已通过。证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`。
+
+## Gate 8：Precision Workbench UI/UX Redesign
+
+状态：`Verified`
+
+目标：在不改变 Gate 0–7 domain/security/runtime owner 的前提下，统一 Capsule 的视觉、交互、响应式、主题、本地化与辅助功能合同。
+
+已验证：semantic System/Light/Dark/High Contrast、English/简体中文 String Catalog、760/960/1180/1440 adaptive shell、Host/Security、Commands/Terminal、Remote Docker/Compose、Local Runtime、Snippets/Audit/Settings、shared destructive review/modal、200% text、Reduced Motion 与 packaged UI comparison。完整 Core/App unit、controlled integration、benchmark、secret scan、package/plist/codesign/isolated launch 和 runtime cleanup 均通过；无未解决 P0/P1/P2。
+
+证据：`docs/qa/gate8-integration-release-evidence.md`。
 
 ## 1.0 条件
 

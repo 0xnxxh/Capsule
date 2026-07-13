@@ -309,13 +309,11 @@ private struct TerminalSessionView: View {
 
     private func reviewScrim<Content: View>(
         identifier: String,
-        @ViewBuilder content: () -> Content
+        @ViewBuilder content: @escaping () -> Content
     ) -> some View {
-        ZStack {
-            Color.black.opacity(0.6).ignoresSafeArea()
-            content().padding(CapsuleSpacing.lg)
+        CapsuleModalScrim(opacity: 0.6, identifier: identifier) {
+            content()
         }
-        .accessibilityIdentifier(identifier)
     }
 
     private func reviewFact(_ key: String, _ value: String) -> some View {

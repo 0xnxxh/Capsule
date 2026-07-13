@@ -182,8 +182,10 @@ struct VaultSheet: View {
     }
 
     private var restoreReview: some View {
-        ZStack {
-            Color.black.opacity(0.58).ignoresSafeArea()
+        CapsuleModalScrim(
+            opacity: 0.58,
+            identifier: "vault.restore.review"
+        ) {
             CapsuleMessageModal(
                 symbol: "lock.rotation",
                 title: copy("vault.restore.title"),
@@ -194,9 +196,7 @@ struct VaultSheet: View {
                 confirm: restoreVault,
                 cancel: { pendingVaultRestore = nil }
             )
-            .padding(CapsuleSpacing.lg)
         }
-        .accessibilityIdentifier("vault.restore.review")
     }
 
     private func secureField(

@@ -335,6 +335,78 @@ let seconds = LocalRuntimeMetrics.cpuSeconds(usageMicroseconds: usage)
 Task { await model.executeLocalRuntimeResourceAction(...) }
 ```
 
+## Scenario: Shared modal scrim with feature-owned interaction
+
+### 1. Scope / Trigger
+
+- Trigger: adding or changing an in-window modal, review, destructive action,
+  outcome overlay, restore flow, or terminal paste/handoff overlay.
+
+### 2. Signatures
+
+- `CapsuleModalScrim(content:)`
+- Feature-owned modal content such as `CapsuleModal`, `CapsuleMessageModal`,
+  `RemoteDockerMutationStatusView`, `LocalRuntimeActionView`, or
+  `LocalRuntimeUpdateOverlay`.
+
+### 3. Contracts
+
+- `CapsuleModalScrim` owns only shared presentation: semantic theme, opacity,
+  safe-area coverage, shadow, outer padding, and stable scrim identifier.
+- The feature remains the owner of focus target/trap/return, Escape/default/
+  cancel actions, hit-testing and accessibility background isolation, immutable
+  request/plan binding, dispatch, and cleanup.
+- New feature overlays must compose the shared scrim instead of copying
+  `Color.black.opacity(...).ignoresSafeArea()` and modal chrome.
+- Sharing the scrim must not merge feature-specific modal content or create a
+  generic execution/review coordinator.
+
+### 4. Validation & Error Matrix
+
+- missing shared scrim -> source-policy failure; fix before visual approval.
+- shared scrim but background still interactive/exposed -> feature isolation
+  failure; the scrim does not silently compensate.
+- Escape/default/cancel behavior missing -> feature contract failure.
+- theme/high-contrast/reduced-motion projection changes -> design-system tests
+  and affected packaged flow must be rerun.
+
+### 5. Good/Base/Bad Cases
+
+- Good: Docker review, Vault restore, Terminal paste, and Local Runtime update
+  share one scrim while keeping distinct focus and execution owners.
+- Base: a non-modal inspector does not use the modal scrim.
+- Bad: each overlay copies its own black opacity/padding, or one universal modal
+  starts owning every feature's confirmation and dispatch.
+
+### 6. Tests Required
+
+- Source-policy assertion that all owned modal overlays compose
+  `CapsuleModalScrim` and no duplicate scrim literals remain.
+- High Contrast and Reduced Motion resolution tests.
+- Affected feature tests for Escape/default/cancel, focus/background isolation,
+  immutable binding, and truthful outcomes.
+- Packaged destructive-review recapture after a shared presentation change.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+ZStack {
+    Color.black.opacity(0.5).ignoresSafeArea()
+    FeatureReview(plan: plan)
+        .padding(24)
+}
+```
+
+#### Correct
+
+```swift
+CapsuleModalScrim {
+    FeatureReview(plan: plan) // feature still owns focus, cancel, and execution
+}
+```
+
 > How components are built in this project.
 
 ---
