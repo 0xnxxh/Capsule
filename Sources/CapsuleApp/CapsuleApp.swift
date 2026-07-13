@@ -33,6 +33,16 @@ struct CapsuleApp: App {
                 appModel.startupBlocker = "Capsule could not create the controlled Local Runtime UI fixture."
                 appModel.isReady = true
             }
+        } else if fixture.kind == .tools {
+            do {
+                try ToolsUIFixture.applyIfEnabled(
+                    to: appModel,
+                    environment: environment
+                )
+            } catch {
+                appModel.startupBlocker = "Capsule could not create the controlled Tools UI fixture."
+                appModel.isReady = true
+            }
         }
         _model = StateObject(wrappedValue: appModel)
         visualFixture = fixture
@@ -178,16 +188,31 @@ struct VisualUIFixtureConfiguration {
         case none
         case remoteDocker
         case localRuntime
+        case tools
     }
 
     let kind: Kind
     let appearance: AppearanceMode
     let language: AppLanguage
+    let toolsState: ToolsUIFixtureState
 
     var isEnabled: Bool { kind != .none }
 
     init(environment: [String: String]) {
-        if environment["CAPSULE_LOCAL_RUNTIME_UI_FIXTURE"] == "1" {
+        if environment["CAPSULE_TOOLS_UI_FIXTURE"] == "1" {
+            kind = .tools
+            appearance = AppearanceMode(
+                storedValue: environment["CAPSULE_TOOLS_UI_THEME"]
+                    ?? AppearanceMode.dark.rawValue
+            )
+            language = AppLanguage(
+                storedValue: environment["CAPSULE_TOOLS_UI_LANGUAGE"]
+                    ?? AppLanguage.english.rawValue
+            )
+            toolsState = ToolsUIFixtureState(
+                environmentValue: environment["CAPSULE_TOOLS_UI_STATE"]
+            )
+        } else if environment["CAPSULE_LOCAL_RUNTIME_UI_FIXTURE"] == "1" {
             kind = .localRuntime
             appearance = AppearanceMode(
                 storedValue: environment["CAPSULE_LOCAL_RUNTIME_UI_THEME"]
@@ -197,6 +222,7 @@ struct VisualUIFixtureConfiguration {
                 storedValue: environment["CAPSULE_LOCAL_RUNTIME_UI_LANGUAGE"]
                     ?? AppLanguage.english.rawValue
             )
+            toolsState = .settings
         } else if environment["CAPSULE_REMOTE_DOCKER_UI_FIXTURE"] == "1" {
             kind = .remoteDocker
             appearance = AppearanceMode(
@@ -207,10 +233,12 @@ struct VisualUIFixtureConfiguration {
                 storedValue: environment["CAPSULE_REMOTE_DOCKER_UI_LANGUAGE"]
                     ?? AppLanguage.english.rawValue
             )
+            toolsState = .settings
         } else {
             kind = .none
             appearance = .system
             language = .system
+            toolsState = .settings
         }
     }
 

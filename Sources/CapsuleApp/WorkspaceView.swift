@@ -276,7 +276,11 @@ struct WorkspaceView: View {
             return AnyView(AuditLogView(model: model))
         case .settings:
             return AnyView(
-                SettingsView(model: model, showingVault: $showingVault)
+                SettingsView(
+                    model: model,
+                    showingVault: $showingVault,
+                    initialSection: visualFixture.toolsState.settingsSection
+                )
             )
         case .allHosts, .unhealthy:
             return hostDetail(layout: layout)

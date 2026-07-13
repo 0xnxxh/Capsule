@@ -203,6 +203,25 @@ Gate 7 完整证据：`docs/qa/gate7-local-resources-macos-polish-evidence.md`�
 
 完整证据：`docs/qa/gate8-local-runtime-evidence.md`。
 
+## Gate 8 Tools & Settings
+
+状态：`Verified / Archived`
+
+- Command Snippets library/editor 使用 typed risk/environment/variable 定义、搜索筛选、
+  split/overlay inspector、删除复核与 shared editor；timeout 明确为执行请求阶段选择，
+  secret variable 不允许默认值且不进入显示、Audit 或 metadata execution history。
+- Global/Host Audit 只消费 redacted `AuditRecord`，提供 summary/outcome/kind/Host scope，
+  empty/filter-empty 与 global clear review；不展示或导出原始命令、输出、终端数据或密钥。
+- Settings General/Security/Local Data/Terminal 四区导航完整；appearance/language、probe
+  timeout、Vault manage/lock、metadata export/restore 和 Audit clear 绑定真实操作。
+- Background refresh、Known Host fail-closed、5,000-row terminal scrollback、theme mapping、
+  paste review/64 KiB limit 与 transcript non-persistence 是固定合同，只读展示而非假开关。
+- focused security/persistence/backup regressions、全量 unit、clean build、secret scan、release
+  package、plist、codesign、isolated launch 与 Dark/Light、English/简体中文、1280/760px
+  packaged 原型 comparison 已通过；无未解决 P0/P1/P2。
+
+完整证据：`docs/qa/gate8-tools-settings-evidence.md`。
+
 ## 文档一致性检查
 
 - 六项用户目标在 product brief、requirements、roadmap、PLAN/TASKS 中均可定位。
