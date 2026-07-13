@@ -1,190 +1,95 @@
-# Capsule 安全与隐私策略
+# Capsule 安全策略
 
-状态：Gate 0–8 Verified
+状态：Active
 最后更新：2026-07-13
+职责：定义生产实现必须保持的 trust、secret、execution、storage 和 verification 边界。
 
-## 核心原则
+## 安全目标
 
-- 默认本地处理，不上传 Host、IP、username、路径、命令输出、probe output 或 credential material。
-- 失败显式暴露，禁止 silent fallback、mock success 和无证据 optimistic state。
-- Secret 的 owner 必须统一 redaction，不能依赖每个 view 自行清理。
-- Remote Command、Interactive SSH Terminal、Remote Docker/Compose 与 Local Runtime 是不同 execution/trust boundary，不能混用权限或错误模型。
-- Destructive action 必须在执行前展示对象、命令或影响范围。
-- Apple `container` 安装/更新必须验证来源、显示版本与影响并由用户确认，禁止静默自动更新。
+- Secret 只在必要 owner 和最短生命周期内存在。
+- 每个操作绑定明确 target、identity、capability 和 user intent。
+- 错误和不确定性显式暴露；禁止 silent fallback、mock success 和虚假 rollback。
+- Runtime CLI 是资源真值；缓存不能绕过 fresh validation。
+- Timeout/cancel 返回后不遗留 owned process、transport、channel 或 secret pipe。
 
-## Capsule 身份与旧数据
+## Secret 分类与 owner
 
-- Capsule 只读取 `CAPSULE_*`、`Application Support/Capsule` 和 `capsule-vault`。
-- 不探测身份切换前的路径、变量或 Vault，不提供兼容 fallback。
-- Capsule 不删除旧数据；旧数据导入若未来需要，必须是用户显式触发、可预览、可回滚的独立流程。
+| Secret | Owner | 禁止位置 |
+|---|---|---|
+| Vault master password | 当前解锁流程内存 | metadata、日志、Audit、持久化 token |
+| SSH password/private key/passphrase | Capsule Encrypted Credential Vault | Host metadata、Audit、History、默认 backup |
+| 一次性 unsaved passphrase | 当前 View/request | async mutable state、持久化、日志 |
+| Apple registry password/token | Apple CLI Keychain；Capsule typed stdin handoff | Capsule Vault、argv、environment、preview、result、History |
+
+禁止 hard-code secret、private key、token 或 canary 到产品源码/资源/diff。
 
 ## Encrypted Credential Vault
 
-当前 SSH password、private key 和可选保存的 passphrase 只能进入 Capsule Encrypted Credential Vault。
+- Argon2id 1.3 + XChaCha20-Poly1305-IETF，随机 salt/nonce，versioned envelope 和 AAD。
+- Master password 和等价 unlock material 不持久化。
+- Unknown format、KDF 越界、authentication failure 或 decode failure 显式 damaged/wrong-password，不 silent migrate。
+- Vault 与 metadata 使用 `0600` 文件、同目录 staged write、fsync/atomic replacement。
+- Restore 在写入前验证 envelope、KDF、UUID 和 credential kind；失败不改变旧状态。
 
-强制要求：
+## SSH Trust 与 Authentication
 
-- 独立 master password；不得持久化 master password、等价 token 或可复用 derived key。
-- App 重启后 locked；不使用 Apple Keychain 自动解锁。
-- Argon2id、每 Vault random salt、authenticated encryption、random nonce 和 versioned parameters。
-- Owner-only `0700` directory / `0600` file permission、atomic write、authentication/corruption detection。
-- wrong password、locked、damaged、missing credential 分别失败。
-- secret 只在 authentication 所需最短生命周期存在；Lock Now 后旧引用不可继续认证。
-- UI、debug log、Audit、crash report、fixture 和默认 export 不含 secret。
-- Change Master Password 失败必须保持原 Vault 可解锁。
-- 默认 metadata backup 不含 password、private key、passphrase、master password、derived key 或 Vault ciphertext。
-- Encrypted Vault backup 是独立显式 artifact；restore 必须在 Argon2 前校验 KDF 范围，并校验 checksum/authenticated metadata、master password、payload version、reference UUID 与 credential kind，失败保持当前 bytes/in-memory state，成功后 locked。
+- 每次 dispatch 前重新读取 current Host、Credential 和 Known Host。
+- 首次 key 由用户确认；changed key 阻断；不得 auto-accept。
+- 不新增 Keychain 或 `ssh-agent` silent fallback。
+- 认证/Trust resume 必须绑定原 immutable request；Host edit/delete、Vault lock、restore 和 shutdown 取消相关 operation。
 
-## SSH Authentication 与 Known Host
+## Remote Command 与 Terminal
 
-- 必须真实支持 password、OpenSSH Ed25519 key、protected OpenSSH Ed25519 key。
-- 三条路径共享 trust、timeout、cancellation、redaction 和 Audit 合同。
-- Private key/passphrase 不写临时明文文件。
-- 首次 key 显示 fingerprint；reject 中止；changed key 默认阻断。
-- `ssh-agent` 不能作为必需路径缺失时的 fallback。
+- Remote Command preview 与 actual request 同源，输出 bounded，stdout/stderr/status/duration 分离。
+- Start Audit 失败阻止发送；terminal Audit 不含命令、变量、输出或 secret。
+- PTY 与 one-shot exec 分离。
+- Terminal transcript/input/output 默认不持久化；offline emulator 拒绝 network/navigation/new-window/link side effect。
+- Paste/control input 经过 native policy；resize、backpressure、watchdog 和 cleanup 必须可测试。
 
-## Remote Probe
+## Remote Docker/Compose
 
-- 只运行编译时 allowlisted read-only command。
-- 每次执行有 timeout、output bound、parser、captured fields 和 retention rule。
-- 不采集 home、environment、process arguments 等未声明敏感内容。
-- parse failure 显示 unknown；raw output 不持久化或上传。
-- success requires explicit remote exit `0`; stderr、non-zero exit、missing exit status 和 oversized output 均 fail closed。
-- scene inactive、Vault lock、Host delete、restore 或 model shutdown 必须取消 queued/running probe 并关闭 transport/session。
-- start/success/failure 写 Audit。
+- 只通过已验证 Host SSH transport 和 typed adapter，不使用 Docker TCP API。
+- UI 不构造 command；adapter 拥有 version/capability/parser/rendering。
+- 禁止 auto sudo、chmod socket、修改 group、安装 Docker/Compose 或 legacy silent fallback。
+- Mutation 必须经过 plan、impact confirmation、drift check 和 post-action truth。
+- Cancellation/timeout 若可能已 dispatch，结果为 unconfirmed/unknown，不宣称 rollback。
 
-## Remote Command 与 Command Snippet
+## Local Process 与 Apple container
 
-状态：`Implemented / Verified`
+- 只运行 absolute executable URL + argv + allowlisted environment。
+- 禁止 `/bin/sh -c`、PATH launcher、完整环境继承、generic stdin/PTY。
+- 输出、timeout、termination 和 cleanup 有界且 typed。
+- Apple install/update 只接受 allowlisted official metadata/asset/digest/signature；Capsule 不收集管理员密码，不运行 silent sudo。
+- System Installer handoff 不等于 update success；必须重新读取 binary/version/service truth。
 
-一次性 Remote Command 与 Command Snippet 当前执行合同：
+## Registry Secret Boundary
 
-- Host、渲染后 command、operation summary、risk 和 environment restriction。
-- preview 与实际发送内容同源。
-- timeout、cancellation、concurrency。
-- stdout/stderr/exit status、output bound 和 retention。
-- redaction 与 Audit fields。
-- high-risk confirmation 和 environment restriction。
-- command `1...16 KiB`、timeout `1...900` 秒（默认 120）、stdout/stderr 各默认 1 MiB、combined 默认 2 MiB。
-- secret variable 禁止 default/persistence；renderer 同时产生 actual 与 redacted display command，UI 只展示后者。
-- one-time private-key passphrase 必须在创建 async task 前复制到 immutable handoff，并同步清空 UI field；trust state 不保留 secret，需要时再次显式询问。
-- request/result 不进入 metadata；Audit 只保存 request/snippet UUID、risk、environment、policy、exit/failure code 和 duration。
-- start Audit 失败阻止执行；terminal Audit 失败保留远端结果并显式告警。
-- cancellation 等待 child session、transport 与终态 Audit；Host edit/delete、Vault lock、restore 和 shutdown 不允许迟到写入。
+- Apple CLI Keychain 是 registry secret 唯一 owner。
+- `LocalRegistrySecretInputRunner` 只接受 typed login request；spawn 后写入 child stdin 并立即关闭。
+- Secret 不进入 argv、environment、error、preview、result、Audit、History、Diagnostics、metadata、backup、fixture evidence。
+- Logout 在 dispatch 前要求 endpoint/account identity 精确匹配。
+- 真实 authenticated integration 仅允许 loopback registry + 独立临时 Keychain，并完整恢复 default/search-list。
 
-禁止把自由文本命令当成 typed Docker action 绕过资源影响预览；禁止默认批量 Host mutation。
+## Runtime Truth 与 Mutation
 
-## Interactive SSH Terminal
+- Remote Docker 和 Local Runtime snapshot 携带 target、CLI/capability identity、`sampledAt`、availability 和 issue。
+- Preview/confirmation 后重新验证 target、binary、service、resource、dependency 和 credential identity。
+- Exit 0 不自动表示 verified；结果使用 typed outcome。
+- Post-refresh failure 可以保留旧 snapshot，但必须显示 truth 未重新确认。
 
-状态：`Verified`
+## Audit、History 与 Diagnostics
 
-- PTY session 必须绑定可见 Host identity，关闭窗口必须终止或明确保留 session。
-- paste 多行或包含控制字符时提供安全提示；不得自动执行剪贴板内容。
-- terminal stream 设置 backpressure/内存边界，不默认写入 Audit 或 Command History 原文。
-- trust、credential、disconnect、remote exit 和 local cancel 分别报告。
-- 不在 terminal transcript 中做不可靠的 secret 猜测后宣称已安全记录；默认不持久化 transcript。
-- remote terminal output 是不可信输入，禁止触发本地 clipboard、navigation、notification、file/shared-memory read、process 或 network side effect。
-- Approved emulator 必须离线、固定版本/checksum/license，并运行于拒绝 navigation/network/logging 的 locked-down WebKit boundary；见 Accepted `docs/adr/0002-offline-terminal-emulation.md`。
-- paste 必须在 emulator 默认处理前进入 native confirmation policy；确认后 exact bytes 且不得自动追加 Enter。
-- keepalive 不能通过写 shell 字节或隐藏 exec 模拟；失败与普通 network disconnect 分开建模，无法真实验证的 transport limitation 必须显式记录。
+- Audit 记录安全/生命周期事件；History 记录 redacted Local Runtime action；两者不混用。
+- 禁止保存 raw command、argv、stdin、stdout/stderr、Terminal transcript、inspect JSON 或 secret。
+- Diagnostics 是用户显式导出的 versioned privacy-safe JSON，排除 Host/IP/username/path 和 raw payload。
 
-## Remote Docker 与 Compose
+## 文件与输入安全
 
-状态：Gate 3 Read `Verified`；Gate 4 Mutation `Verified`
+- 数据目录/文件保持 `0700`/`0600`。
+- 所有外部/用户输入在 owner 边界校验；command/path 不通过 shell interpolation。
+- 文件 restore、build context 和 export 校验路径逃逸、symlink、size、schema 和 identity。
+- Failed write/restore 不创建空库、旧路径 fallback 或部分提交。
 
-- 通过已验证的 Host SSH transport 执行，不默认暴露或连接 Docker TCP API。
-- capability detection 分开报告 binary missing、daemon unavailable、permission denied、Engine/Compose version unsupported。
-- UI 只能触发 adapter 生成的 typed Docker/Compose action，不能自行拼接 shell string。
-- 每次 action 必须携带 Host ID 和 resource identity，避免跨 Host 误操作。
-- image mutation identity 包含 exact repository reference；同 digest aliases 不合并为一个 destructive target，remove 发送并验证所确认的 `repository:tag`。
-- 每个 sampled result/resource 携带 `sampledAt` 与 capability schema/version；UI 始终显示当前 Host identity。
-- 只读 snapshot 仅保存在内存，failure 保留 Last-Known 但显式标记 stale/error；空成功不能冒充 failure，failure 不能冒充空成功。
-- 所有 read 都有 timeout、cancellation、output bound 与 tracked-resource cleanup；failure taxonomy 区分 Docker domain 与 SSH trust/credential/transport outcome。
-- mutation preview、confirmation 与执行绑定同一 immutable typed request/impact；发送前重新验证 Host/credential/known-host/capability/target/dependencies/config/rendered command，drift 必须阻止。
-- mutation 后禁止 optimistic cache write；重新查询 CLI truth，并分开报告 not dispatched、verified、executed but unconfirmed 与 outcome unknown。
-- cancellation 不宣称 rollback；可能已 dispatch 时尝试安全 refresh。Container exec 只支持 non-interactive executable + argv；interactive 模式仍按独立 PTY/session 合同处理。
-- Compose `down`、remove volumes、recreate、prune 和 force remove 必须展示 project、services、containers、networks、volumes 与数据丢失风险。
-- elevated mutation review 必须同时确认 exact Host/target/impact/plan 与不可逆或数据丢失警告；复核层打开时背景资源表和 Inspector 不得继续接收输入或暴露到辅助功能导航。
-- 禁止自动安装 Docker/Compose、修改 socket permission、加入 `docker` group 或使用 `sudo` fallback。
+## 发布安全门
 
-## Local Runtime ProcessRunner
-
-状态：Gate 5–7 `Verified`
-
-- 使用固定 executable + argv，不通过 `/bin/sh -c` 拼接用户输入。
-- 明确可传递的 environment allowlist；默认不继承无关 secret-bearing variables。
-- stdout/stderr 有大小上限或 streaming backpressure。
-- timeout/cancellation 必须终止子进程并报告真实 termination status。
-- preview 与 execution 来自同一个 typed command model。
-- Local Runtime History 只保存 typed action、redacted target、time 与 five-outcome result；不保存 argv、stdin、stdout/stderr、inspect JSON、registry password/token 或 secret-looking env value。
-- 普通 `LocalProcessRunner` 继续禁止 stdin。Registry login 仅使用固定 typed one-shot secret-input runner；bytes 只写 child stdin，随后关闭并清零本地 buffer。
-- unavailable capability 在执行前阻止，不以 command-not-found 作为正常 capability detection。
-
-## Apple container 安装与版本更新
-
-状态：`Verified`
-
-- 更新信息、下载和安装机制只能来自实现时重新核对的 Apple 官方来源；第三方镜像或非官方脚本不能作为 silent fallback。
-- 更新前展示 current/target version、来源、权限、service interruption、running containers 和可能不可逆的格式/兼容影响。
-- 禁止后台静默安装、更新或降级；用户必须对具体版本计划明确确认。
-- 下载产物的真实性/完整性校验按官方分发机制执行；无法验证时必须阻止执行并说明原因。
-- 若需要 privilege escalation，必须单独设计最小权限流程，不持久化管理员密码，不把密码传入 argv/history/logs。
-- Gate 5 不使用 `sudo`、`/usr/sbin/installer`、Authorization Services helper 或 Apple `update-container.sh`；只通过 `/usr/bin/open -a /System/Library/CoreServices/Installer.app <signed.pkg>` 交给系统可见授权 UI。
-- release metadata、signed asset 名称/URL/大小/SHA-256、package signature、binary/receipt/tool identity 与 plan expiry 分别校验；任何 mirror、unsigned fallback 或 drift 都阻断。
-- installer/command exit success 不是最终成功条件；必须重新验证 binary version、service status 和关键 CLI smoke path。
-- Installer handoff 后最多轮询五分钟；CLI/receipt 不一致为 partial，smoke 未确认或超时为 unconfirmed/unknown，取消不声称 rollback。
-- partial update、service restart failure 和 resource unavailable 必须保留真实错误及恢复建议；无官方可靠机制时不承诺自动 rollback。
-
-## Destructive Impact
-
-delete、prune、kill、Compose down、system stop 和 runtime update 等操作至少展示：
-
-- object type、name、id、current state。
-- affected count 和 dependencies。
-- in-use/running 状态。
-- reclaimable space（CLI 可可靠提供时）。
-- force flag、不可逆性和恢复方式。
-- 对 update 额外展示 current/target version、service interruption 和 running resource 影响。
-
-确认后实际对象集合变化时必须重新提示或失败，不能使用过期 impact 静默执行。
-
-## Registry 与文件边界
-
-状态：Gate 7 credential contract `Verified`
-
-- Registry secret 不进入 argv preview、history、logs、diagnostics 或 analytics。
-- Registry list 只读取 endpoint/account/timestamp metadata，不读取、枚举、导入或保存现有 secret。
-- Apple CLI Keychain domain `com.apple.container.registry` 是 registry secret 的唯一 owner；Capsule Vault 只负责 SSH credential，禁止复制或 silent fallback。
-- Login argv 固定使用 `--password-stdin`；secret 不进入 argv、environment、preview、Audit、History、logs、Diagnostics、fixtures、metadata、backup 或 Git diff。
-- Logout 在 dispatch 前要求 normalized endpoint/account identity 精确匹配，即使官方 CLI 最终按 endpoint 删除。
-- Authenticated push/pull 只允许随机 `capsule-g7-*` loopback endpoint 和 exact `endpoint/runID/` reference boundary；外部 production registry push 禁止。
-- 受控集成仅在保存并可恢复 default/search-list 时短暂切换独立临时 Keychain；不读取既有 entry，cleanup failure 直接阻断 Verified。
-- Host mount 与 copy file 必须验证本地路径、授权、symlink 和目标覆盖。
-- SFTP overwrite 必须让用户选择 skip、overwrite、rename 或明确的 newer policy。
-
-## Audit 与 Command History
-
-- Audit 面向安全和用户操作追溯；Command History 面向本地 CLI 调试，两者不能默认记录同一敏感 payload。
-- 当前 Audit 覆盖 Vault、Credential、Host、connection、trust、probe、Last-Known、Command Snippet CRUD、Remote Command、Interactive Terminal，以及 Remote Docker read/mutation prepared/confirmed/blocked/start/terminal outcome。
-- Docker mutation Audit 只保存 allowlisted request/Host/action/count/flag/result code，不保存 raw output、exec argv、Compose config、path、secret 或完整资源 payload。
-- 当前 Audit 已覆盖 local runtime mutation prepared/confirmed/blocked/started/terminal outcome 与 runtime update；只保存 allowlisted non-secret identity/count/result code，不保存 command output、build context payload 或 registry secret。
-- Local Runtime History 是独立 metadata collection，默认上限 200、允许 1...1000，支持 filter、clear 与显式 redacted export；retention 更新与裁剪同一原子事务完成。
-- Diagnostics 先显示 sections/excluded categories preview，只导出 CLI/capability/service 与资源域汇总、redacted History；默认排除 Host/IP/username/path/secret/raw command/output/inspect payload，失败不留下部分文件。
-
-## 隐私与遥测
-
-任何遥测必须先定义 opt-in、event schema、forbidden fields、retention、identity、export/delete 和关闭行为。
-
-默认禁止上传：hostname、IP、username、local/remote path、command/output、inspect JSON、environment、registry credential、SSH credential、raw probe 或 diagnostics bundle。
-
-## Gate 8 presentation security
-
-状态：`Verified`
-
-- Redesign 只改变 presentation；View 不获得 credential、registry secret、raw Vault payload、shell rendering、local argv rendering 或 persistence write ownership。
-- Remote command preview、Docker/Compose impact、Local Runtime plan 与实际执行仍绑定同一 immutable typed request；主题、语言、breakpoint 或 inspector 切换不能重建或修改 request。
-- Shared modal scrim 与 feature modal background isolation 阻止 review 打开时底层资源表/inspector 接收 hit testing；关键 destructive flow 同时从 accessibility subtree 隐藏背景并保留 Cancel/Escape。
-- System/Light/Dark、English/简体中文与 200% text projection 不持久化 runtime truth，不将 raw command/output/path/Host identity 送入本地化字符串。
-- Gate 8 未新增 dependency、metadata schema、remote agent、Docker TCP/sudo fallback、Keychain/Vault fallback 或 production mutation path。
-
-完整回归与残余风险：`docs/qa/gate8-integration-release-evidence.md`。
+标准安全检查由 `scripts/policy-scan.sh` 和 [QA matrix](../qa/00-verification.md) 定义。任何新增 AppKit/WebKit、execution surface、stdin、persistence、dependency 或 external update source 都必须同步测试和本策略。

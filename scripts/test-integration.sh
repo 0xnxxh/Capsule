@@ -3,10 +3,53 @@ set -eu
 
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
+mode=${1:-}
+
+usage() {
+  cat <<'EOF'
+usage: scripts/test-integration.sh <mode>
+
+Controlled modes:
+  --ssh                     SSH, trust, probe, and Remote Command
+  --terminal                Interactive SSH Terminal resilience
+  --docker                  Docker 24/27 and Compose 2.24/2.32
+  --benchmark               20-Host SSH refresh benchmark
+  --apple-runtime           Apple runtime update fixture parity
+  --local-runtime-core      Local system/container/image matrix
+  --local-runtime-resources Local volume/network/registry matrix
+  --local-runtime-ui        Packaged Local Runtime UI parity
+  --all-remote              SSH, Command, Terminal, and Docker matrix
+
+Every mode uses controlled fixtures and may change local Apple container service state
+temporarily. Read docs/qa/00-verification.md before running.
+EOF
+}
+
+case "$mode" in
+  --help|-h)
+    usage
+    exit 0
+    ;;
+  --local-runtime-core)
+    exec "$root/scripts/integration/local-runtime-core.sh"
+    ;;
+  --local-runtime-resources)
+    exec "$root/scripts/integration/local-runtime-resources.sh"
+    ;;
+  --local-runtime-ui)
+    exec "$root/scripts/integration/local-runtime-ui.sh"
+    ;;
+  --ssh|--terminal|--docker|--benchmark|--apple-runtime|--all-remote)
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac
+
 fixture=$(mktemp -d "${TMPDIR:-/tmp}/capsule-integration.XXXXXX")
 run_id=$$
 docker_run_id=g4-$run_id
-mode=${1:-}
 
 snapshot_apple_runtime() {
   destination=$1
@@ -431,7 +474,15 @@ elif [ "$mode" = "--terminal" ]; then
   run_test SSHTerminalResilienceIntegrationTests/testInactivityWatchdogFailsAndCleansUp
   run_test SSHTerminalResilienceIntegrationTests/testPTYRejectionNeverPublishesActiveSession
   run_test SSHTerminalResilienceIntegrationTests/testControlledNetworkDisconnectIsDistinctAndCleansUp
-elif [ -z "$mode" ]; then
+elif [ "$mode" = "--ssh" ]; then
+  run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
+  run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
+  run_test RemoteCommandIntegrationTests/testStructuredOutputNonZeroAuthenticationTrustAndLimit
+  run_test RemoteCommandIntegrationTests/testUnsavedProtectedKeyPassphraseExecutesAndCleansUp
+  run_test RemoteCommandIntegrationTests/testTimeoutAndActiveCancellationCleanup
+  run_test RemoteCommandIntegrationTests/testConfirmedControlledAptUpdateSuccessNonZeroAndCancellation
+  run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
+elif [ "$mode" = "--all-remote" ]; then
   run_test SSHIntegrationTests/testAuthenticationMatrixAndCaptureKnownHost
   run_test SSHIntegrationTests/testTimeoutAndCancellationAreExplicit
   run_test RemoteCommandIntegrationTests/testStructuredOutputNonZeroAuthenticationTrustAndLimit
@@ -451,7 +502,7 @@ elif [ -z "$mode" ]; then
   start_host
   run_test SSHIntegrationTests/testChangedHostIsBlockedAndLastKnownSnapshotSurvives
 else
-  echo "usage: scripts/test-integration.sh [--apple-runtime|--benchmark|--docker|--terminal]" >&2
+  usage >&2
   exit 2
 fi
 

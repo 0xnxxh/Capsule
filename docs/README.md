@@ -2,60 +2,63 @@
 
 状态：Active
 最后更新：2026-07-13
+职责：说明文档边界、阅读路径和维护规则。
 
-## 产品定义
+## 项目概览
 
-Capsule 是 macOS 原生、本地优先、可解释的服务器与容器管理工作台。
+Capsule 是 macOS 15+ 原生、本地优先的服务器与容器工作台。当前产品把三类能力放在同一应用中，同时保持各自的信任与执行边界：
 
-产品目标覆盖：
+1. 通过 SSH 管理远端 Host、查看健康状态、执行命令和使用交互式 Terminal。
+2. 通过同一 Host 的 SSH transport 查看和操作远端 Docker/Compose。
+3. 通过 typed local process adapter 管理本机 Apple `container` 资源和版本。
 
-1. 添加和管理 SSH Server。
-2. 快速查看 Server 状态与 Last-Known 信息。
-3. 向目标 Server 发送 Command Snippet 并查看结构化结果。
-4. 在应用内进入交互式 SSH Terminal。
-5. 通过 SSH 查看和管理远端 Docker images、containers 与 Compose projects。
-6. 作为本地 Apple `container` GUI，管理资源、system 和 Apple `container` 版本更新。
+当前代码基线为 Swift 6 + SwiftPM，包含 `CapsuleCore` library、`Capsule` executable 和受控 Apple runtime fixture executable。
 
-当前 `Verified` 包含 SSH Safe Host Visibility 基座、Gate 0 SSH hardening、Gate 1 Remote Command/Command Snippets、Gate 2 Interactive SSH Terminal、Gate 3–4 Remote Docker/Compose、Gate 5 Apple `container` discovery/version management、Gate 6 Local Apple Container system/container/image Core、Gate 7 resources/macOS polish，以及 Gate 8 Precision Workbench 原生 UI/UX。
+## 文档地图
 
-## 核心原则
+| 文档 | 唯一职责 |
+|---|---|
+| [CONTEXT.md](CONTEXT.md) | 统一领域术语和状态标签 |
+| [product/00-product-brief.md](product/00-product-brief.md) | 产品定位、用户、价值与非目标 |
+| [product/01-roadmap.md](product/01-roadmap.md) | 已交付基线和明确的后续范围 |
+| [product/02-requirements.md](product/02-requirements.md) | 当前行为需求与验收合同 |
+| [design/00-design-system.md](design/00-design-system.md) | 原生 SwiftUI 视觉、交互、响应式与辅助功能合同 |
+| [engineering/00-architecture.md](engineering/00-architecture.md) | 模块、数据流、执行与持久化边界 |
+| [engineering/01-decisions.md](engineering/01-decisions.md) | 仍然生效的关键工程决策及重新评估条件 |
+| [security/00-security-policy.md](security/00-security-policy.md) | Secret、trust、命令、进程、文件和运行时安全边界 |
+| [qa/00-verification.md](qa/00-verification.md) | 标准验证命令、受控集成前提和当前验证基线 |
 
-- Native calm：使用 macOS 原生 split view、sheet、popover、menu 和 keyboard interaction。
-- Local-first：默认不上传 Host、路径、命令输出、凭据或运行时状态。
-- Runtime truth：状态来自 SSH probe、目标 Host 的 Docker/Compose CLI 或本机 Apple `container` CLI。
-- Explicit failure：错误暴露阶段、原因和恢复建议，禁止 silent fallback 和 mock success。
-- Visible impact：远程动作和本地容器 mutation 显示目标、渲染命令和影响范围。
-- Boundary separation：用户自由命令、Remote Docker/Compose typed action、Local Apple Container typed action 使用不同执行边界。
-- User-controlled update：Apple `container` 安装和更新必须显示来源、版本与影响，并由用户确认。
+## 状态标签
 
-## 当前兼容边界
+- `Implemented`：代码已经存在，但不能单独证明质量门已通过。
+- `Verified`：实现已通过文档中列出的自动化或受控验证。
+- `Planned`：只有明确意图或验收合同，不表示当前可用。
 
-Capsule 只读取 `CAPSULE_*` 环境变量、`Application Support/Capsule` 和 `capsule-vault` 加密域。身份切换前的目录、变量和 Vault 不会被自动发现或迁移。
+状态事实优先级为：当前源码与配置 → 测试和命令执行结果 → 本目录权威文档 → Git 历史。文档与代码冲突时，先核对真实调用链和验证结果，再更新文档。
 
-## 阅读顺序
+## 当前基线
 
-1. `docs/CONTEXT.md`：统一术语、状态标签和产品边界。
-2. `docs/product/00-product-brief.md`：定位、目标用户和非目标。
-3. `docs/product/01-roadmap.md`：已交付基座和后续 Gates。
-4. `docs/product/02-requirements.md`：六项目标对应的需求与验收。
-5. `docs/design/00-design-system.md`：Precision Workbench 原生实现与 HTML prototype 的设计 source of truth；两者均已验证。
-6. `docs/design/prototype/README.md`：可运行 HTML/CSS 参考原型与精选证据。
-7. `docs/design/CODEX-UI-UX-REDESIGN-GOAL.md`：在新 Codex session 启动完整 SwiftUI 改造的 `/goal` prompt。
-8. `docs/engineering/00-architecture.md`：当前架构与四类执行边界。
-9. `docs/security/00-security-policy.md`：SSH、Remote Docker/Compose、Local Apple Container 和版本更新安全合同。
-10. `docs/qa/00-verification.md`：验证矩阵与发布证据入口。
-11. `docs/PLAN.md`、`docs/TASKS.md`：总体计划和当前执行状态。
+以下能力当前为 `Verified`：
 
-## 来源材料
+- Host CRUD、Encrypted Credential Vault、三种 SSH authentication、Known Host Verification、Remote Probe、Last-Known 和 Audit。
+- Remote Command、Command Snippets 与单前台 Interactive SSH Terminal。
+- Remote Docker/Compose typed read 和 mutation。
+- Apple `container` discovery、version/update plan、system、containers、images、volumes、networks、registries、History 和 Diagnostics。
+- System/Light/Dark、English/简体中文、响应式 workspace、共享状态/复核 surface 与关键辅助功能路径。
 
-`docs/capsule-docs/` 是早期 Apple `container` 单一产品方向的来源材料。它曾把 Remote Host、Compose 和 Apple `container` 自身更新排除在 MVP 外，这些边界已被当前产品目标取代；正式规范以 `docs/` 其余文档为准。
+精确合同分别由 requirements、architecture、security 和 verification 文档负责；本页不重复实现细节。
 
-进入 Apple `container` 开发前，必须重新核对当时的 Apple 官方安装、版本、更新和 CLI command surface。
+## 历史资料策略
 
-## 文档维护规则
+已完成 Gate 的逐步计划、单次 session prompt、React/Vite 参考原型、概念截图和逐 Gate QA 报告不再作为当前文档维护。仍有效的合同、决策理由和验证边界已经合并到本目录的权威文档。
 
-- 每项能力必须标记 `Implemented`、`Verified` 或 `Planned`。
-- 产品事实写入 `docs/product/`；工程选择写入 decision log，跨模块不可逆决策升级 ADR。
-- 新 Gate 开发前同时具备需求、设计状态、安全合同、工程边界和 QA 位置。
-- 当前进度写入 `docs/TASKS.md`；长期顺序写入 `docs/PLAN.md` 和 roadmap。
-- UI/UX 目标、component contracts 与响应式矩阵写入 `docs/design/00-design-system.md`；prototype 只作设计参考，不作为生产依赖或实现状态证据。
+需要追溯具体实现批次、旧证据或删除前原文时，使用 Git 历史。Git 历史是历史审计来源，不是当前产品状态入口。
+
+## 维护规则
+
+- 每项事实只保留一个 owner；其他文档链接到 owner，不复制长段合同。
+- 行为、信任边界或持久化变化必须同步 requirements、architecture、security 和 verification 中受影响的 owner。
+- 跨模块且难以逆转的选择写入 [engineering/01-decisions.md](engineering/01-decisions.md)。
+- 当前验证结果只能在真实命令通过后更新；不得把 `Implemented` 写成 `Verified`。
+- 所有 Markdown 相对链接和反引号中的仓库路径都必须可解析。
+- Apple `container` 外部 CLI、安装与更新事实在相关开发前重新核对官方来源；不要把本仓库历史记录当成永久外部事实。

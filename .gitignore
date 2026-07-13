@@ -1,3 +1,4 @@
+# Trellis task state and archives are local-only.
 .trellis/tasks/
 .build/
 dist/

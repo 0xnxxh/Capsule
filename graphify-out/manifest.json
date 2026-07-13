@@ -994,20 +994,15 @@
     "ast_hash": "3908da98c6e4e651d9b076c61b992cbc",
     "semantic_hash": "3908da98c6e4e651d9b076c61b992cbc"
   },
-  "script/build_and_run.sh": {
-    "mtime": 1783662767.414504,
-    "ast_hash": "25366e7c76b983730ab761806ac0cd30",
-    "semantic_hash": "25366e7c76b983730ab761806ac0cd30"
-  },
   "scripts/build.sh": {
     "mtime": 1783659649.707854,
     "ast_hash": "efff8152ffc34171980ef6eec057bafa",
     "semantic_hash": "efff8152ffc34171980ef6eec057bafa"
   },
   "scripts/launch.sh": {
-    "mtime": 1783662767.4141324,
-    "ast_hash": "fc4890d01139d0271198d584aa622e24",
-    "semantic_hash": "fc4890d01139d0271198d584aa622e24"
+    "mtime": 1783931222.8432815,
+    "ast_hash": "76d3c631aa6c21826d3db06bb3d186c1",
+    "semantic_hash": ""
   },
   "scripts/package-app.sh": {
     "mtime": 1783921152.6610467,
@@ -1015,8 +1010,8 @@
     "semantic_hash": ""
   },
   "scripts/test-integration.sh": {
-    "mtime": 1783834331.2217934,
-    "ast_hash": "6b912fb54d523354bb83ec9df129a367",
+    "mtime": 1783930148.8197668,
+    "ast_hash": "9d4a96f241c919a14c75e929b494e460",
     "semantic_hash": ""
   },
   "scripts/test.sh": {
@@ -1040,9 +1035,9 @@
     "semantic_hash": "a02d8dbd271af90249da220da02af573"
   },
   ".agents/skills/grill-with-docs-codex/ADR-FORMAT.md": {
-    "mtime": 1783097153.0,
-    "ast_hash": "bb327bab674f400796f64b6e2ef5850c",
-    "semantic_hash": "bb327bab674f400796f64b6e2ef5850c"
+    "mtime": 1783930343.6526325,
+    "ast_hash": "c2279e5c3c89db3ebf61604333108464",
+    "semantic_hash": ""
   },
   ".agents/skills/grill-with-docs-codex/CONTEXT-FORMAT.md": {
     "mtime": 1783097153.0,
@@ -1050,9 +1045,9 @@
     "semantic_hash": "c2f41ffc931955b2b8d01322273d75fa"
   },
   ".agents/skills/grill-with-docs-codex/SKILL.md": {
-    "mtime": 1783097153.0,
-    "ast_hash": "f2d56aac97b6a3a8ced26353abecf8d7",
-    "semantic_hash": "f2d56aac97b6a3a8ced26353abecf8d7"
+    "mtime": 1783930343.651784,
+    "ast_hash": "be37aac87ecbab9b1e80382f2ed01ef5",
+    "semantic_hash": ""
   },
   ".agents/skills/grill-with-docs-codex/THIRD-PARTY-NOTICES.md": {
     "mtime": 1783097153.0,
@@ -1300,7 +1295,7 @@
     "semantic_hash": "e6315a065570a5ce822961dded1e41d0"
   },
   ".trellis/config.yaml": {
-    "mtime": 1783651800.7078593,
+    "mtime": 1783932236.201739,
     "ast_hash": "a5f73a2091b00dba6928600a715a1e3c",
     "semantic_hash": "a5f73a2091b00dba6928600a715a1e3c"
   },
@@ -1315,8 +1310,8 @@
     "semantic_hash": "cae14c01b095bfead2b6b4ab0dc61f95"
   },
   ".trellis/spec/backend/error-handling.md": {
-    "mtime": 1783910684.3245723,
-    "ast_hash": "ffacef407e9704d1da63c796d24aaf44",
+    "mtime": 1783930343.6510043,
+    "ast_hash": "98fac6784ee1574f7ec3d372d107059e",
     "semantic_hash": ""
   },
   ".trellis/spec/backend/index.md": {
@@ -1405,8 +1400,8 @@
     "semantic_hash": "9d7582ca762daf0e83ae9cc34e9c6d11"
   },
   "AGENTS.md": {
-    "mtime": 1783831790.4002066,
-    "ast_hash": "b678210b32d7288ae048a718dc4a02f8",
+    "mtime": 1783932185.3061988,
+    "ast_hash": "f364aaf4a8aad6a36a21b3835f6a9ac2",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/Resources/Terminal/LICENSE.xterm.txt": {
@@ -1420,184 +1415,49 @@
     "semantic_hash": "c0fa24b93e9641b5d0de01b9508f743c"
   },
   "docs/CONTEXT.md": {
-    "mtime": 1783910509.2601547,
-    "ast_hash": "50d3e2326c33945136e648df4e614900",
-    "semantic_hash": ""
-  },
-  "docs/PLAN.md": {
-    "mtime": 1783911022.29235,
-    "ast_hash": "acf8f5f46f0593567754a383e34ba8f7",
+    "mtime": 1783930461.1269448,
+    "ast_hash": "549e90b4be7f1c223a62f3bbb1f364c5",
     "semantic_hash": ""
   },
   "docs/README.md": {
-    "mtime": 1783910509.2597058,
-    "ast_hash": "2fdce506b48a75f4d803b0f45477a475",
-    "semantic_hash": ""
-  },
-  "docs/TASKS.md": {
-    "mtime": 1783911022.2927885,
-    "ast_hash": "abd7f3f948e9c18a84062e383464fa65",
-    "semantic_hash": ""
-  },
-  "docs/adr/0001-encrypted-credential-vault.md": {
-    "mtime": 1783663018.5353067,
-    "ast_hash": "584f7b92898d244548e308688130c576",
-    "semantic_hash": "584f7b92898d244548e308688130c576"
-  },
-  "docs/adr/0002-offline-terminal-emulation.md": {
-    "mtime": 1783726870.4178054,
-    "ast_hash": "e92f82fe41136a877a8a04566645075b",
-    "semantic_hash": "e92f82fe41136a877a8a04566645075b"
-  },
-  "docs/adr/README.md": {
-    "mtime": 1783814087.5244067,
-    "ast_hash": "9fffc74c1f1cfe96585bb7692565c8d4",
-    "semantic_hash": "9fffc74c1f1cfe96585bb7692565c8d4"
-  },
-  "docs/capsule-docs/README.md": {
-    "mtime": 1783863039.6381445,
-    "ast_hash": "4150fa5ebe99018bc09bd452ffd26279",
-    "semantic_hash": ""
-  },
-  "docs/capsule-docs/competitive-analysis.md": {
-    "mtime": 1781434431.2554772,
-    "ast_hash": "d641e6abd712ea8b91454885c3a44d50",
-    "semantic_hash": "d641e6abd712ea8b91454885c3a44d50"
-  },
-  "docs/capsule-docs/product-strategy.md": {
-    "mtime": 1783667191.5020168,
-    "ast_hash": "93fec97309b100bdbaa7c5310e80808e",
-    "semantic_hash": "93fec97309b100bdbaa7c5310e80808e"
-  },
-  "docs/capsule-docs/roadmap.md": {
-    "mtime": 1781434431.2569485,
-    "ast_hash": "3fc1113eee28ae4e46bfba253fb32fb0",
-    "semantic_hash": "3fc1113eee28ae4e46bfba253fb32fb0"
-  },
-  "docs/capsule-docs/technical-architecture.md": {
-    "mtime": 1781434431.2563775,
-    "ast_hash": "a777a1ca059d61bd571727449b71410e",
-    "semantic_hash": "a777a1ca059d61bd571727449b71410e"
-  },
-  "docs/capsule-docs/ux-spec.md": {
-    "mtime": 1783863039.6388943,
-    "ast_hash": "b969b849943eb76f84bd2e8651e0a9fd",
+    "mtime": 1783930461.126511,
+    "ast_hash": "fd1b9e304ae869cdb6e04922cc4b3fe7",
     "semantic_hash": ""
   },
   "docs/design/00-design-system.md": {
-    "mtime": 1783910580.5634162,
-    "ast_hash": "5ee8da1d8dc079fc9e702ee9e99da234",
+    "mtime": 1783930461.128018,
+    "ast_hash": "3d9789228aacb07e44dcce57a86bd4db",
     "semantic_hash": ""
   },
   "docs/engineering/00-architecture.md": {
-    "mtime": 1783910534.7792332,
-    "ast_hash": "a894ab187ff44652fb5b3fd18f89266c",
-    "semantic_hash": ""
-  },
-  "docs/engineering/01-decision-log.md": {
-    "mtime": 1783840691.0363512,
-    "ast_hash": "14978ccb607afed334a6d28e9a877340",
+    "mtime": 1783930461.1282306,
+    "ast_hash": "320aa2b1fa5f3b4fa488c2db7d678ca4",
     "semantic_hash": ""
   },
   "docs/product/00-product-brief.md": {
-    "mtime": 1783910509.2608185,
-    "ast_hash": "42fb7b941b6bfac3562ce056cc08b581",
+    "mtime": 1783930461.1272552,
+    "ast_hash": "70c0fb99026ca9f2a6efd93acc497429",
     "semantic_hash": ""
   },
   "docs/product/01-roadmap.md": {
-    "mtime": 1783910580.5637147,
-    "ast_hash": "d3287e835e035ce7890b62cfc638ac20",
+    "mtime": 1783930461.1274943,
+    "ast_hash": "309fdea357820507359cb0a5219bcdf7",
     "semantic_hash": ""
   },
   "docs/product/02-requirements.md": {
-    "mtime": 1783910509.2617254,
-    "ast_hash": "77639dfb6b765e3686b234bb59310b90",
+    "mtime": 1783930461.1277382,
+    "ast_hash": "4b56d93bdb65a4b7277f73059218f3e3",
     "semantic_hash": ""
   },
   "docs/qa/00-verification.md": {
-    "mtime": 1783911064.7113266,
-    "ast_hash": "e3bd4504b7e5aa125dd4cf85aca462db",
+    "mtime": 1783931790.5502574,
+    "ast_hash": "d5cf1e471d5542ceeb4135d2886f5b12",
     "semantic_hash": ""
-  },
-  "docs/qa/gate0-ssh-foundation-evidence.md": {
-    "mtime": 1783684980.6956143,
-    "ast_hash": "4b29332792fdcd6cbfa543bebeca066d",
-    "semantic_hash": "4b29332792fdcd6cbfa543bebeca066d"
-  },
-  "docs/qa/gate1-remote-command-evidence.md": {
-    "mtime": 1783696927.915134,
-    "ast_hash": "3112dbf699ad24e3c67ba986831efb2f",
-    "semantic_hash": "3112dbf699ad24e3c67ba986831efb2f"
-  },
-  "docs/qa/gate2-interactive-terminal-evidence.md": {
-    "mtime": 1783745745.9268956,
-    "ast_hash": "01185fb1328f6d8f90cd8a8d436869e1",
-    "semantic_hash": "01185fb1328f6d8f90cd8a8d436869e1"
-  },
-  "docs/qa/gate3-remote-docker-read-evidence.md": {
-    "mtime": 1783756789.1172132,
-    "ast_hash": "b7a4c06e78409a8ef2195a88f55c6b4c",
-    "semantic_hash": "b7a4c06e78409a8ef2195a88f55c6b4c"
-  },
-  "docs/qa/gate4-remote-docker-mutation-evidence.md": {
-    "mtime": 1783781534.2766397,
-    "ast_hash": "0e6361d041a75e7d50fca83d42c83082",
-    "semantic_hash": "0e6361d041a75e7d50fca83d42c83082"
-  },
-  "docs/qa/release-evidence-mvp0.md": {
-    "mtime": 1783665753.1280372,
-    "ast_hash": "ed66bc55667bff859da42707f1e6b154",
-    "semantic_hash": "ed66bc55667bff859da42707f1e6b154"
   },
   "docs/security/00-security-policy.md": {
-    "mtime": 1783910534.7798543,
-    "ast_hash": "53c6fc461f67622e7245dff0bdbc29a4",
+    "mtime": 1783930461.1284416,
+    "ast_hash": "b23e5413b7b4301183e07db4c177b6d5",
     "semantic_hash": ""
-  },
-  "docs/images/01-host-overview.png": {
-    "mtime": 1783560923.987828,
-    "ast_hash": "6b6b6c90ce8ccdc2e3a8877ec9d59548",
-    "semantic_hash": "6b6b6c90ce8ccdc2e3a8877ec9d59548"
-  },
-  "docs/images/02-host-detail-status.png": {
-    "mtime": 1783560924.08377,
-    "ast_hash": "2f270cd79e5d61e58d9eb8d4e4867dae",
-    "semantic_hash": "2f270cd79e5d61e58d9eb8d4e4867dae"
-  },
-  "docs/images/03-docker-management.png": {
-    "mtime": 1783560924.1667755,
-    "ast_hash": "45d143fa8dbdad36a16e38b4299a4fae",
-    "semantic_hash": "45d143fa8dbdad36a16e38b4299a4fae"
-  },
-  "docs/images/04-sftp-dual-pane.png": {
-    "mtime": 1783560924.249658,
-    "ast_hash": "344896b8d232be9532f0ca7ecbbcf550",
-    "semantic_hash": "344896b8d232be9532f0ca7ecbbcf550"
-  },
-  "docs/images/05-command-block-output.png": {
-    "mtime": 1783560924.3321142,
-    "ast_hash": "6e84feb7e752af57f7bc78ef429f6413",
-    "semantic_hash": "6e84feb7e752af57f7bc78ef429f6413"
-  },
-  "docs/images/06-terminal-workflow.png": {
-    "mtime": 1783560924.4149342,
-    "ast_hash": "86760fd4acdd6ce398a271f9963dde9f",
-    "semantic_hash": "86760fd4acdd6ce398a271f9963dde9f"
-  },
-  "docs/images/07-command-palette.png": {
-    "mtime": 1783560924.529216,
-    "ast_hash": "fd00c63f05f5399df8bd165889539454",
-    "semantic_hash": "fd00c63f05f5399df8bd165889539454"
-  },
-  "docs/images/09-known-host-verification.png": {
-    "mtime": 1783560924.754166,
-    "ast_hash": "63651f2006551f041779b8c6abb7aaa1",
-    "semantic_hash": "63651f2006551f041779b8c6abb7aaa1"
-  },
-  "docs/images/10-audit-settings.png": {
-    "mtime": 1783560924.8411136,
-    "ast_hash": "d6dd6eb890a78fc6b36a6efd90ca707d",
-    "semantic_hash": "d6dd6eb890a78fc6b36a6efd90ca707d"
   },
   "Sources/CapsuleApp/AppModel+LocalRuntime.swift": {
     "mtime": 1783897829.809571,
@@ -1934,31 +1794,6 @@
     "ast_hash": "387fe58d3eb1ed5740c4e3b7690db67e",
     "semantic_hash": ""
   },
-  "scripts/test-apple-runtime-ui.sh": {
-    "mtime": 1783850599.1807976,
-    "ast_hash": "fb82d7d90aaf4b22e9167961af595821",
-    "semantic_hash": ""
-  },
-  "scripts/test-gate6-local-runtime.sh": {
-    "mtime": 1783833738.509436,
-    "ast_hash": "a886c62606a01707a619b0ff857c54da",
-    "semantic_hash": ""
-  },
-  "docs/adr/0003-apple-registry-credential-ownership.md": {
-    "mtime": 1783840691.036761,
-    "ast_hash": "494ab4cead4682b14c57492aa2975c29",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate5-apple-container-version-management-evidence.md": {
-    "mtime": 1783823332.1292374,
-    "ast_hash": "02aa34b6632bdcbd0711dbfd47ed2772",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate6-local-apple-container-core-evidence.md": {
-    "mtime": 1783837864.3739552,
-    "ast_hash": "8aa93c2591b765e5efb420e06ad17d3a",
-    "semantic_hash": ""
-  },
   "Sources/CapsuleApp/LocalRuntimeManagedResourcesView.swift": {
     "mtime": 1783891804.7305908,
     "ast_hash": "9946c8794733a8fcb77db76cacf34cb5",
@@ -1982,16 +1817,6 @@
   "Tests/Integration/keychain-fixture.py": {
     "mtime": 1783849599.9297357,
     "ast_hash": "3619924016608a3a44dc0b824fc33b20",
-    "semantic_hash": ""
-  },
-  "scripts/test-gate7-local-resources.sh": {
-    "mtime": 1783849618.4973836,
-    "ast_hash": "a9b90d0471929842b3a87ecbd5f35ace",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate7-local-resources-macos-polish-evidence.md": {
-    "mtime": 1783854820.8979738,
-    "ast_hash": "0ac9bbb2698c0448f9565619dc3e4485",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsuleControls.swift": {
@@ -2034,91 +1859,6 @@
     "ast_hash": "335f68082cf666694c43b10d104ea38f",
     "semantic_hash": ""
   },
-  "docs/design/prototype/package.json": {
-    "mtime": 1783863106.3062224,
-    "ast_hash": "4969ae87215c188c9a48ca7a436d6dae",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/src/App.jsx": {
-    "mtime": 1783862754.145475,
-    "ast_hash": "9bc54f0bef81fb0a75bf52521fd05396",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/src/main.jsx": {
-    "mtime": 1783862754.147799,
-    "ast_hash": "016c18bfcd1c1f50f66a6a4445e9b9fe",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/vite.config.mjs": {
-    "mtime": 1783862754.1432476,
-    "ast_hash": "35bd6b6e2f414c828515fbdfbdc58571",
-    "semantic_hash": ""
-  },
-  "docs/design/CODEX-UI-UX-REDESIGN-GOAL.md": {
-    "mtime": 1783862881.787681,
-    "ast_hash": "babd9a50c3142409d24244bd8948d090",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/README.md": {
-    "mtime": 1783862881.7873785,
-    "ast_hash": "e279721e180c3353a96342136ab398b8",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/design-qa.md": {
-    "mtime": 1783862915.3651187,
-    "ast_hash": "6691f24f0b4306fa7f41802ad33a9c38",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/index.html": {
-    "mtime": 1783862754.136459,
-    "ast_hash": "02374be793a70eb4a4783680a500dab7",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-design-foundation-evidence.md": {
-    "mtime": 1783870608.9149153,
-    "ast_hash": "ab1d824591602ae78f43e5fb656f70f2",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/command-review.png": {
-    "mtime": 1783862754.1670797,
-    "ast_hash": "e691183079304fbe21bd0d3b40c406d5",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/destructive-review.png": {
-    "mtime": 1783862754.1689305,
-    "ast_hash": "d865b8ef89ae58e531b89e5cc5004d49",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/host-drawer-dark-en-760.png": {
-    "mtime": 1783862754.1626694,
-    "ast_hash": "c09a5b63fd2d4edd092d85cb078260ba",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/local-containers-light-zh-1440.png": {
-    "mtime": 1783862754.1602845,
-    "ast_hash": "d28aa7b47617b034407b3e8b3c601163",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/overview-dark-en-1440.png": {
-    "mtime": 1783862754.157957,
-    "ast_hash": "1b8262191d575762e77ff86142b12e5c",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/reference-direction-1.png": {
-    "mtime": 1783862754.152909,
-    "ast_hash": "656d8c156b5ecada01c3c02524f696da",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/runtime-drawer-dark-en-760.png": {
-    "mtime": 1783862754.1648405,
-    "ast_hash": "73615c38f1892b59f56d0100917b3a68",
-    "semantic_hash": ""
-  },
-  "docs/design/prototype/evidence/source-vs-overview.png": {
-    "mtime": 1783862754.1553826,
-    "ast_hash": "4bd98a9be414f8da8fa8e50df60efbcb",
-    "semantic_hash": ""
-  },
   "Sources/CapsuleApp/AppModel+Workspace.swift": {
     "mtime": 1783873609.108439,
     "ast_hash": "7cbcf227a4d6bb521767f4cea594fb7f",
@@ -2149,19 +1889,9 @@
     "ast_hash": "4b994aea02df37b220c52498dc80d0c7",
     "semantic_hash": ""
   },
-  "docs/qa/gate8-responsive-shell-evidence.md": {
-    "mtime": 1783875867.3354368,
-    "ast_hash": "ba3f5c91d409b4ac5d89b9db124ca307",
-    "semantic_hash": ""
-  },
   "Tests/CapsuleAppTests/HostsSecurityPresentationTests.swift": {
     "mtime": 1783926285.5048766,
     "ast_hash": "37d4cc6635280d4183779121d9d9be5c",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-hosts-security-evidence.md": {
-    "mtime": 1783879129.4036267,
-    "ast_hash": "b9d59ffa62ad6bd19027e8b3a3fe3b16",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/CommandTerminalPresentation.swift": {
@@ -2172,11 +1902,6 @@
   "Tests/CapsuleAppTests/CommandTerminalPresentationTests.swift": {
     "mtime": 1783882768.0737166,
     "ast_hash": "b9a8a2026e9fc6fed0376e81816283dc",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-commands-terminal-evidence.md": {
-    "mtime": 1783883188.140063,
-    "ast_hash": "ae5c2df4dde4dfcfdb1efc98a88bf176",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerUIFixture.swift": {
@@ -2192,11 +1917,6 @@
   "Tests/CapsuleAppTests/RemoteDockerWorkbenchPresentationTests.swift": {
     "mtime": 1783890062.5462148,
     "ast_hash": "e5a28ddb9126c8dc0dd2417345c6e9dd",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-remote-docker-compose-evidence.md": {
-    "mtime": 1783890619.8556964,
-    "ast_hash": "0ecd1470cf44a21a05f3cd18cc3d8609",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/LocalRuntimeMutationForm.swift": {
@@ -2219,11 +1939,6 @@
     "ast_hash": "749c11ef1efc7a786dc977e621a1cec8",
     "semantic_hash": ""
   },
-  "docs/qa/gate8-local-runtime-evidence.md": {
-    "mtime": 1783899634.613708,
-    "ast_hash": "9630a6f95bcdd8c0f3feaac5db931d29",
-    "semantic_hash": ""
-  },
   "Sources/CapsuleApp/ToolsSettingsPresentation.swift": {
     "mtime": 1783901429.5209103,
     "ast_hash": "425ba1a7b10cded02d70808b98d9f934",
@@ -2232,16 +1947,6 @@
   "Tests/CapsuleAppTests/ToolsSettingsPresentationTests.swift": {
     "mtime": 1783926285.505019,
     "ast_hash": "c4db1552258f1fedc4457f689e8d03f4",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-tools-settings-evidence.md": {
-    "mtime": 1783902115.0378933,
-    "ast_hash": "1301f7ff4ca940c69c59b067b932ddf4",
-    "semantic_hash": ""
-  },
-  "docs/qa/gate8-integration-release-evidence.md": {
-    "mtime": 1783911207.6425781,
-    "ast_hash": "44fdc74895cc2a0302b67ad2425ccfef",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/DesignSystem/CapsuleBrand.swift": {
@@ -2264,9 +1969,34 @@
     "ast_hash": "46564d423b08772c082a62968e6388d8",
     "semantic_hash": ""
   },
-  "docs/qa/gate8-design-foundation-design-qa.md": {
-    "mtime": 1783870361.2759433,
-    "ast_hash": "78fa68f400a38f4883401cb78cdd8f8d",
+  "scripts/integration/local-runtime-core.sh": {
+    "mtime": 1783930111.571404,
+    "ast_hash": "6cf047fc7493e3cdb406353d5486eab3",
+    "semantic_hash": ""
+  },
+  "scripts/integration/local-runtime-resources.sh": {
+    "mtime": 1783930111.5719616,
+    "ast_hash": "0aaf84c9db5a2ca43fcbe5fde8bed3b0",
+    "semantic_hash": ""
+  },
+  "scripts/integration/local-runtime-ui.sh": {
+    "mtime": 1783930111.5723555,
+    "ast_hash": "04bc6e082b99abc12bb52bacedf42917",
+    "semantic_hash": ""
+  },
+  "scripts/policy-scan.sh": {
+    "mtime": 1783931222.843776,
+    "ast_hash": "9ba1e848c5fff283971de9ddc92e17aa",
+    "semantic_hash": ""
+  },
+  "scripts/verify.sh": {
+    "mtime": 1783930148.8201392,
+    "ast_hash": "2f5fd979b198ba7835c91d59bdc2bc1b",
+    "semantic_hash": ""
+  },
+  "docs/engineering/01-decisions.md": {
+    "mtime": 1783929867.8717177,
+    "ast_hash": "08cd6f3c87597e08782a6661fbe2324d",
     "semantic_hash": ""
   }
 }

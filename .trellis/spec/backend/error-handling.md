@@ -177,7 +177,7 @@ let service = try adapter.parse(result, for: request)
 - `LocalRegistrySecretInputRunner.execute(_:)` / `cancel(requestID:)` /
   `cancelAll()` / `activity()`
 - `AppleContainerRegistryActionCoordinator.prepare(...)` / `execute(...)`
-- Controlled fixture: `scripts/test-gate7-local-resources.sh`
+- Controlled fixture: `scripts/integration/local-runtime-resources.sh`
 
 ### 3. Contracts
 
