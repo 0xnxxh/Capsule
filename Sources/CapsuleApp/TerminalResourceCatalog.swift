@@ -23,8 +23,8 @@ enum TerminalResourceCatalog {
         "xterm.css": "854a7c0fb70e8b1a083c16797ab827299fb18744f5ad34f227b48337e33293c6",
         "LICENSE.xterm.txt": "b569f629d00f2626a8100df2a1798210535621e42164dfd426a6fe5aac7b0ccd",
         "terminal.html": "3e5645b8b68e1ec7f43a0aaecdc87c22dd1ab2c272f4aa0807fee92fc2e6444c",
-        "terminal.css": "2771ccba66efee4bace09771e15f268eed92a40206c28405d9cc3554e97a2cd4",
-        "terminal-bridge.js": "ea14efacbd347fcd4f5d02e8a3fa4a402fa3ec090a1cfeb0daf9b68f9cebc64d"
+        "terminal.css": "92ecd66dd8da87011bfe2a2258955c2c3f13b4cdcbe699a9bf77449dd86769d1",
+        "terminal-bridge.js": "cd4b9f30236739e70789e6072c016dfe98edf701eb08893173c5cb36372a27c1"
     ]
 
     private struct Metadata: Decodable {

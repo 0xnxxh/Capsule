@@ -195,8 +195,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/AppModel+Terminal.swift": {
-    "mtime": 1783882092.0791612,
-    "ast_hash": "1510b051b06f0048e3ba4dee171e5deb",
+    "mtime": 1783993386.856622,
+    "ast_hash": "dc2a9e3447b17f47a26faa82137906c7",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/AppModel.swift": {
@@ -280,13 +280,13 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/Resources/Terminal/terminal-bridge.js": {
-    "mtime": 1783867867.3933744,
-    "ast_hash": "7e8a848845503c7f90c1293900d2e06f",
+    "mtime": 1783993386.8554955,
+    "ast_hash": "562fd17877b96da12c6deb62e32fce10",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/Resources/Terminal/xterm-metadata.json": {
-    "mtime": 1783867989.948078,
-    "ast_hash": "3006949c446dff6b46dc16fffb23dabc",
+    "mtime": 1783993431.2781122,
+    "ast_hash": "8bda58328760cf1af986bcff467d6061",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/Resources/Terminal/xterm.js": {
@@ -315,8 +315,8 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/TerminalResourceCatalog.swift": {
-    "mtime": 1783867989.9477322,
-    "ast_hash": "283b08e8b86e49f0a791314cf5316466",
+    "mtime": 1783993431.2772517,
+    "ast_hash": "f76f6f1563cd17525a73c7e1a4a0362c",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/TerminalSystemHandoff.swift": {
@@ -670,8 +670,8 @@
     "semantic_hash": "ed58ee034e39ddebee2ae698be8efa7a"
   },
   "Tests/CapsuleAppTests/TerminalEmulatorAdapterTests.swift": {
-    "mtime": 1783868508.359282,
-    "ast_hash": "9e42536bc40ba583c604d442b9e4bc6f",
+    "mtime": 1783994362.1937585,
+    "ast_hash": "82d34f76abe30f5e5b3a3c75f4c0dd2b",
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/TerminalPresentationTests.swift": {
@@ -680,8 +680,8 @@
     "semantic_hash": "9d74a07780ba7e03d42f2d8edb96938d"
   },
   "Tests/CapsuleAppTests/TerminalResourceCatalogTests.swift": {
-    "mtime": 1783867392.5857708,
-    "ast_hash": "445b0911c776b20d7cf35b793c3e6fa9",
+    "mtime": 1783993270.47075,
+    "ast_hash": "59962cd9821f32f150e3fbbc1d5f3089",
     "semantic_hash": ""
   },
   "Tests/CapsuleCoreTests/AppleContainerAdapterTests.swift": {
@@ -1005,8 +1005,8 @@
     "semantic_hash": ""
   },
   "scripts/package-app.sh": {
-    "mtime": 1783921152.6610467,
-    "ast_hash": "a15ab053f8e50a1029291354a6f75e71",
+    "mtime": 1783944349.0205681,
+    "ast_hash": "6fa59e433e9c0023257c0763649e861e",
     "semantic_hash": ""
   },
   "scripts/test-integration.sh": {
@@ -1895,13 +1895,13 @@
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/CommandTerminalPresentation.swift": {
-    "mtime": 1783880483.485208,
-    "ast_hash": "4017021e066d955dc3b6bc5d6a1001c4",
+    "mtime": 1783993386.8560085,
+    "ast_hash": "7b23973c9da2c4074f52daabe6c46b76",
     "semantic_hash": ""
   },
   "Tests/CapsuleAppTests/CommandTerminalPresentationTests.swift": {
-    "mtime": 1783882768.0737166,
-    "ast_hash": "b9a8a2026e9fc6fed0376e81816283dc",
+    "mtime": 1783993527.8978193,
+    "ast_hash": "e2de34bcbc4136505cdda0d5c4cfde95",
     "semantic_hash": ""
   },
   "Sources/CapsuleApp/RemoteDockerUIFixture.swift": {
@@ -1995,8 +1995,8 @@
     "semantic_hash": ""
   },
   "docs/engineering/01-decisions.md": {
-    "mtime": 1783929867.8717177,
-    "ast_hash": "08cd6f3c87597e08782a6661fbe2324d",
+    "mtime": 1783932737.3631253,
+    "ast_hash": "b37a9be41de2a6651aaacb55586ffb81",
     "semantic_hash": ""
   }
 }

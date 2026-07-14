@@ -39,6 +39,17 @@ final class CommandTerminalPresentationTests: XCTestCase {
         XCTAssertEqual(presentation.request, request)
     }
 
+    func testModernTerminalViewportSizingAccountsForInsetsAndCellMetrics() throws {
+        XCTAssertEqual(
+            try TerminalViewportSizing.size(for: CGSize(width: 800, height: 480)),
+            try TerminalSize(columns: 85, rows: 25)
+        )
+        XCTAssertEqual(
+            try TerminalViewportSizing.size(for: CGSize(width: 20, height: 20)),
+            try TerminalSize(columns: 2, rows: 1)
+        )
+    }
+
     func testTransportStartFailureIsDistinctFromEmulatorFailure() throws {
         let request = try SSHTerminalSessionRequest(host: makeHost())
         var presentation = TerminalPresentation(request: request)

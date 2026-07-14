@@ -217,6 +217,34 @@ final class TerminalEmulatorAdapterTests: XCTestCase {
         XCTAssertEqual(adapter.appliedTheme, .light)
     }
 
+    func testDarkThemeAppliesReadableModernTerminalPresentation() async throws {
+        let recorder = TerminalAdapterEventRecorder()
+        let adapter = try TerminalEmulatorAdapter(
+            sessionID: UUID(),
+            initialSize: TerminalSize(columns: 80, rows: 24),
+            maximumChunkBytes: 16 * 1_024,
+            theme: .dark,
+            onEvent: { event in Task { await recorder.record(event) } }
+        )
+        try await adapter.load()
+        try await recorder.waitForReady()
+
+        let value = try await adapter.webView.callAsyncJavaScript(
+            "const xterm = getComputedStyle(document.querySelector('.xterm')); const measure = getComputedStyle(document.querySelector('.xterm-char-measure-element')); return { html: getComputedStyle(document.documentElement).color, body: getComputedStyle(document.body).color, fontFamily: measure.fontFamily, fontSize: measure.fontSize, paddingTop: xterm.paddingTop, paddingRight: xterm.paddingRight }",
+            contentWorld: .page
+        )
+        let presentation = try XCTUnwrap(value as? [String: String])
+
+        XCTAssertEqual(presentation["html"], "rgb(238, 243, 241)")
+        XCTAssertEqual(presentation["body"], "rgb(238, 243, 241)")
+        XCTAssertTrue(
+            presentation["fontFamily"]?.contains("SFMono-Regular") == true
+        )
+        XCTAssertEqual(presentation["fontSize"], "15px")
+        XCTAssertEqual(presentation["paddingTop"], "14px")
+        XCTAssertEqual(presentation["paddingRight"], "16px")
+    }
+
     func testThemeSelectedBeforeLoadBecomesInitialTheme() async throws {
         let recorder = TerminalAdapterEventRecorder()
         let adapter = try TerminalEmulatorAdapter(

@@ -68,4 +68,38 @@ final class TerminalResourceCatalogTests: XCTestCase {
         XCTAssertTrue(bridge.contains("applyTheme(theme)"))
         XCTAssertTrue(bridge.contains("terminal.options.theme = normalized"))
     }
+
+    func testTerminalResourcesDeclareModernReadablePresentation() throws {
+        let resources = try TerminalResourceCatalog.verify()
+        let bridge = try String(
+            contentsOf: resources.directory.appendingPathComponent(
+                "terminal-bridge.js"
+            ),
+            encoding: .utf8
+        )
+        let stylesheet = try String(
+            contentsOf: resources.directory.appendingPathComponent(
+                "terminal.css"
+            ),
+            encoding: .utf8
+        )
+
+        for marker in [
+            "fontFamily:",
+            "fontSize: 15",
+            "lineHeight: 1.2",
+            "cursorStyle: 'block'",
+            "cursorBlink: true",
+            "cursorInactiveStyle: 'outline'"
+        ] {
+            XCTAssertTrue(bridge.contains(marker), marker)
+        }
+        for marker in [
+            "padding: 14px 16px",
+            "::-webkit-scrollbar",
+            "background-clip: content-box"
+        ] {
+            XCTAssertTrue(stylesheet.contains(marker), marker)
+        }
+    }
 }

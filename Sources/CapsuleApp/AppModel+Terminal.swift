@@ -195,10 +195,8 @@ extension AppModel {
     func resizeTerminalViewport(_ size: CGSize) async {
         guard let adapter = terminalAdapter,
               terminalPresentation?.outcome == nil else { return }
-        let columns = min(500, max(2, Int((size.width - 16) / 9)))
-        let rows = min(300, max(1, Int((size.height - 16) / 18)))
         do {
-            let terminalSize = try TerminalSize(columns: columns, rows: rows)
+            let terminalSize = try TerminalViewportSizing.size(for: size)
             terminalPendingSize = terminalSize
             terminalPresentation?.latestSize = terminalSize
             try await adapter.resize(terminalSize)

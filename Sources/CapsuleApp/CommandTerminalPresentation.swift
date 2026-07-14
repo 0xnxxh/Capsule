@@ -55,6 +55,25 @@ struct TerminalPasteReviewFacts: Equatable {
     }
 }
 
+enum TerminalViewportSizing {
+    private static let horizontalInset = 32.0
+    private static let verticalInset = 28.0
+    private static let cellWidth = 9.0
+    private static let cellHeight = 18.0
+
+    static func size(for viewport: CGSize) throws -> TerminalSize {
+        let columns = min(
+            500,
+            max(2, Int((viewport.width - horizontalInset) / cellWidth))
+        )
+        let rows = min(
+            300,
+            max(1, Int((viewport.height - verticalInset) / cellHeight))
+        )
+        return try TerminalSize(columns: columns, rows: rows)
+    }
+}
+
 extension TerminalPresentation {
     var currentSize: TerminalSize { latestSize ?? request.initialSize }
 }

@@ -61,6 +61,18 @@
     return normalized;
   }
 
+  function applyDocumentTheme(theme) {
+    document.documentElement.dataset.terminalTheme = themeMode;
+    document.documentElement.style.setProperty(
+      '--terminal-scrollbar',
+      theme.brightBlack
+    );
+    document.documentElement.style.backgroundColor = theme.background;
+    document.documentElement.style.color = theme.foreground;
+    document.body.style.backgroundColor = theme.background;
+    document.body.style.color = theme.foreground;
+  }
+
   window.CapsuleTerminal = {
     start(configuration) {
       if (terminal || !configuration || typeof configuration.sessionID !== 'string') {
@@ -72,6 +84,16 @@
         cols: configuration.columns,
         rows: configuration.rows,
         scrollback: 5000,
+        fontFamily: "'SFMono-Regular', 'SF Mono', Menlo, Monaco, 'Cascadia Mono', monospace",
+        fontSize: 15,
+        lineHeight: 1.2,
+        letterSpacing: 0.1,
+        fontWeight: '400',
+        fontWeightBold: '600',
+        cursorStyle: 'block',
+        cursorBlink: true,
+        cursorInactiveStyle: 'outline',
+        minimumContrastRatio: 4.5,
         allowProposedApi: true,
         logLevel: 'off',
         logger: null,
@@ -81,8 +103,7 @@
         macOptionClickForcesSelection: true,
         theme: normalizedTheme
       });
-      document.documentElement.style.backgroundColor = normalizedTheme.background;
-      document.body.style.backgroundColor = normalizedTheme.background;
+      applyDocumentTheme(normalizedTheme);
       terminal.parser.registerOscHandler(52, () => true);
       terminal.parser.registerOscHandler(777, () => true);
       terminal.parser.registerOscHandler(1337, () => true);
@@ -124,8 +145,7 @@
       if (!terminal) { throw new Error('not-ready'); }
       const normalized = normalizeTheme(theme);
       terminal.options.theme = normalized;
-      document.documentElement.style.backgroundColor = normalized.background;
-      document.body.style.backgroundColor = normalized.background;
+      applyDocumentTheme(normalized);
     },
 
     currentTheme() {
