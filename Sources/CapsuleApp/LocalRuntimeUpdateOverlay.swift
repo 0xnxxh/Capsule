@@ -2,51 +2,44 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeUpdateOverlay: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
-    @State private var previewConfirmed = false
-    @State private var interruptionConfirmed = false
-    @State private var administratorAcknowledged = false
 
     var body: some View {
         switch model.localRuntimeUpdate {
         case .idle:
             EmptyView()
         case .preparing:
-            overlay {
-                modal(
-                    title: copy("runtime.update.preparing.title"),
-                    detail: copy("runtime.update.preparing.detail")
-                ) {
-                    ProgressView(copy("runtime.update.preparing.progress"))
-                } footer: {
-                    Button(copy("common.cancel")) {
-                        Task { await model.cancelLocalRuntimeOperation() }
-                    }
-                    .buttonStyle(.capsuleDanger)
+            modal(
+                title: copy("runtime.update.preparing.title"),
+                detail: copy("runtime.update.preparing.detail")
+            ) {
+                ProgressView(copy("runtime.update.preparing.progress"))
+            } footer: {
+                Button(copy("common.cancel")) {
+                    Task { await model.cancelLocalRuntimeOperation() }
                 }
+                .buttonStyle(.capsuleDanger)
             }
         case .reviewing(let plan):
             overlay { review(plan) }
         case .executing:
-            overlay {
-                modal(
-                    title: copy("runtime.update.executing.title"),
-                    detail: copy("runtime.update.executing.detail")
-                ) {
-                    ProgressView(copy("runtime.update.executing.progress"))
-                } footer: {
-                    Button(copy("common.cancel")) {
-                        Task { await model.cancelLocalRuntimeOperation() }
-                    }
-                    .buttonStyle(.capsuleDanger)
+            modal(
+                title: copy("runtime.update.executing.title"),
+                detail: copy("runtime.update.executing.detail")
+            ) {
+                ProgressView(copy("runtime.update.executing.progress"))
+            } footer: {
+                Button(copy("common.cancel")) {
+                    Task { await model.cancelLocalRuntimeOperation() }
                 }
+                .buttonStyle(.capsuleDanger)
             }
         case .finished(let plan, let outcome):
-            overlay { outcomeView(plan: plan, outcome: outcome) }
+            outcomeView(plan: plan, outcome: outcome)
         case .failed(let plan, let failure):
-            overlay { failureView(plan: plan, failure: failure) }
+            failureView(plan: plan, failure: failure)
         }
     }
 
@@ -67,21 +60,6 @@ struct LocalRuntimeUpdateOverlay: View {
                     (copy("runtime.update.runningCount"), "\(plan.impact.runningContainerCount)"),
                     (copy("runtime.update.expires"), plan.expiresAt.formatted(date: .abbreviated, time: .standard))
                 ])
-                CapsuleToggle(
-                    isOn: $previewConfirmed,
-                    label: copy("runtime.update.confirm.preview"),
-                    detail: copy("runtime.update.confirm.preview.detail")
-                )
-                CapsuleToggle(
-                    isOn: $interruptionConfirmed,
-                    label: copy("runtime.update.confirm.interruption"),
-                    detail: copy("runtime.update.confirm.interruption.detail")
-                )
-                CapsuleToggle(
-                    isOn: $administratorAcknowledged,
-                    label: copy("runtime.update.confirm.admin"),
-                    detail: copy("runtime.update.confirm.admin.detail")
-                )
             }
         } footer: {
             HStack {
@@ -94,13 +72,13 @@ struct LocalRuntimeUpdateOverlay: View {
                 Button(copy("runtime.update.execute")) {
                     model.startLocalRuntimeExecution(
                         plan: plan,
-                        previewConfirmed: previewConfirmed,
-                        interruptionConfirmed: interruptionConfirmed,
-                        administratorAuthorizationAcknowledged: administratorAcknowledged
+                        previewConfirmed: true,
+                        interruptionConfirmed: true,
+                        administratorAuthorizationAcknowledged: true
                     )
                 }
                 .buttonStyle(.capsuleDanger)
-                .disabled(!allAcknowledged)
+                .keyboardShortcut(.defaultAction)
             }
         }
         .accessibilityIdentifier("local-runtime-update-review")
@@ -233,15 +211,7 @@ struct LocalRuntimeUpdateOverlay: View {
         }
     }
 
-    private var allAcknowledged: Bool {
-        previewConfirmed && interruptionConfirmed && administratorAcknowledged
-    }
-
-    private func reset() {
-        previewConfirmed = false
-        interruptionConfirmed = false
-        administratorAcknowledged = false
-    }
+    private func reset() {}
 
     private func copy(_ key: String) -> String {
         CapsuleCopy.localized(key, locale: locale)

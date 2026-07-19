@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct LocalRuntimeNavigation: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Binding var selection: LocalRuntimeSection

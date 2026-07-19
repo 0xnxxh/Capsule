@@ -13,8 +13,20 @@ extension AppModel {
 
     enum LocalRuntimeDiscoveryState: Equatable {
         case idle
-        case loading
+        case loading(previous: LocalRuntimeDiscoverySnapshot?)
         case loaded(LocalRuntimeDiscoverySnapshot)
+
+        var snapshot: LocalRuntimeDiscoverySnapshot? {
+            switch self {
+            case .idle: nil
+            case .loading(let previous): previous
+            case .loaded(let snapshot): snapshot
+            }
+        }
+
+        var isRefreshing: Bool {
+            if case .loading = self { true } else { false }
+        }
     }
 
     enum LocalRuntimeUpdateFailure: Equatable {
@@ -34,12 +46,29 @@ extension AppModel {
 
     enum LocalRuntimeResourceState: Equatable {
         case idle
-        case refreshing
+        case refreshing(previous: LocalRuntimeResourceInventory?)
         case loaded(LocalRuntimeResourceInventory)
         case failed(
             lastKnown: LocalRuntimeResourceInventory?,
             failure: LocalRuntimeActionFailure
         )
+
+        var inventory: LocalRuntimeResourceInventory? {
+            switch self {
+            case .idle: nil
+            case .refreshing(let previous): previous
+            case .loaded(let inventory): inventory
+            case .failed(let lastKnown, _): lastKnown
+            }
+        }
+
+        var isRefreshing: Bool {
+            if case .refreshing = self { true } else { false }
+        }
+
+        var allowsMutation: Bool {
+            if case .loaded = self { true } else { false }
+        }
     }
 
     enum LocalRuntimeDetailState: Equatable {

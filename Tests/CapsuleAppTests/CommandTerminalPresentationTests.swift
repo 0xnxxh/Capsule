@@ -149,6 +149,15 @@ final class CommandTerminalPresentationTests: XCTestCase {
         )
     }
 
+    func testRemoteCommandReviewUsesTheFinalActionAsConfirmation() throws {
+        let command = try source("RemoteCommandViews.swift", root: repositoryRoot)
+
+        XCTAssertFalse(command.contains("command.review.primary"))
+        XCTAssertFalse(command.contains("command.review.elevated"))
+        XCTAssertTrue(command.contains("previewConfirmed: true"))
+        XCTAssertTrue(command.contains("elevatedConfirmed: request.requiresElevatedConfirmation"))
+    }
+
     private func makeHost() -> CapsuleCore.Host {
         CapsuleCore.Host(
             name: "Terminal Host",

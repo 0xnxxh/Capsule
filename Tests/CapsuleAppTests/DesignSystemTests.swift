@@ -5,6 +5,13 @@ import XCTest
 @testable import CapsuleApp
 
 final class DesignSystemTests: XCTestCase {
+    func testRecoverableErrorPresentationIsInlineAndNonBlocking() throws {
+        let surfaces = try source(named: "DesignSystem/CapsuleSurfaces.swift")
+
+        XCTAssertTrue(surfaces.contains("CapsuleNoticeBanner"))
+        XCTAssertFalse(surfaces.contains(".accessibilityHidden(message != nil)"))
+        XCTAssertFalse(surfaces.contains("identifier: \"security.error-overlay\""))
+    }
     func testAppearanceModeProjectionAndInvalidStoredValue() {
         XCTAssertNil(AppearanceMode.system.preferredColorScheme)
         XCTAssertEqual(AppearanceMode.light.preferredColorScheme, .light)

@@ -1,7 +1,7 @@
 # Capsule 安全策略
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义生产实现必须保持的 trust、secret、execution、storage 和 verification 边界。
 
 ## 安全目标
@@ -37,6 +37,7 @@
 - 首次 key 由用户确认；changed key 阻断；不得 auto-accept。
 - 不新增 Keychain 或 `ssh-agent` silent fallback。
 - 认证/Trust resume 必须绑定原 immutable request；Host edit/delete、Vault lock、restore 和 shutdown 取消相关 operation。
+- Protected-key passphrase preflight 必须先于 preparing/executing presentation；passphrase 与 Trust 不能叠加为两个阻塞层，恢复时继续原 immutable request/plan。
 
 ## Remote Command 与 Terminal
 
@@ -51,7 +52,7 @@
 - 只通过已验证 Host SSH transport 和 typed adapter，不使用 Docker TCP API。
 - UI 不构造 command；adapter 拥有 version/capability/parser/rendering。
 - 禁止 auto sudo、chmod socket、修改 group、安装 Docker/Compose 或 legacy silent fallback。
-- Mutation 必须经过 plan、impact confirmation、drift check 和 post-action truth。
+- Mutation 必须经过 plan、impact confirmation、drift check 和 post-action truth。最终按钮可作为显式 confirmation；不可逆/数据丢失需 target identity proof，不能跳过 Core validation。
 - Cancellation/timeout 若可能已 dispatch，结果为 unconfirmed/unknown，不宣称 rollback。
 
 ## Local Process 与 Apple container
@@ -59,6 +60,7 @@
 - 只运行 absolute executable URL + argv + allowlisted environment。
 - 禁止 `/bin/sh -c`、PATH launcher、完整环境继承、generic stdin/PTY。
 - 输出、timeout、termination 和 cleanup 有界且 typed。
+- App 层 75ms stream coalescing 只合并已限界事件；不得改变 Core backpressure、truncation、字节计数、cancel cleanup 或终态。
 - Apple install/update 只接受 allowlisted official metadata/asset/digest/signature；Capsule 不收集管理员密码，不运行 silent sudo。
 - System Installer handoff 不等于 update success；必须重新读取 binary/version/service truth。
 
@@ -81,7 +83,8 @@
 
 - Audit 记录安全/生命周期事件；History 记录 redacted Local Runtime action；两者不混用。
 - 禁止保存 raw command、argv、stdin、stdout/stderr、Terminal transcript、inspect JSON 或 secret。
-- Diagnostics 是用户显式导出的 versioned privacy-safe JSON，排除 Host/IP/username/path 和 raw payload。
+- 用户导出的 Diagnostics 是 versioned privacy-safe JSON，排除 Host/IP/username/path 和 raw payload。
+- 性能诊断默认关闭，只允许固定 surface/interaction 名和数值；禁止 Host、target、command、path、secret、stream/output 或任意 raw payload。
 
 ## 文件与输入安全
 

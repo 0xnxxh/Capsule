@@ -2,19 +2,29 @@ import CapsuleCore
 import SwiftUI
 
 struct RemoteDockerMutationStatusView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let mutation: RemoteDockerPresentation.Mutation
 
     var body: some View {
-        if mutation.showsOverlay {
+        if case .idle = mutation {
+            EmptyView()
+        } else if mutation.showsOverlay {
             CapsuleModalScrim(identifier: "docker.mutation.overlay") {
                 overlayContent
                     .frame(minWidth: 520, idealWidth: 680, maxWidth: 760)
                     .frame(maxHeight: 680)
             }
+        } else {
+            VStack {
+                overlayContent
+                    .frame(minWidth: 420, idealWidth: 620, maxWidth: 700)
+                Spacer()
+            }
+            .padding(CapsuleSpacing.md)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
@@ -100,13 +110,12 @@ struct RemoteDockerMutationStatusView: View {
 }
 
 private struct RemoteDockerMutationReviewView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
     let plan: RemoteDockerMutationPlan
-    @State private var previewConfirmed = false
-    @State private var elevatedConfirmed = false
+    @State private var targetIdentity = ""
 
     var body: some View {
         CapsuleModal {
@@ -155,17 +164,18 @@ private struct RemoteDockerMutationReviewView: View {
                             .textSelection(.enabled)
                     }
                 }
-                ReviewToggle(
-                    isConfirmed: $previewConfirmed,
-                    requestID: plan.request.id,
-                    label: copy("docker.mutation.review.confirm")
-                )
-                if plan.impact.risk == .elevated {
-                    ReviewToggle(
-                        isConfirmed: $elevatedConfirmed,
-                        requestID: plan.request.id,
-                        label: copy("docker.mutation.review.elevatedConfirm")
-                    )
+                if let requiredTargetIdentity {
+                    CapsuleField(
+                        label: copy("docker.mutation.review.targets"),
+                        hint: requiredTargetIdentity,
+                        error: targetIdentity.isEmpty || canExecute
+                            ? nil
+                            : copy("docker.mutation.review.confirm")
+                    ) {
+                        TextField(requiredTargetIdentity, text: $targetIdentity)
+                            .font(CapsuleTypography.mono)
+                            .accessibilityIdentifier("docker.mutation.review.target-proof")
+                    }
                 }
             }
         } footer: {
@@ -177,10 +187,13 @@ private struct RemoteDockerMutationReviewView: View {
                 .keyboardShortcut(.cancelAction)
                 Spacer()
                 Button(copy("docker.mutation.review.execute")) {
+                    CapsulePerformanceDiagnostics.interaction(
+                        .remoteDockerExecution
+                    )
                     Task {
                         await model.executeRemoteDockerMutation(
                             plan: plan,
-                            elevatedConfirmed: elevatedConfirmed
+                            elevatedConfirmed: plan.impact.risk == .elevated
                         )
                     }
                 }
@@ -295,8 +308,18 @@ private struct RemoteDockerMutationReviewView: View {
     }
 
     private var canExecute: Bool {
-        previewConfirmed
-            && (plan.impact.risk != .elevated || elevatedConfirmed)
+        ConfirmationPresentationPolicy.targetIdentityMatches(
+            required: ConfirmationPresentationPolicy.requiresTargetIdentity(
+                irreversible: plan.impact.irreversible,
+                dataLossRisk: plan.impact.dataLossRisk
+            ),
+            expected: requiredTargetIdentity,
+            actual: targetIdentity
+        )
+    }
+
+    private var requiredTargetIdentity: String? {
+        ConfirmationPresentationPolicy.targetIdentity(for: plan.impact)
     }
 
     private var reviewColor: Color {
@@ -322,7 +345,7 @@ private struct RemoteDockerMutationReviewView: View {
 }
 
 private struct RemoteDockerMutationResultView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host

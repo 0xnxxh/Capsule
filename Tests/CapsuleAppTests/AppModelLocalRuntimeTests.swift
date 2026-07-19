@@ -6,6 +6,38 @@ import XCTest
 
 @MainActor
 final class AppModelLocalRuntimeTests: XCTestCase {
+    @MainActor
+    func testStreamPresentationCoalescesBurstsAndDropsCancelledPendingEvents() {
+        var batches: [LocalRuntimeStreamBatch] = []
+        let coalescer = StreamPresentationCoalescer { batches.append($0) }
+
+        for sequence in 0..<100 {
+            coalescer.append(.chunk(.init(
+                sequence: sequence,
+                stream: .standardOutput,
+                bytes: Data("x".utf8)
+            )))
+        }
+        coalescer.append(.truncated(.init(
+            sequence: 100,
+            stream: .standardError
+        )))
+
+        XCTAssertTrue(batches.isEmpty)
+        coalescer.flushNow()
+        XCTAssertEqual(batches.count, 1)
+        XCTAssertEqual(batches[0].output.count, 100)
+        XCTAssertEqual(batches[0].truncatedStreams, [.standardError])
+
+        coalescer.append(.chunk(.init(
+            sequence: 101,
+            stream: .standardOutput,
+            bytes: Data("late".utf8)
+        )))
+        coalescer.cancel()
+        coalescer.flushNow()
+        XCTAssertEqual(batches.count, 1)
+    }
     func testRefreshAndPrepareKeepDiscoveryAndPlanStateDistinct() async throws {
         let fixture = try await AppModelLocalRuntimeFixture()
 
@@ -207,6 +239,38 @@ final class AppModelLocalRuntimeTests: XCTestCase {
             return XCTFail("Expected retained last-known truth")
         }
         XCTAssertEqual(lastKnown, first)
+    }
+
+    func testRefreshingResourceStateRetainsCurrentTruthUntilReplacement() async throws {
+        let core = try AppLocalRuntimeCoreFixture()
+        let fixture = try await AppModelLocalRuntimeFixture(core: core.dependencies)
+
+        await fixture.model.refreshLocalRuntime()
+        guard case .loaded(let first) = fixture.model.localRuntimeResources else {
+            return XCTFail("Expected initial resource truth")
+        }
+
+        await core.suspendNextRefresh()
+        let refresh = Task { await fixture.model.refreshLocalRuntime() }
+        await core.waitForRefreshAdmission()
+
+        guard case .refreshing(let previous) = fixture.model.localRuntimeResources else {
+            await core.releaseRefresh()
+            await refresh.value
+            return XCTFail("Expected retained refreshing truth")
+        }
+        XCTAssertEqual(previous, first)
+        XCTAssertEqual(
+            fixture.model.localRuntimeDashboard,
+            LocalRuntimeDashboard(inventory: first)
+        )
+
+        await core.releaseRefresh()
+        await refresh.value
+        guard case .loaded(let replacement) = fixture.model.localRuntimeResources else {
+            return XCTFail("Expected replacement resource truth")
+        }
+        XCTAssertEqual(replacement, first)
     }
 
     func testHistoryRetentionAndClearUpdatePublishedDocument() async throws {
@@ -430,6 +494,18 @@ private struct AppLocalRuntimeCoreFixture {
     func releaseDetail() async {
         await state.releaseDetail()
     }
+
+    func suspendNextRefresh() async {
+        await state.suspendNextRefresh()
+    }
+
+    func waitForRefreshAdmission() async {
+        await state.waitForRefreshAdmission()
+    }
+
+    func releaseRefresh() async {
+        await state.releaseRefresh()
+    }
 }
 
 private actor AppLocalRuntimeCoreState {
@@ -443,6 +519,9 @@ private actor AppLocalRuntimeCoreState {
     private var detailContinuation: CheckedContinuation<Void, Never>?
     private let failAfterRefresh: Bool
     private var refreshCount = 0
+    private var shouldSuspendNextRefresh = false
+    private var refreshAdmitted = false
+    private var refreshContinuation: CheckedContinuation<Void, Never>?
 
     init(
         binding: AppleContainerRuntimeBinding,
@@ -485,7 +564,12 @@ private actor AppLocalRuntimeCoreState {
         )
     }
 
-    func currentInventory() throws -> LocalRuntimeResourceInventory {
+    func currentInventory() async throws -> LocalRuntimeResourceInventory {
+        if shouldSuspendNextRefresh {
+            shouldSuspendNextRefresh = false
+            refreshAdmitted = true
+            await withCheckedContinuation { refreshContinuation = $0 }
+        }
         defer { refreshCount += 1 }
         if failAfterRefresh && refreshCount > 0 {
             throw LocalRuntimeActionFailure.truthUnavailable
@@ -581,6 +665,20 @@ private actor AppLocalRuntimeCoreState {
     func releaseDetail() {
         detailContinuation?.resume()
         detailContinuation = nil
+    }
+
+    func suspendNextRefresh() {
+        shouldSuspendNextRefresh = true
+        refreshAdmitted = false
+    }
+
+    func waitForRefreshAdmission() async {
+        while !refreshAdmitted { await Task.yield() }
+    }
+
+    func releaseRefresh() {
+        refreshContinuation?.resume()
+        refreshContinuation = nil
     }
 }
 

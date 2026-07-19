@@ -2,7 +2,11 @@ import CapsuleCore
 import SwiftUI
 
 struct HostDetailView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var hostState: HostFeatureState
+    @Bindable private var workspaceState: WorkspaceFeatureState
+    @Bindable private var securityState: SecurityPromptFeatureState
+    @Bindable private var terminalState: TerminalFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
@@ -12,13 +16,33 @@ struct HostDetailView: View {
     let deleteAction: () -> Void
     @State private var section = HostWorkspaceSection.overview
 
+    init(
+        model: AppModel,
+        host: CapsuleCore.Host,
+        compactHeader: Bool,
+        openHostRail: (() -> Void)?,
+        editAction: @escaping () -> Void,
+        deleteAction: @escaping () -> Void
+    ) {
+        self.model = model
+        self.host = host
+        self.compactHeader = compactHeader
+        self.openHostRail = openHostRail
+        self.editAction = editAction
+        self.deleteAction = deleteAction
+        self._hostState = Bindable(model.hostState)
+        self._workspaceState = Bindable(model.workspaceState)
+        self._securityState = Bindable(model.securityState)
+        self._terminalState = Bindable(model.terminalState)
+    }
+
     private var snapshot: HostSnapshot? { model.snapshot(for: host.id) }
     private var knownHost: KnownHostRecord? {
-        model.document.knownHosts.first { $0.hostID == host.id }
+        workspaceState.document.knownHosts.first { $0.hostID == host.id }
     }
     private var recentActivity: [AuditRecord] {
         Array(
-            model.document.auditRecords
+            workspaceState.document.auditRecords
                 .filter { $0.hostID == host.id }
                 .sorted { $0.occurredAt > $1.occurredAt }
                 .prefix(4)
@@ -26,7 +50,7 @@ struct HostDetailView: View {
     }
     private var health: HostHealth { model.health(for: host) }
     private var freshness: SnapshotFreshness {
-        SnapshotFreshness(snapshot: snapshot, now: model.freshnessNow)
+        SnapshotFreshness(snapshot: snapshot, now: hostState.freshnessNow)
     }
     private var showsHistoricalMetrics: Bool {
         freshness.state == .stale || freshness.state == .lastKnown
@@ -100,8 +124,8 @@ struct HostDetailView: View {
                     action: { Task { await model.openTerminal(for: host) } }
                 )
                 .disabled(
-                    model.vaultState != .unlocked
-                        || model.terminalPresentation != nil
+                    securityState.vaultState != .unlocked
+                        || terminalState.presentation != nil
                 )
                 CapsuleIconButton(
                     symbol: "arrow.clockwise",
@@ -117,7 +141,7 @@ struct HostDetailView: View {
                         }
                     }
                 )
-                .disabled(model.activeProbeHostIDs.contains(host.id))
+                .disabled(hostState.activeProbeHostIDs.contains(host.id))
             } else {
                 Button(copy("shell.host.openTerminal"), systemImage: "terminal") {
                     Task { await model.openTerminal(for: host) }
@@ -459,7 +483,7 @@ struct HostDetailView: View {
 }
 
 private struct HostTerminalLauncher: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host

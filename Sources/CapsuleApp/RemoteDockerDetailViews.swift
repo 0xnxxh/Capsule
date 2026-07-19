@@ -22,7 +22,7 @@ struct DockerMetric: View {
 }
 
 struct RemoteDockerResourceInspector: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host

@@ -3,7 +3,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct AuditLogView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let hostID: UUID?
@@ -253,7 +253,7 @@ private struct AuditRecordRow: Identifiable {
 }
 
 struct SettingsView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Binding var showingVault: Bool
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale

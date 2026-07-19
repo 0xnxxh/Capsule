@@ -1,7 +1,10 @@
 import SwiftUI
 
 struct WorkspaceView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var workspaceState: WorkspaceFeatureState
+    @Bindable private var securityState: SecurityPromptFeatureState
+    @Bindable private var terminalState: TerminalFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @State private var editorDraft: HostDraft?
@@ -20,11 +23,15 @@ struct WorkspaceView: View {
         visualFixture: VisualUIFixtureConfiguration = .current
     ) {
         self.model = model
+        self._workspaceState = Bindable(model.workspaceState)
+        self._securityState = Bindable(model.securityState)
+        self._terminalState = Bindable(model.terminalState)
         self.visualFixture = visualFixture
     }
     @FocusState private var workspaceFocus: WorkspaceFocus?
 
     var body: some View {
+        let _ = CapsulePerformanceDiagnostics.body(.workspace)
         GeometryReader { geometry in
             let layout = WorkspaceLayoutMode(width: geometry.size.width)
             let chrome = SidebarChrome.resolve(
@@ -96,9 +103,13 @@ struct WorkspaceView: View {
                     showingSidebarOverlay = false
                 }
             }
-            .onChange(of: model.destination) { _, destination in
+            .onChange(of: workspaceState.destination) { _, destination in
                 if destination != .localRuntime {
                     runtimeSection = .dashboard
+                }
+                Task { @MainActor in
+                    await Task.yield()
+                    CapsulePerformanceDiagnostics.feedback(.workspaceNavigation)
                 }
             }
         }
@@ -107,10 +118,10 @@ struct WorkspaceView: View {
             guard visualFixture.kind == .localRuntime else { return }
             runtimeSection = .containers
         }
-        .onChange(of: model.shellCommand) { _, command in
+        .onChange(of: workspaceState.shellCommand) { _, command in
             guard command == .focusHostSearch,
-                  model.destination == .allHosts
-                    || model.destination == .unhealthy else {
+                  workspaceState.destination == .allHosts
+                    || workspaceState.destination == .unhealthy else {
                 return
             }
             if !showingContextDrawer {
@@ -131,21 +142,21 @@ struct WorkspaceView: View {
         }
         .sheet(item: Binding(
             get: {
-                guard model.pendingTrust?.terminalRequest == nil else {
+                guard securityState.pendingTrust?.terminalRequest == nil else {
                     return nil
                 }
-                return model.pendingTrust
+                return securityState.pendingTrust
             },
-            set: { model.pendingTrust = $0 }
+            set: { securityState.pendingTrust = $0 }
         )) { trust in
             KnownHostSheet(model: model, trust: trust)
                 .environment(\.locale, locale)
         }
         .sheet(
             isPresented: Binding(
-                get: { model.terminalPresentation != nil },
+                get: { terminalState.presentation != nil },
                 set: {
-                    if !$0, model.terminalPresentation?.isTerminal == true {
+                    if !$0, terminalState.presentation?.isTerminal == true {
                         Task { await model.dismissTerminal() }
                     } else if !$0 {
                         Task { await model.abortPendingTerminal() }
@@ -156,18 +167,18 @@ struct WorkspaceView: View {
             TerminalView(model: model)
                 .environment(\.locale, locale)
                 .interactiveDismissDisabled(
-                    model.terminalPresentation?.isTerminal != true
+                    terminalState.presentation?.isTerminal != true
                 )
         }
         .sheet(
             isPresented: Binding(
                 get: {
-                    guard case .terminal = model.pendingPassphrase else {
-                        return model.pendingPassphrase != nil
+                    guard case .terminal = securityState.pendingPassphrase else {
+                        return securityState.pendingPassphrase != nil
                     }
                     return false
                 },
-                set: { if !$0 { model.pendingPassphrase = nil } }
+                set: { if !$0 { securityState.pendingPassphrase = nil } }
             )
         ) {
             PassphraseSheet(model: model)
@@ -209,7 +220,7 @@ struct WorkspaceView: View {
             .environment(\.locale, locale)
         }
         .overlay {
-            if let blocker = model.startupBlocker {
+            if let blocker = workspaceState.startupBlocker {
                 FailurePanel(
                     category: copy("shell.startup.category"),
                     summary: blocker,
@@ -220,17 +231,17 @@ struct WorkspaceView: View {
                 .padding(CapsuleSpacing.xl)
                 .frame(maxWidth: 560)
                 .background(theme.palette.appBackground.color.opacity(0.96))
-            } else if !model.isReady {
+            } else if !workspaceState.isReady {
                 SurfacePanel {
                     ProgressView(copy("shell.startup.loading"))
                 }
             }
         }
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private var showsContextNavigation: Bool {
-        switch model.destination {
+        switch workspaceState.destination {
         case .allHosts, .unhealthy, .localRuntime: true
         case .snippets, .audit, .settings: false
         }
@@ -249,7 +260,7 @@ struct WorkspaceView: View {
         showingContextDrawer = false
         Task { @MainActor in
             await Task.yield()
-            workspaceFocus = model.destination == .localRuntime
+            workspaceFocus = workspaceState.destination == .localRuntime
                 ? .localRuntimeContext
                 : .hostsContext
         }
@@ -260,7 +271,7 @@ struct WorkspaceView: View {
         layout: WorkspaceLayoutMode,
         isDrawer: Bool
     ) -> some View {
-        switch model.destination {
+        switch workspaceState.destination {
         case .localRuntime:
             LocalRuntimeNavigation(
                 model: model,
@@ -375,7 +386,7 @@ struct WorkspaceView: View {
     }
 
     private func detail(layout: WorkspaceLayoutMode) -> AnyView {
-        switch model.destination {
+        switch workspaceState.destination {
         case .localRuntime:
             return AnyView(
                 LocalRuntimeView(

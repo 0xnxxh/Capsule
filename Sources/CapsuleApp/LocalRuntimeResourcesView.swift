@@ -2,26 +2,54 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeResourcesView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var state: LocalRuntimeFeatureState
+    @Bindable private var streamingState: StreamingPresentationFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
     let layout: LocalRuntimeWorkbenchLayout
     @Binding var selection: LocalRuntimeResourceSelection?
     @Binding var query: String
+
+    init(
+        model: AppModel,
+        section: LocalRuntimeSection,
+        layout: LocalRuntimeWorkbenchLayout,
+        selection: Binding<LocalRuntimeResourceSelection?>,
+        query: Binding<String>,
+        mutationDraft: Binding<LocalRuntimeMutationDraft?>
+    ) {
+        self.model = model
+        self.section = section
+        self.layout = layout
+        self._selection = selection
+        self._query = query
+        self._mutationDraft = mutationDraft
+        self._state = Bindable(model.localRuntimeState)
+        self._streamingState = Bindable(model.streamingState)
+    }
     @Binding var mutationDraft: LocalRuntimeMutationDraft?
 
     var body: some View {
         Group {
-            switch model.localRuntimeResources {
+            switch state.resources {
             case .idle:
                 empty(
                     title: copy("runtime.empty.refresh.title"),
                     detail: copy("runtime.empty.refresh.detail")
                 )
-            case .refreshing:
-                SurfacePanel {
-                    ProgressView(copy("runtime.loading.resources"))
+            case .refreshing(let previous):
+                if let previous {
+                    resourceWorkspace(
+                        previous,
+                        retainedFailure: nil,
+                        isRefreshing: true
+                    )
+                } else {
+                    SurfacePanel {
+                        ProgressView(copy("runtime.loading.resources"))
+                    }
                 }
             case .failed(let lastKnown, let failure):
                 if let lastKnown {
@@ -46,9 +74,11 @@ struct LocalRuntimeResourcesView: View {
 
     private func resourceWorkspace(
         _ inventory: LocalRuntimeResourceInventory,
-        retainedFailure: LocalRuntimeActionFailure?
+        retainedFailure: LocalRuntimeActionFailure?,
+        isRefreshing: Bool = false
     ) -> some View {
         let workspace = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+            if isRefreshing { refreshBanner(inventory) }
             if let retainedFailure {
                 lastKnownBanner(retainedFailure, inventory: inventory)
             }
@@ -84,6 +114,22 @@ struct LocalRuntimeResourcesView: View {
                 }
             }
         }
+    }
+
+    private func refreshBanner(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            HStack(spacing: CapsuleSpacing.sm) {
+                ProgressView().controlSize(.small)
+                Text(copy("runtime.loading.resources"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Spacer()
+                Text(inventory.attemptedAt.formatted(date: .abbreviated, time: .standard))
+                    .font(CapsuleTypography.metadata.monospaced())
+                    .foregroundStyle(theme.palette.tertiaryText.color)
+            }
+        }
+        .accessibilityIdentifier("local-runtime-resource-refreshing")
     }
 
     @ViewBuilder
@@ -291,7 +337,7 @@ struct LocalRuntimeResourcesView: View {
                 .buttonStyle(.capsuleDanger)
             }
         }
-        .disabled(model.localRuntimeResourceTask != nil)
+        .disabled(state.resourceTask != nil)
     }
 
     private func imageActions(_ item: LocalImageSummary) -> some View {
@@ -309,12 +355,12 @@ struct LocalRuntimeResourcesView: View {
             }
             .buttonStyle(.capsuleDanger)
         }
-        .disabled(model.localRuntimeResourceTask != nil)
+        .disabled(state.resourceTask != nil)
     }
 
     @ViewBuilder
     private var detailPresentation: some View {
-        switch model.localRuntimeDetail {
+        switch state.detail {
         case .loading:
             ProgressView(copy("runtime.loading.detail"))
         case .failed(let failure):
@@ -337,7 +383,7 @@ struct LocalRuntimeResourcesView: View {
 
     @ViewBuilder
     private var logPresentation: some View {
-        if let logs = model.localRuntimeLogs {
+        if let logs = streamingState.localRuntimeLogs {
             Divider()
             Text(copy("runtime.logs.title"))
                 .font(CapsuleTypography.label)
@@ -425,11 +471,7 @@ struct LocalRuntimeResourcesView: View {
     }
 
     private var currentInventory: LocalRuntimeResourceInventory? {
-        switch model.localRuntimeResources {
-        case .loaded(let inventory): inventory
-        case .failed(let lastKnown, _): lastKnown
-        case .idle, .refreshing: nil
-        }
+        state.resources.inventory
     }
 
     private var currentContainers: [LocalContainerSummary] {
@@ -470,7 +512,7 @@ struct LocalRuntimeResourcesView: View {
     }
 
     private func cpu(_ item: LocalContainerSummary) -> String {
-        guard let stats = model.localRuntimeStats,
+        guard let stats = state.stats,
               let usage = stats.values.first(where: { $0.id == item.id })?
                 .cpuUsageMicroseconds else {
             return copy("common.unknown")
@@ -493,7 +535,7 @@ struct LocalRuntimeResourcesView: View {
     }
 
     private func memory(_ item: LocalContainerSummary) -> String {
-        guard let bytes = model.localRuntimeStats?.values.first(where: { $0.id == item.id })?
+        guard let bytes = state.stats?.values.first(where: { $0.id == item.id })?
             .memoryUsageBytes else { return copy("common.unknown") }
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .memory)
     }

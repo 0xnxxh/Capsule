@@ -151,7 +151,8 @@ extension RemoteDockerPresentation.Mutation {
     var showsOverlay: Bool {
         switch self {
         case .idle: false
-        case .preparing, .reviewing, .executing, .finished, .failed: true
+        case .reviewing: true
+        case .preparing, .executing, .finished, .failed: false
         }
     }
 }

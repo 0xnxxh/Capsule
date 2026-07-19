@@ -2,7 +2,7 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeMutationForm: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let draft: LocalRuntimeMutationDraft
@@ -164,11 +164,7 @@ struct LocalRuntimeMutationForm: View {
     }
 
     private var currentImages: [LocalImageSummary] {
-        let snapshot: LocalRuntimeResourceSnapshot<LocalImageSummary>? = switch model.localRuntimeResources {
-        case .loaded(let inventory): inventory.images
-        case .failed(let inventory?, _): inventory.images
-        case .idle, .refreshing, .failed(nil, _): nil
-        }
+        let snapshot = model.localRuntimeResources.inventory?.images
         guard let snapshot else { return [] }
         return snapshot.values.isEmpty ? snapshot.lastKnownValues ?? [] : snapshot.values
     }

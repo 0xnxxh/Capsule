@@ -2,7 +2,7 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeCoreView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
@@ -27,8 +27,12 @@ struct LocalRuntimeCoreView: View {
                 case .idle:
                     Text(copy("runtime.system.refreshRequired"))
                         .foregroundStyle(theme.palette.secondaryText.color)
-                case .refreshing:
-                    ProgressView(copy("runtime.system.refreshing"))
+                case .refreshing(let previous):
+                    if let previous {
+                        systemTruth(previous, isRefreshing: true)
+                    } else {
+                        ProgressView(copy("runtime.system.refreshing"))
+                    }
                 case .failed(let lastKnown, let failure):
                     FailurePanel(
                         category: copy("runtime.failure.title"),
@@ -38,39 +42,54 @@ struct LocalRuntimeCoreView: View {
                         retry: { Task { await model.refreshLocalRuntime() } }
                     )
                 case .loaded(let inventory):
-                    HStack(spacing: CapsuleSpacing.sm) {
-                        StatusPill(
-                            text: inventory.binding.service.state.rawValue,
-                            kind: inventory.binding.service.state == .running ? .healthy : .warning
-                        )
-                        Text(copy("runtime.system.boundTruth"))
-                            .font(CapsuleTypography.caption)
-                            .foregroundStyle(theme.palette.secondaryText.color)
-                    }
-                    RuntimeFactRow(title: copy("runtime.fact.service"), value: inventory.binding.service.state.rawValue)
-                    RuntimeFactRow(title: copy("runtime.fact.cli"), value: inventory.binding.surface.version.version.description)
-                    RuntimeFactRow(title: copy("runtime.fact.binary"), value: inventory.binding.binary.executableURL.path)
-                    HStack {
-                        if inventory.binding.service.state == .running {
-                            Button(copy("runtime.action.serviceStop")) {
-                                model.prepareLocalRuntimeSystemStop()
-                            }
-                            .buttonStyle(.capsuleDanger)
-                            .accessibilityIdentifier("local-runtime-system-stop")
-                        } else if inventory.binding.service.state == .stopped
-                                    || inventory.binding.service.state == .unregistered {
-                            Button(copy("runtime.action.serviceStart")) {
-                                model.prepareLocalRuntimeSystemStart()
-                            }
-                            .buttonStyle(.capsulePrimary)
-                            .accessibilityIdentifier("local-runtime-system-start")
-                        }
-                    }
-                    .disabled(model.localRuntimeResourceTask != nil)
+                    systemTruth(inventory, isRefreshing: false)
                 }
             }
         }
         .accessibilityIdentifier("local-runtime-system-card")
+    }
+
+    @ViewBuilder
+    private func systemTruth(
+        _ inventory: LocalRuntimeResourceInventory,
+        isRefreshing: Bool
+    ) -> some View {
+        HStack(spacing: CapsuleSpacing.sm) {
+            StatusPill(
+                text: inventory.binding.service.state.rawValue,
+                kind: inventory.binding.service.state == .running ? .healthy : .warning
+            )
+            Text(copy("runtime.system.boundTruth"))
+                .font(CapsuleTypography.caption)
+                .foregroundStyle(theme.palette.secondaryText.color)
+            if isRefreshing {
+                Spacer()
+                ProgressView().controlSize(.small)
+                Text(copy("runtime.system.refreshing"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+        }
+        RuntimeFactRow(title: copy("runtime.fact.service"), value: inventory.binding.service.state.rawValue)
+        RuntimeFactRow(title: copy("runtime.fact.cli"), value: inventory.binding.surface.version.version.description)
+        RuntimeFactRow(title: copy("runtime.fact.binary"), value: inventory.binding.binary.executableURL.path)
+        HStack {
+            if inventory.binding.service.state == .running {
+                Button(copy("runtime.action.serviceStop")) {
+                    model.prepareLocalRuntimeSystemStop()
+                }
+                .buttonStyle(.capsuleDanger)
+                .accessibilityIdentifier("local-runtime-system-stop")
+            } else if inventory.binding.service.state == .stopped
+                        || inventory.binding.service.state == .unregistered {
+                Button(copy("runtime.action.serviceStart")) {
+                    model.prepareLocalRuntimeSystemStart()
+                }
+                .buttonStyle(.capsulePrimary)
+                .accessibilityIdentifier("local-runtime-system-start")
+            }
+        }
+        .disabled(isRefreshing || model.localRuntimeResourceTask != nil)
     }
 
     private var boundaryPanel: some View {

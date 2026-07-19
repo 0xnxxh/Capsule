@@ -13,7 +13,11 @@ enum LocalRuntimeUIFixture {
         let payload = try Payload(environment: environment)
 
         model.destination = .localRuntime
-        model.localRuntimeDiscovery = .loaded(payload.discovery)
+        if environment["CAPSULE_LOCAL_RUNTIME_UI_STATE"] == "refreshing-retained" {
+            model.localRuntimeDiscovery = .loading(previous: payload.discovery)
+        } else {
+            model.localRuntimeDiscovery = .loaded(payload.discovery)
+        }
         model.localRuntimeResources = payload.resources
         model.localRuntimeStats = payload.stats
         model.localRuntimeResourceAction = payload.action
@@ -263,6 +267,9 @@ enum LocalRuntimeUIFixture {
         inventory: LocalRuntimeResourceInventory,
         attemptedAt: Date
     ) -> AppModel.LocalRuntimeResourceState {
+        if state == "refreshing-retained" {
+            return .refreshing(previous: inventory)
+        }
         guard state == "last-known" else { return .loaded(inventory) }
         let retained = LocalRuntimeResourceInventory(
             binding: inventory.binding,

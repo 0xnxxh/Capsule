@@ -3,7 +3,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct VaultSheet: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var securityState: SecurityPromptFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +18,11 @@ struct VaultSheet: View {
     @State private var showingVaultImporter = false
     @State private var pendingVaultRestore: Data?
     @State private var validationMessage: String?
+
+    init(model: AppModel) {
+        self.model = model
+        self._securityState = Bindable(model.securityState)
+    }
 
     var body: some View {
         CapsuleModal {
@@ -55,7 +61,7 @@ struct VaultSheet: View {
                 restoreReview
             }
         }
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private var statePanel: some View {
@@ -98,7 +104,7 @@ struct VaultSheet: View {
                         .font(CapsuleTypography.caption)
                         .foregroundStyle(theme.palette.danger.color)
                 }
-                switch model.vaultState {
+                switch securityState.vaultState {
                 case .missing:
                     secureField("vault.create.password", text: $masterPassword, id: "vault.create.password")
                     secureField("vault.create.confirm", text: $confirmation, id: "vault.create.confirm")
@@ -132,7 +138,7 @@ struct VaultSheet: View {
                     id: "vault.backup.password"
                 )
                 HStack(spacing: CapsuleSpacing.sm) {
-                    if model.vaultState != .missing {
+                    if securityState.vaultState != .missing {
                         Button(copy("vault.backup.export"), action: exportVault)
                             .buttonStyle(.capsuleSecondary)
                     }
@@ -152,7 +158,7 @@ struct VaultSheet: View {
                 .buttonStyle(.capsuleSecondary)
                 .keyboardShortcut(.cancelAction)
             Spacer()
-            switch model.vaultState {
+            switch securityState.vaultState {
             case .missing:
                 Button(copy("vault.create.action"), action: createVault)
                     .buttonStyle(.capsulePrimary)
@@ -220,7 +226,7 @@ struct VaultSheet: View {
         confirmation = ""
         Task {
             await model.createVault(masterPassword: submitted)
-            if model.vaultState == .unlocked { dismiss() }
+            if securityState.vaultState == .unlocked { dismiss() }
         }
     }
 
@@ -228,7 +234,7 @@ struct VaultSheet: View {
         let submitted = OneTimeSecretInput.take(&masterPassword)
         Task {
             await model.unlockVault(masterPassword: submitted)
-            if model.vaultState == .unlocked { dismiss() }
+            if securityState.vaultState == .unlocked { dismiss() }
         }
     }
 
@@ -280,7 +286,7 @@ struct VaultSheet: View {
     }
 
     private var stateLabel: String {
-        switch model.vaultState {
+        switch securityState.vaultState {
         case .missing: copy("vault.missing")
         case .locked: copy("vault.locked")
         case .unlocked: copy("vault.unlocked")
@@ -288,7 +294,7 @@ struct VaultSheet: View {
     }
 
     private var stateKind: CapsuleStatusKind {
-        switch model.vaultState {
+        switch securityState.vaultState {
         case .missing: .warning
         case .locked: .neutral
         case .unlocked: .healthy
@@ -301,10 +307,17 @@ struct VaultSheet: View {
 }
 
 struct KnownHostSheet: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var securityState: SecurityPromptFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let trust: AppModel.PendingTrust
+
+    init(model: AppModel, trust: AppModel.PendingTrust) {
+        self.model = model
+        self.trust = trust
+        self._securityState = Bindable(model.securityState)
+    }
 
     var body: some View {
         CapsuleModal {
@@ -363,7 +376,7 @@ struct KnownHostSheet: View {
         )
         .interactiveDismissDisabled()
         .accessibilityIdentifier("trust.sheet")
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private var isChanged: Bool { trust.previous != nil }
@@ -388,9 +401,17 @@ struct KnownHostSheet: View {
 }
 
 struct PassphraseSheet: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var securityState: SecurityPromptFeatureState
+    @Bindable private var terminalState: TerminalFeatureState
     @Environment(\.locale) private var locale
     @State private var passphrase = ""
+
+    init(model: AppModel) {
+        self.model = model
+        self._securityState = Bindable(model.securityState)
+        self._terminalState = Bindable(model.terminalState)
+    }
 
     var body: some View {
         CapsuleModal {
@@ -422,16 +443,16 @@ struct PassphraseSheet: View {
         .capsuleSheet(width: 500, minHeight: 280, idealHeight: 360)
         .interactiveDismissDisabled()
         .accessibilityIdentifier("passphrase.sheet")
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private func cancel() {
-        if case .terminal(let request) = model.pendingPassphrase,
-           model.terminalPresentation?.request.id == request.id {
-            model.terminalPresentation = nil
-            model.terminalSecurityPrompt = nil
+        if case .terminal(let request) = securityState.pendingPassphrase,
+           terminalState.presentation?.request.id == request.id {
+            terminalState.presentation = nil
+            terminalState.securityPrompt = nil
         }
-        switch model.pendingPassphrase {
+        switch securityState.pendingPassphrase {
         case .remoteDockerMutationPreparation(let intent):
             model.dismissRemoteDockerMutation(hostID: intent.host.id)
         case .remoteDockerMutationExecution(let execution):
@@ -439,14 +460,14 @@ struct PassphraseSheet: View {
         default:
             break
         }
-        model.pendingPassphrase = nil
+        securityState.pendingPassphrase = nil
     }
 
     private func connect() {
         let submittedPassphrase = OneTimeSecretInput.take(&passphrase)
-        switch model.pendingPassphrase {
+        switch securityState.pendingPassphrase {
         case .remoteCommand(let request):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.executeRemoteCommand(
                     request,
@@ -454,7 +475,7 @@ struct PassphraseSheet: View {
                 )
             }
         case .refresh(let hostID):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.refresh(
                     hostID: hostID,
@@ -462,8 +483,8 @@ struct PassphraseSheet: View {
                 )
             }
         case .terminal(let request):
-            model.pendingPassphrase = nil
-            model.terminalSecurityPrompt = nil
+            securityState.pendingPassphrase = nil
+            terminalState.securityPrompt = nil
             Task {
                 await model.startTerminal(
                     request: request,
@@ -471,7 +492,7 @@ struct PassphraseSheet: View {
                 )
             }
         case .remoteDockerRefresh(let request):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.refreshRemoteDocker(
                     request: request,
@@ -479,7 +500,7 @@ struct PassphraseSheet: View {
                 )
             }
         case .remoteDockerRead(let request):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.readRemoteDocker(
                     request: request,
@@ -487,7 +508,7 @@ struct PassphraseSheet: View {
                 )
             }
         case .remoteDockerMutationPreparation(let intent):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.prepareRemoteDockerMutation(
                     intent: intent,
@@ -495,7 +516,7 @@ struct PassphraseSheet: View {
                 )
             }
         case .remoteDockerMutationExecution(let execution):
-            model.pendingPassphrase = nil
+            securityState.pendingPassphrase = nil
             Task {
                 await model.executeRemoteDockerMutation(
                     execution: execution,

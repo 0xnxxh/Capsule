@@ -2,43 +2,48 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeActionView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var state: LocalRuntimeFeatureState
+    @Bindable private var streamingState: StreamingPresentationFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
-    @State private var previewConfirmed = false
-    @State private var elevatedConfirmed = false
+
+    init(model: AppModel) {
+        self.model = model
+        self._state = Bindable(model.localRuntimeState)
+        self._streamingState = Bindable(model.streamingState)
+    }
+    @State private var targetIdentity = ""
     @State private var registrySecret = ""
 
     var body: some View {
-        switch model.localRuntimeResourceAction {
+        switch state.resourceAction {
         case .idle:
             EmptyView()
         case .preparing:
-            overlay {
-                CapsuleModal {
-                    CapsuleSectionHeader(
-                        title: copy("runtime.action.preparing.title"),
-                        detail: copy("runtime.action.preparing.detail")
-                    )
-                } bodyContent: {
-                    ProgressView(copy("runtime.action.preparing.progress"))
-                } footer: {
-                    Button(copy("common.cancel")) {
-                        Task { await model.cancelLocalRuntimeResources() }
-                    }
-                    .buttonStyle(.capsuleDanger)
+            CapsuleModal {
+                CapsuleSectionHeader(
+                    title: copy("runtime.action.preparing.title"),
+                    detail: copy("runtime.action.preparing.detail")
+                )
+            } bodyContent: {
+                ProgressView(copy("runtime.action.preparing.progress"))
+            } footer: {
+                Button(copy("common.cancel")) {
+                    Task { await model.cancelLocalRuntimeResources() }
                 }
-                .frame(width: 620, height: 260)
-                .accessibilityIdentifier("local-runtime-action-preparing")
+                .buttonStyle(.capsuleDanger)
             }
+            .frame(width: 620, height: 260)
+            .accessibilityIdentifier("local-runtime-action-preparing")
         case .reviewing(let plan):
             overlay { review(plan) }
         case .executing(let plan):
-            overlay { executing(plan) }
+            executing(plan)
         case .finished(let plan, let outcome):
-            overlay { finished(plan: plan, outcome: outcome) }
+            finished(plan: plan, outcome: outcome)
         case .failed(let plan, let failure):
-            overlay { failed(plan: plan, failure: failure) }
+            failed(plan: plan, failure: failure)
         }
     }
 
@@ -88,17 +93,18 @@ struct LocalRuntimeActionView: View {
                 Text(presentation.impact.recoveryGuidance)
                     .font(CapsuleTypography.caption)
                     .foregroundStyle(theme.palette.secondaryText.color)
-                CapsuleToggle(
-                    isOn: $previewConfirmed,
-                    label: copy("runtime.action.review.confirmExact"),
-                    detail: copy("runtime.action.review.confirmExact.detail")
-                )
-                if presentation.impact.risk == .elevated {
-                    CapsuleToggle(
-                        isOn: $elevatedConfirmed,
-                        label: copy("runtime.action.review.confirmImpact"),
-                        detail: copy("runtime.action.review.confirmImpact.detail")
-                    )
+                if let requiredTargetIdentity = presentation.requiredTargetIdentity {
+                    CapsuleField(
+                        label: copy("runtime.fact.targets"),
+                        hint: requiredTargetIdentity,
+                        error: targetIdentity.isEmpty || targetIdentity == requiredTargetIdentity
+                            ? nil
+                            : copy("runtime.failure.confirmationMismatch")
+                    ) {
+                        TextField(requiredTargetIdentity, text: $targetIdentity)
+                            .font(CapsuleTypography.mono)
+                            .accessibilityIdentifier("local-runtime-action-target-proof")
+                    }
                 }
                 if presentation.requiresRegistrySecret {
                     CapsuleField(
@@ -129,8 +135,7 @@ struct LocalRuntimeActionView: View {
                         : .capsulePrimary
                 )
                 .disabled(
-                    !previewConfirmed
-                        || (presentation.impact.risk == .elevated && !elevatedConfirmed)
+                    !presentation.targetIdentityMatches(targetIdentity)
                         || (presentation.requiresRegistrySecret && registrySecret.isEmpty)
                 )
                 .keyboardShortcut(.defaultAction)
@@ -157,7 +162,7 @@ struct LocalRuntimeActionView: View {
         } bodyContent: {
             VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
                 ProgressView(copy("runtime.action.executing.progress"))
-                if let progress = model.localRuntimeActionProgress {
+                if let progress = streamingState.localRuntimeActionProgress {
                     SurfacePanel(padding: CapsuleSpacing.sm) {
                         Text(progress.output.isEmpty ? copy("runtime.logs.waiting") : progress.output)
                             .font(CapsuleTypography.mono)
@@ -283,7 +288,7 @@ struct LocalRuntimeActionView: View {
         }
         model.startLocalRuntimeActionExecution(
             plan,
-            elevatedConfirmed: elevatedConfirmed,
+            elevatedConfirmed: presentation.impact.risk == .elevated,
             registrySecret: secret
         )
     }
@@ -356,8 +361,7 @@ struct LocalRuntimeActionView: View {
     }
 
     private func resetConfirmation() {
-        previewConfirmed = false
-        elevatedConfirmed = false
+        targetIdentity = ""
         registrySecret = ""
     }
 
@@ -371,6 +375,21 @@ private struct PlanPresentation {
     let impact: LocalRuntimeActionImpact
     let preview: LocalRuntimeActionCommandPreview
     let requiresRegistrySecret: Bool
+
+    var requiredTargetIdentity: String? {
+        ConfirmationPresentationPolicy.targetIdentity(for: impact)
+    }
+
+    func targetIdentityMatches(_ value: String) -> Bool {
+        ConfirmationPresentationPolicy.targetIdentityMatches(
+            required: ConfirmationPresentationPolicy.requiresTargetIdentity(
+                irreversible: impact.irreversible,
+                dataLossRisk: impact.dataLossRisk
+            ),
+            expected: requiredTargetIdentity,
+            actual: value
+        )
+    }
 
     init(_ plan: AppModel.LocalRuntimeActionPlanState) {
         switch plan {

@@ -3,7 +3,7 @@ import SwiftUI
 
 @main
 struct CapsuleApp: App {
-    @StateObject private var model: AppModel
+    @State private var model: AppModel
     @NSApplicationDelegateAdaptor(CapsuleAppDelegate.self) private var appDelegate
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage(AppPreferenceKeys.appearanceMode)
@@ -44,7 +44,7 @@ struct CapsuleApp: App {
                 appModel.isReady = true
             }
         }
-        _model = StateObject(wrappedValue: appModel)
+        _model = State(initialValue: appModel)
         visualFixture = fixture
     }
 

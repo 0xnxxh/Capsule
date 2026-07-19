@@ -1,7 +1,7 @@
 # Capsule 产品简报
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义产品定位、用户价值、当前能力和非目标。
 
 ## 一句话定位
@@ -16,6 +16,7 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：从一个 H
 2. 在明确 Host、命令和风险后执行操作。
 3. 在同一上下文查看真实 CLI 结果并处理失败。
 4. 不用开放 Docker TCP API、安装远端 agent 或把 secret 上传到服务端。
+5. 交互立即反馈，刷新不清空当前数据，普通失败不反复打断上下文，高风险确认步骤与实际风险成比例。
 
 ## 当前产品能力
 
@@ -46,7 +47,8 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：从一个 H
 - System/Light/Dark appearance。
 - English/简体中文。
 - 760–1440px 自适应 Application Sidebar、context navigation 和 workbench。
-- 统一 loading/empty/fresh/stale/Last-Known/failure/review/outcome surface。
+- 统一 retained-refresh/empty/fresh/stale/Last-Known/failure/review/outcome surface；普通错误使用非阻塞 feature notice。
+- 独立 UI feature owner 与 75ms 流式展示合并，避免无关状态和高频 chunk 触发整页重绘。
 - Keyboard、VoiceOver 基础路径、Reduced Motion 和 200% text 验证。
 
 以上能力当前为 `Verified`；精确行为以 [requirements](02-requirements.md) 和 [verification](../qa/00-verification.md) 为准。
@@ -73,6 +75,7 @@ Capsule 是面向 macOS 用户的原生服务器与容器工作台：从一个 H
 - 用户无需 Docker TCP API 即可管理远端 Docker/Compose。
 - 用户能管理本机 Apple `container` 资源并理解更新影响。
 - Secret 不进入 metadata、Audit、History、日志、诊断或源码；mutation outcome 不虚构 rollback/success。
+- 受控 20 次交互样本记录 p50/p95；常用导航和刷新反馈目标 p95 不超过 100ms，且结果必须来自当前构建证据。
 
 ## 非目标
 

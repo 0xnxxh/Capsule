@@ -83,7 +83,8 @@ final class HostsSecurityPresentationTests: XCTestCase {
             ),
             encoding: .utf8
         )
-        XCTAssertTrue(surfaces.contains("security.error-overlay"))
+        XCTAssertTrue(surfaces.contains("feature.notice"))
+        XCTAssertFalse(surfaces.contains("security.error-overlay"))
         XCTAssertGreaterThanOrEqual(
             source.components(separatedBy: ".capsuleSheet(").count - 1,
             4

@@ -1,7 +1,7 @@
 # Capsule 文档中心
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：说明文档边界、阅读路径和维护规则。
 
 ## 项目概览
@@ -45,6 +45,7 @@ Capsule 是 macOS 15+ 原生、本地优先的服务器与容器工作台。当�
 - Remote Docker/Compose typed read 和 mutation。
 - Apple `container` discovery、version/update plan、system、containers、images、volumes、networks、registries、History 和 Diagnostics。
 - System/Light/Dark、English/简体中文、响应式 workspace、共享状态/复核 surface 与关键辅助功能路径。
+- 独立 Swift Observation feature owner、保留式刷新、比例化确认、非阻塞 feature notice 与 75ms 流式展示合并。
 
 精确合同分别由 requirements、architecture、security 和 verification 文档负责；本页不重复实现细节。
 

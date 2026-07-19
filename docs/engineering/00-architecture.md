@@ -1,7 +1,7 @@
 # Capsule 工程架构
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：描述当前模块、数据流、执行边界、状态真值和持久化合同。
 
 ## 构建与模块
@@ -9,7 +9,7 @@
 Capsule 使用 Swift 6、macOS 15+ 和 SwiftPM：
 
 - `CapsuleCore`：domain、persistence、security、SSH、Remote Docker 和 Local Runtime service/adapter/coordinator。
-- `CapsuleApp`：SwiftUI application、`@MainActor AppModel`、presentation 和原生 workbench。
+- `CapsuleApp`：SwiftUI application、`@MainActor AppModel` 动作 façade、focused `@Observable` presentation owner 和原生 workbench。
 - `CapsuleAppleRuntimeFixture`：仅用于受控 Apple runtime integration。
 - `CapsuleCoreTests` / `CapsuleAppTests`：核心和应用层验证。
 
@@ -23,7 +23,7 @@ SwiftUI View
     → Coordinator / Service / Adapter
       → SSH transport 或 LocalProcessRunner
         → structured result / sampled truth
-          → AppModel projection
+          → focused feature-state projection
             → View
 ```
 
@@ -70,9 +70,13 @@ View 只负责收集输入、显示 typed state 和发起 intent。它不得持�
 
 Read snapshot 为 runtime-only，并携带 `sampledAt`、version/capability 和 stale/error。Mutation 使用 plan → confirmation → drift check → dispatch → truth refresh；UI 不 optimistic 更新资源状态。
 
+Remote Docker mutation 在 passphrase preflight 成功后才发布 preparing/executing。只有 immutable plan review 阻塞背景；准备、执行、结果和可恢复错误属于 feature-scoped presentation。
+
 ## Local Runtime
 
 `LocalProcessRunner` 只接受 absolute executable URL、argv、allowlisted environment、bounded output 和 timeout，不提供 shell/stdin/PTY。`LocalStreamingProcessRunner` 为 typed long-running action 提供 acknowledgement backpressure、truncation、cancel 和 cleanup。
+
+`StreamPresentationCoalescer` 是 App-only owner：以 75ms cadence 合并已由 Core 限界的 stream event，终态同步 flush，取消时丢弃 pending batch。它不改变 Core backpressure、字节计数、truncation 或 outcome。
 
 Apple `container` 路径由多个 narrow owner 组成：
 
@@ -93,13 +97,16 @@ Apple `container` 路径由多个 narrow owner 组成：
 | Remote Docker resources | runtime-only sampled state | `RemoteDockerCoordinator` |
 | Local Runtime resources | runtime-only sampled state | Apple resource coordinators/readers |
 | Local Runtime History/Diagnostics metadata | redacted persistent/exported projection | dedicated projection owners |
-| UI selection、drawer、sheet、pending review | scene/process state | `AppModel` / View |
+| Workspace/Host/Security/Command/Terminal/Docker/Local Runtime/Streaming presentation | process state | focused `@Observable` feature owners |
+| UI selection、drawer、tab、local sheet draft | scene state | View |
 
-任何 runtime resource cache 都不能成为第二套权威数据库。刷新失败可以保留 Last-Known，但必须携带旧采样时间和当前 failure。
+任何 runtime resource cache 都不能成为第二套权威数据库。刷新时可保留上一份带原采样时间的 truth，完成后原子替换；失败转为携带当前 failure 的 Last-Known，刷新期间 mutation fail closed。
 
 ## UI 架构
 
-`WorkspaceView` 组合 Application Sidebar、Host/Local Runtime context navigation 和 feature workbench。`AppModel` 保持 domain truth；View 只持有 layout、selection、drawer/sheet 等 presentation state。
+`WorkspaceView` 组合 Application Sidebar、Host/Local Runtime context navigation 和 feature workbench。`AppModel` 保留动作 façade 与 service/coordinator 编排；独立 `@Observable` owner 持有 Workspace、Host、Security Prompt、Remote Command、Terminal、Remote Docker、Local Runtime 和 Streaming Presentation 状态。feature root 直接 `@Bindable` 对应 owner，兼容 forwarding property 不作为新的观察入口。View 只持有 layout、selection、drawer/tab 和本地 sheet draft。
+
+`PerformanceDiagnostics` 默认关闭；`CAPSULE_PERF_DIAGNOSTICS=1` 时仅记录固定 surface/interaction 名，用于受控 20 次样本的 body count 与 p50/p95 对账，不接受动态用户或运行时内容。
 
 AppKit/WebKit 只存在于已批准边界：
 

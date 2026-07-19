@@ -2,7 +2,9 @@ import CapsuleCore
 import SwiftUI
 
 struct RemoteDockerView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var state: RemoteDockerFeatureState
+    @Bindable private var hostState: HostFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
@@ -12,8 +14,15 @@ struct RemoteDockerView: View {
     @State private var query = ""
     @State private var mutationDraft: RemoteDockerMutationDraft?
 
+    init(model: AppModel, host: CapsuleCore.Host) {
+        self.model = model
+        self.host = host
+        self._state = Bindable(model.remoteDockerState)
+        self._hostState = Bindable(model.hostState)
+    }
+
     private var presentation: RemoteDockerPresentation {
-        model.remoteDockerPresentation(for: host)
+        state.presentations[host.id] ?? RemoteDockerPresentation(host: host)
     }
 
     private var snapshot: RemoteDockerSnapshot? {
@@ -21,14 +30,15 @@ struct RemoteDockerView: View {
     }
 
     private var freshness: RemoteDockerSnapshotFreshness {
-        presentation.freshness(now: model.freshnessNow)
+        presentation.freshness(now: hostState.freshnessNow)
     }
 
     private var isRunning: Bool {
-        model.activeRemoteDockerRequest?.hostID == host.id
+        state.activeRequest?.hostID == host.id
     }
 
     var body: some View {
+        let _ = CapsulePerformanceDiagnostics.body(.remoteDocker)
         GeometryReader { proxy in
             let layout = RemoteDockerWorkbenchLayout(width: proxy.size.width)
             let workbench = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
@@ -93,6 +103,9 @@ struct RemoteDockerView: View {
                 draft: draft,
                 submit: { action in
                     mutationDraft = nil
+                    CapsulePerformanceDiagnostics.interaction(
+                        .remoteDockerPlanPreparation
+                    )
                     Task {
                         await model.prepareRemoteDockerMutation(
                             action,
@@ -118,6 +131,23 @@ struct RemoteDockerView: View {
         }
         .onChange(of: snapshot?.sampledAt) { _, _ in
             keepSelectionVisible()
+        }
+        .onChange(of: isRunning) { _, running in
+            if running {
+                CapsulePerformanceDiagnostics.feedback(.remoteDockerRefresh)
+            }
+        }
+        .onChange(of: presentation.mutation) { _, mutation in
+            switch mutation {
+            case .reviewing:
+                CapsulePerformanceDiagnostics.feedback(
+                    .remoteDockerPlanPreparation
+                )
+            case .executing:
+                CapsulePerformanceDiagnostics.feedback(.remoteDockerExecution)
+            case .idle, .preparing, .finished, .failed:
+                break
+            }
         }
         .onAppear { selectFirstVisibleResource() }
         .onExitCommand {
@@ -209,6 +239,7 @@ struct RemoteDockerView: View {
                 .buttonStyle(.capsuleDanger)
             } else {
                 Button(copy("docker.refresh"), systemImage: "arrow.clockwise") {
+                    CapsulePerformanceDiagnostics.interaction(.remoteDockerRefresh)
                     Task { await model.refreshRemoteDocker(hostID: host.id) }
                 }
                 .buttonStyle(.capsulePrimary)

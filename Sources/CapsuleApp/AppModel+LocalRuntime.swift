@@ -3,11 +3,7 @@ import Foundation
 
 extension AppModel {
     var localRuntimeDashboard: LocalRuntimeDashboard? {
-        switch localRuntimeResources {
-        case .loaded(let inventory): LocalRuntimeDashboard(inventory: inventory)
-        case .failed(let lastKnown?, _): LocalRuntimeDashboard(inventory: lastKnown)
-        case .idle, .refreshing, .failed(nil, _): nil
-        }
+        localRuntimeResources.inventory.map(LocalRuntimeDashboard.init)
     }
 
     func revealLocalRuntimePathInFinder(_ path: String) {
@@ -21,27 +17,24 @@ extension AppModel {
     }
 
     func refreshLocalRuntime() async {
-        let previous: LocalRuntimeResourceInventory? = switch localRuntimeResources {
-        case .loaded(let value): value
-        case .failed(let value, _): value
-        case .idle, .refreshing: nil
-        }
-        localRuntimeDiscovery = .loading
+        let previousDiscovery = localRuntimeDiscovery.snapshot
+        let previousResources = localRuntimeResources.inventory
+        localRuntimeDiscovery = .loading(previous: previousDiscovery)
+        localRuntimeResources = .refreshing(previous: previousResources)
         let snapshot = await localRuntimeDependencies.discover()
         localRuntimeDiscovery = .loaded(snapshot)
-        localRuntimeResources = .refreshing
         do {
             localRuntimeResources = .loaded(
                 try await localRuntimeCoreDependencies.refresh(Date(), 30)
             )
         } catch let failure as LocalRuntimeActionFailure {
             localRuntimeResources = .failed(
-                lastKnown: previous,
+                lastKnown: previousResources,
                 failure: failure
             )
         } catch {
             localRuntimeResources = .failed(
-                lastKnown: previous,
+                lastKnown: previousResources,
                 failure: .truthUnavailable
             )
         }
@@ -234,12 +227,21 @@ extension AppModel {
                     requestID: request.id,
                     containerID: summary.id
                 )
+                let coalescer = makeLocalRuntimeLogCoalescer(requestID: request.id)
+                localRuntimeLogCoalescer = coalescer
+                defer {
+                    coalescer.cancel()
+                    if localRuntimeLogCoalescer === coalescer {
+                        localRuntimeLogCoalescer = nil
+                    }
+                }
                 let session = try await localRuntimeCoreDependencies.logs(request)
                 while let event = await session.nextEvent() {
-                    applyLocalRuntimeLogEvent(event, requestID: request.id)
+                    coalescer.append(event)
                 }
                 let result = await session.result()
                 guard localRuntimeLogs?.requestID == request.id else { return }
+                coalescer.flushNow()
                 localRuntimeLogs?.result = result
                 localRuntimeLogs?.standardOutputBytes = result.standardOutputBytes
                 localRuntimeLogs?.standardErrorBytes = result.standardErrorBytes
@@ -254,9 +256,11 @@ extension AppModel {
     func cancelLocalRuntimeLogs() async {
         guard let task = localRuntimeLogTask else { return }
         task.cancel()
+        localRuntimeLogCoalescer?.cancel()
         await localRuntimeCoreDependencies.cancelAll()
         await task.value
         localRuntimeLogTask = nil
+        localRuntimeLogCoalescer = nil
     }
 
     func prepareLocalRuntimeAction(_ intent: LocalRuntimeActionIntent) async {
@@ -336,6 +340,14 @@ extension AppModel {
         }
         localRuntimeResourceAction = .executing(plan)
         localRuntimeActionProgress = LocalRuntimeActionProgress()
+        let actionCoalescer = makeLocalRuntimeActionCoalescer()
+        localRuntimeActionCoalescer = actionCoalescer
+        defer {
+            actionCoalescer.cancel()
+            if localRuntimeActionCoalescer === actionCoalescer {
+                localRuntimeActionCoalescer = nil
+            }
+        }
         do {
             let outcome: LocalRuntimeActionOutcomeState = switch plan {
             case .container(let value):
@@ -359,8 +371,8 @@ extension AppModel {
                     ),
                     Date(),
                     Date(),
-                    { [weak self] event in
-                        await self?.applyLocalRuntimeActionEvent(event)
+                    { event in
+                        await actionCoalescer.append(event)
                     }
                 ))
             case .system(let value):
@@ -399,6 +411,7 @@ extension AppModel {
                 ))
             }
             guard !Task.isCancelled else { return }
+            actionCoalescer.flushNow()
             localRuntimeResourceAction = .finished(plan, outcome)
             projectLocalRuntimeInventory(from: outcome)
             await appendLocalRuntimeHistory(plan: plan, outcome: outcome)
@@ -437,6 +450,8 @@ extension AppModel {
     func cancelLocalRuntimeResources() async {
         localRuntimeResourceTask?.cancel()
         localRuntimeLogTask?.cancel()
+        localRuntimeActionCoalescer?.cancel()
+        localRuntimeLogCoalescer?.cancel()
         await localRuntimeCoreDependencies.cancelAll()
         await localRuntimeResourceTask?.value
         await localRuntimeLogTask?.value
@@ -450,36 +465,29 @@ extension AppModel {
         }
     }
 
-    private func applyLocalRuntimeLogEvent(
-        _ event: LocalProcessStreamEvent,
+    private func makeLocalRuntimeLogCoalescer(
         requestID: UUID
-    ) {
-        guard localRuntimeLogs?.requestID == requestID else { return }
-        switch event {
-        case .chunk(let chunk):
-            let text = String(decoding: chunk.bytes, as: UTF8.self)
+    ) -> StreamPresentationCoalescer {
+        StreamPresentationCoalescer { [weak self] batch in
+            guard let self, localRuntimeLogs?.requestID == requestID else { return }
             localRuntimeLogs?.output = boundedLocalRuntimeOutput(
                 localRuntimeLogs?.output ?? "",
-                appending: text
+                appending: batch.output
             )
-        case .truncated(let value):
-            localRuntimeLogs?.truncatedStreams.insert(value.stream)
+            localRuntimeLogs?.truncatedStreams.formUnion(batch.truncatedStreams)
         }
     }
 
-    private func applyLocalRuntimeActionEvent(
-        _ event: LocalProcessStreamEvent
-    ) {
-        guard localRuntimeActionProgress != nil else { return }
-        switch event {
-        case .chunk(let chunk):
-            let text = String(decoding: chunk.bytes, as: UTF8.self)
+    private func makeLocalRuntimeActionCoalescer() -> StreamPresentationCoalescer {
+        StreamPresentationCoalescer { [weak self] batch in
+            guard let self, localRuntimeActionProgress != nil else { return }
             localRuntimeActionProgress?.output = boundedLocalRuntimeOutput(
                 localRuntimeActionProgress?.output ?? "",
-                appending: text
+                appending: batch.output
             )
-        case .truncated(let value):
-            localRuntimeActionProgress?.truncatedStreams.insert(value.stream)
+            localRuntimeActionProgress?.truncatedStreams.formUnion(
+                batch.truncatedStreams
+            )
         }
     }
 

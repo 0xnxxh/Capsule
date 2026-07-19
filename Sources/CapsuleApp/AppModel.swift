@@ -1,39 +1,140 @@
 import Foundation
 import CapsuleCore
+import Observation
 import SwiftUI
 
 @MainActor
-final class AppModel: ObservableObject {
-    @Published var document = MetadataDocument()
-    @Published var destination: Destination = .allHosts
-    @Published var selectedHostID: UUID?
-    @Published var shellCommand: WorkspaceShellCommand?
-    @Published var vaultState: EncryptedCredentialVault.State = .missing
-    @Published var pendingTrust: PendingTrust?
-    @Published var pendingPassphrase: PendingPassphrase?
-    @Published var activeProbeHostIDs: Set<UUID> = []
-    @Published var activeRemoteCommandRequest: RemoteCommandExecutionRequest?
-    @Published var remoteCommandPresentations: [UUID: RemoteCommandPresentation] = [:]
-    @Published var terminalPresentation: TerminalPresentation?
-    @Published var terminalAdapter: TerminalEmulatorAdapter?
-    @Published var terminalSecurityPrompt: TerminalSecurityPrompt?
-    @Published var remoteDockerPresentations: [UUID: RemoteDockerPresentation] = [:]
-    @Published var activeRemoteDockerRequest: RemoteDockerActiveRequest?
-    @Published var localRuntimeDiscovery: LocalRuntimeDiscoveryState = .idle
-    @Published var localRuntimeUpdate: LocalRuntimeUpdateState = .idle
-    @Published var localRuntimeAuditPersistenceFailed = false
-    @Published var localRuntimeHistoryPersistenceFailed = false
-    @Published var localRuntimeResources: LocalRuntimeResourceState = .idle
-    @Published var localRuntimeDetail: LocalRuntimeDetailState = .idle
-    @Published var localRuntimeStats: LocalRuntimeResourceSnapshot<LocalContainerStats>?
-    @Published var localRuntimeResourceAction: LocalRuntimeResourceActionState = .idle
-    @Published var localRuntimeActionProgress: LocalRuntimeActionProgress?
-    @Published var localRuntimeLogs: LocalRuntimeLogPresentation?
-    @Published var freshnessNow = Date()
-    @Published var alertMessage: String?
-    @Published var startupBlocker: String?
-    @Published var isReady = false
-    var localDataRestoreInProgress = false
+@Observable
+final class AppModel {
+    let workspaceState = WorkspaceFeatureState()
+    let hostState = HostFeatureState()
+    let securityState = SecurityPromptFeatureState()
+    let remoteCommandState = RemoteCommandFeatureState()
+    let terminalState = TerminalFeatureState()
+    let remoteDockerState = RemoteDockerFeatureState()
+    let localRuntimeState = LocalRuntimeFeatureState()
+    let streamingState = StreamingPresentationFeatureState()
+
+    var document: MetadataDocument {
+        get { workspaceState.document }
+        set { workspaceState.document = newValue }
+    }
+    var destination: Destination {
+        get { workspaceState.destination }
+        set { workspaceState.destination = newValue }
+    }
+    var selectedHostID: UUID? {
+        get { hostState.selectedHostID }
+        set { hostState.selectedHostID = newValue }
+    }
+    var shellCommand: WorkspaceShellCommand? {
+        get { workspaceState.shellCommand }
+        set { workspaceState.shellCommand = newValue }
+    }
+    var vaultState: EncryptedCredentialVault.State {
+        get { securityState.vaultState }
+        set { securityState.vaultState = newValue }
+    }
+    var pendingTrust: PendingTrust? {
+        get { securityState.pendingTrust }
+        set { securityState.pendingTrust = newValue }
+    }
+    var pendingPassphrase: PendingPassphrase? {
+        get { securityState.pendingPassphrase }
+        set { securityState.pendingPassphrase = newValue }
+    }
+    var activeProbeHostIDs: Set<UUID> {
+        get { hostState.activeProbeHostIDs }
+        set { hostState.activeProbeHostIDs = newValue }
+    }
+    var activeRemoteCommandRequest: RemoteCommandExecutionRequest? {
+        get { remoteCommandState.activeRequest }
+        set { remoteCommandState.activeRequest = newValue }
+    }
+    var remoteCommandPresentations: [UUID: RemoteCommandPresentation] {
+        get { remoteCommandState.presentations }
+        set { remoteCommandState.presentations = newValue }
+    }
+    var terminalPresentation: TerminalPresentation? {
+        get { terminalState.presentation }
+        set { terminalState.presentation = newValue }
+    }
+    var terminalAdapter: TerminalEmulatorAdapter? {
+        get { terminalState.adapter }
+        set { terminalState.adapter = newValue }
+    }
+    var terminalSecurityPrompt: TerminalSecurityPrompt? {
+        get { terminalState.securityPrompt }
+        set { terminalState.securityPrompt = newValue }
+    }
+    var remoteDockerPresentations: [UUID: RemoteDockerPresentation] {
+        get { remoteDockerState.presentations }
+        set { remoteDockerState.presentations = newValue }
+    }
+    var activeRemoteDockerRequest: RemoteDockerActiveRequest? {
+        get { remoteDockerState.activeRequest }
+        set { remoteDockerState.activeRequest = newValue }
+    }
+    var localRuntimeDiscovery: LocalRuntimeDiscoveryState {
+        get { localRuntimeState.discovery }
+        set { localRuntimeState.discovery = newValue }
+    }
+    var localRuntimeUpdate: LocalRuntimeUpdateState {
+        get { localRuntimeState.update }
+        set { localRuntimeState.update = newValue }
+    }
+    var localRuntimeAuditPersistenceFailed: Bool {
+        get { localRuntimeState.auditPersistenceFailed }
+        set { localRuntimeState.auditPersistenceFailed = newValue }
+    }
+    var localRuntimeHistoryPersistenceFailed: Bool {
+        get { localRuntimeState.historyPersistenceFailed }
+        set { localRuntimeState.historyPersistenceFailed = newValue }
+    }
+    var localRuntimeResources: LocalRuntimeResourceState {
+        get { localRuntimeState.resources }
+        set { localRuntimeState.resources = newValue }
+    }
+    var localRuntimeDetail: LocalRuntimeDetailState {
+        get { localRuntimeState.detail }
+        set { localRuntimeState.detail = newValue }
+    }
+    var localRuntimeStats: LocalRuntimeResourceSnapshot<LocalContainerStats>? {
+        get { localRuntimeState.stats }
+        set { localRuntimeState.stats = newValue }
+    }
+    var localRuntimeResourceAction: LocalRuntimeResourceActionState {
+        get { localRuntimeState.resourceAction }
+        set { localRuntimeState.resourceAction = newValue }
+    }
+    var localRuntimeActionProgress: LocalRuntimeActionProgress? {
+        get { streamingState.localRuntimeActionProgress }
+        set { streamingState.localRuntimeActionProgress = newValue }
+    }
+    var localRuntimeLogs: LocalRuntimeLogPresentation? {
+        get { streamingState.localRuntimeLogs }
+        set { streamingState.localRuntimeLogs = newValue }
+    }
+    var freshnessNow: Date {
+        get { hostState.freshnessNow }
+        set { hostState.freshnessNow = newValue }
+    }
+    var alertMessage: String? {
+        get { securityState.alertMessage }
+        set { securityState.alertMessage = newValue }
+    }
+    var startupBlocker: String? {
+        get { workspaceState.startupBlocker }
+        set { workspaceState.startupBlocker = newValue }
+    }
+    var isReady: Bool {
+        get { workspaceState.isReady }
+        set { workspaceState.isReady = newValue }
+    }
+    var localDataRestoreInProgress: Bool {
+        get { workspaceState.localDataRestoreInProgress }
+        set { workspaceState.localDataRestoreInProgress = newValue }
+    }
 
     let paths: ApplicationPaths
     let store: MetadataStore
@@ -52,10 +153,30 @@ final class AppModel: ObservableObject {
     var freshnessTicker: Task<Void, Never>?
     var terminalEventTask: Task<Void, Never>?
     var terminalPendingSize: TerminalSize?
-    var cancelledRemoteDockerRequestIDs: Set<UUID> = []
-    var localRuntimeOperationTask: Task<Void, Never>?
-    var localRuntimeResourceTask: Task<Void, Never>?
-    var localRuntimeLogTask: Task<Void, Never>?
+    var cancelledRemoteDockerRequestIDs: Set<UUID> {
+        get { remoteDockerState.cancelledRequestIDs }
+        set { remoteDockerState.cancelledRequestIDs = newValue }
+    }
+    var localRuntimeOperationTask: Task<Void, Never>? {
+        get { localRuntimeState.operationTask }
+        set { localRuntimeState.operationTask = newValue }
+    }
+    var localRuntimeResourceTask: Task<Void, Never>? {
+        get { localRuntimeState.resourceTask }
+        set { localRuntimeState.resourceTask = newValue }
+    }
+    var localRuntimeLogTask: Task<Void, Never>? {
+        get { localRuntimeState.logTask }
+        set { localRuntimeState.logTask = newValue }
+    }
+    var localRuntimeLogCoalescer: StreamPresentationCoalescer? {
+        get { streamingState.localRuntimeLogCoalescer }
+        set { streamingState.localRuntimeLogCoalescer = newValue }
+    }
+    var localRuntimeActionCoalescer: StreamPresentationCoalescer? {
+        get { streamingState.localRuntimeActionCoalescer }
+        set { streamingState.localRuntimeActionCoalescer = newValue }
+    }
     private var lastKnownAuditHostID: UUID?
 
     convenience init() {
@@ -173,11 +294,13 @@ final class AppModel: ObservableObject {
         if autoReload { Task { await reload() } }
     }
 
-    deinit {
+    isolated deinit {
         freshnessTicker?.cancel()
         localRuntimeOperationTask?.cancel()
         localRuntimeResourceTask?.cancel()
         localRuntimeLogTask?.cancel()
+        localRuntimeLogCoalescer?.cancel()
+        localRuntimeActionCoalescer?.cancel()
         let scheduler = backgroundRefreshScheduler
         let coordinator = refreshCoordinator
         let remoteCommands = remoteCommandCoordinator

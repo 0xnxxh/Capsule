@@ -2,7 +2,7 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeManagedResourcesView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
@@ -35,6 +35,9 @@ struct LocalRuntimeManagedResourcesView: View {
 
     private func workspace(_ inventory: LocalRuntimeResourceInventory) -> some View {
         let workspace = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
+            if model.localRuntimeResources.isRefreshing {
+                refreshBanner(inventory)
+            }
             statusBanner(inventory)
             table(inventory)
             if section == .registries { presets }
@@ -68,6 +71,22 @@ struct LocalRuntimeManagedResourcesView: View {
                 }
             }
         }
+    }
+
+    private func refreshBanner(_ inventory: LocalRuntimeResourceInventory) -> some View {
+        SurfacePanel(padding: CapsuleSpacing.sm) {
+            HStack(spacing: CapsuleSpacing.sm) {
+                ProgressView().controlSize(.small)
+                Text(copy("runtime.loading.resources"))
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+                Spacer()
+                Text(inventory.attemptedAt.formatted(date: .abbreviated, time: .standard))
+                    .font(CapsuleTypography.metadata.monospaced())
+                    .foregroundStyle(theme.palette.tertiaryText.color)
+            }
+        }
+        .accessibilityIdentifier("local-runtime-managed-resource-refreshing")
     }
 
     @ViewBuilder
@@ -393,11 +412,7 @@ struct LocalRuntimeManagedResourcesView: View {
     }
 
     private var inventory: LocalRuntimeResourceInventory? {
-        switch model.localRuntimeResources {
-        case .loaded(let value): value
-        case .failed(let lastKnown, _): lastKnown
-        case .idle, .refreshing: nil
-        }
+        model.localRuntimeResources.inventory
     }
 
     private var selectionBinding: Binding<String?> {

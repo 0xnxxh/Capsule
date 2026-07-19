@@ -4,6 +4,20 @@ import XCTest
 @testable import CapsuleApp
 
 final class RemoteDockerWorkbenchPresentationTests: XCTestCase {
+    func testMutationReviewUsesFinalActionAndPreflightsCredentialsBeforeActivity() throws {
+        let review = try source(named: "RemoteDockerMutationStatusView.swift")
+        let model = try source(named: "AppModel+RemoteDockerMutation.swift")
+        let workbench = try source(named: "RemoteDockerView.swift")
+
+        XCTAssertFalse(review.contains("ReviewToggle("))
+        XCTAssertTrue(review.contains("elevatedConfirmed: plan.impact.risk == .elevated"))
+        XCTAssertTrue(review.contains(".remoteDockerExecution"))
+        XCTAssertTrue(workbench.contains(".remoteDockerPlanPreparation"))
+        XCTAssertTrue(workbench.contains("feedback(.remoteDockerRefresh)"))
+        let credential = try XCTUnwrap(model.range(of: "guard await prepareRemoteDockerCredential("))
+        let preparing = try XCTUnwrap(model.range(of: "mutation: .preparing(intent)"))
+        XCTAssertLessThan(credential.lowerBound, preparing.lowerBound)
+    }
     func testWorkbenchLayoutUsesOverlayInspectorBelowDesktopSplitWidth() {
         XCTAssertEqual(RemoteDockerWorkbenchLayout(width: 899), .overlayInspector)
         XCTAssertEqual(RemoteDockerWorkbenchLayout(width: 900), .splitInspector)
@@ -231,5 +245,14 @@ final class RemoteDockerWorkbenchPresentationTests: XCTestCase {
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
+    }
+
+    private func source(named name: String) throws -> String {
+        try String(
+            contentsOf: repositoryRoot.appendingPathComponent(
+                "Sources/CapsuleApp/\(name)"
+            ),
+            encoding: .utf8
+        )
     }
 }

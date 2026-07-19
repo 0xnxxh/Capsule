@@ -2,7 +2,10 @@ import CapsuleCore
 import SwiftUI
 
 struct RemoteCommandView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var state: RemoteCommandFeatureState
+    @Bindable private var workspaceState: WorkspaceFeatureState
+    @Bindable private var securityState: SecurityPromptFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let host: CapsuleCore.Host
@@ -13,8 +16,16 @@ struct RemoteCommandView: View {
     @State private var timeoutSeconds = RemoteCommandPolicy.defaultTimeoutSeconds
     @State private var pendingRequest: RemoteCommandExecutionRequest?
 
+    init(model: AppModel, host: CapsuleCore.Host) {
+        self.model = model
+        self.host = host
+        self._state = Bindable(model.remoteCommandState)
+        self._workspaceState = Bindable(model.workspaceState)
+        self._securityState = Bindable(model.securityState)
+    }
+
     private var compatibleSnippets: [CommandSnippet] {
-        model.document.commandSnippets
+        workspaceState.document.commandSnippets
             .filter { $0.allowedEnvironments.contains(host.environment) }
             .sorted { $0.name < $1.name }
     }
@@ -24,13 +35,14 @@ struct RemoteCommandView: View {
     }
 
     var body: some View {
+        let _ = CapsulePerformanceDiagnostics.body(.remoteCommand)
         VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
             CapsuleSectionHeader(
                 title: copy("command.title"),
                 detail: copy("command.detail")
             )
             composer
-            if let presentation = model.remoteCommandPresentation(for: host.id) {
+            if let presentation = state.presentations[host.id] {
                 RemoteCommandResultView(presentation: presentation)
             }
         }
@@ -57,7 +69,7 @@ struct RemoteCommandView: View {
             pendingRequest = nil
             resetValues()
         }
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private var composer: some View {
@@ -272,7 +284,7 @@ struct RemoteCommandView: View {
     }
 
     private var isRunning: Bool {
-        model.activeRemoteCommandRequest?.host.id == host.id
+        state.activeRequest?.host.id == host.id
     }
 
     private var selectedSnippetSelection: Binding<UUID> {
@@ -429,13 +441,11 @@ private struct CommandSnippetValueField: View {
 }
 
 private struct RemoteCommandPreviewSheet: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let request: RemoteCommandExecutionRequest
     let dismissAction: () -> Void
-    @State private var primaryConfirmed = false
-    @State private var elevatedConfirmed = false
 
     var body: some View {
         CapsuleModal {
@@ -448,24 +458,6 @@ private struct RemoteCommandPreviewSheet: View {
                 summary
                 executableRequest
                 policySummary
-                CapsuleToggle(
-                    isOn: $primaryConfirmed,
-                    label: copy("command.review.confirm"),
-                    detail: copy("command.review.confirm.detail")
-                )
-                .accessibilityIdentifier("command.review.primary")
-                if request.requiresElevatedConfirmation {
-                    CapsuleToggle(
-                        isOn: $elevatedConfirmed,
-                        label: copy(
-                            request.host.environment == .production
-                                ? "command.review.elevated.production"
-                                : "command.review.elevated.high"
-                        ),
-                        detail: copy("command.review.elevated.detail")
-                    )
-                    .accessibilityIdentifier("command.review.elevated")
-                }
             }
         } footer: {
             HStack {
@@ -482,10 +474,6 @@ private struct RemoteCommandPreviewSheet: View {
                         : .capsulePrimary
                 )
                 .keyboardShortcut(.defaultAction)
-                .disabled(
-                    !primaryConfirmed
-                        || request.requiresElevatedConfirmation && !elevatedConfirmed
-                )
                 .accessibilityIdentifier("command.review.execute")
             }
         }
@@ -568,8 +556,8 @@ private struct RemoteCommandPreviewSheet: View {
 
     private func execute() {
         let confirmation = RemoteCommandConfirmation(
-            previewConfirmed: primaryConfirmed,
-            elevatedConfirmed: elevatedConfirmed
+            previewConfirmed: true,
+            elevatedConfirmed: request.requiresElevatedConfirmation
         )
         dismissAction()
         Task {

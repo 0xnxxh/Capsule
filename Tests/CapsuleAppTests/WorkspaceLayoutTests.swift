@@ -1,7 +1,80 @@
 import XCTest
+import Observation
+import Synchronization
 @testable import CapsuleApp
 
 final class WorkspaceLayoutTests: XCTestCase {
+    @MainActor
+    func testStreamingOwnerDoesNotInvalidateWorkspaceOwner() {
+        let model = AppModel(autoReload: false)
+        let workspaceInvalidated = Mutex(false)
+
+        withObservationTracking {
+            _ = model.workspaceState.destination
+        } onChange: {
+            workspaceInvalidated.withLock { $0 = true }
+        }
+
+        model.streamingState.localRuntimeActionProgress = .init(
+            output: "fixture",
+            truncatedStreams: []
+        )
+        XCTAssertFalse(workspaceInvalidated.withLock { $0 })
+
+        model.workspaceState.destination = .localRuntime
+        XCTAssertTrue(workspaceInvalidated.withLock { $0 })
+    }
+
+    func testAppPresentationUsesFocusedFeatureOwners() throws {
+        let root = repositoryRoot
+        let model = try String(
+            contentsOf: root.appendingPathComponent("Sources/CapsuleApp/AppModel.swift"),
+            encoding: .utf8
+        )
+        let viewSources = try FileManager.default.contentsOfDirectory(
+            at: root.appendingPathComponent("Sources/CapsuleApp"),
+            includingPropertiesForKeys: nil
+        ).filter { $0.pathExtension == "swift" }.map {
+            try String(contentsOf: $0, encoding: .utf8)
+        }.joined(separator: "\n")
+
+        XCTAssertTrue(model.contains("@Observable"))
+        XCTAssertFalse(model.contains("@Published"))
+        XCTAssertFalse(viewSources.contains("@ObservedObject var model: AppModel"))
+        XCTAssertTrue(viewSources.contains("final class WorkspaceFeatureState"))
+        XCTAssertTrue(viewSources.contains("final class HostFeatureState"))
+        XCTAssertTrue(viewSources.contains("final class RemoteDockerFeatureState"))
+        XCTAssertTrue(viewSources.contains("final class LocalRuntimeFeatureState"))
+        XCTAssertTrue(viewSources.contains("final class SecurityPromptFeatureState"))
+        XCTAssertTrue(viewSources.contains("final class StreamingPresentationFeatureState"))
+        XCTAssertTrue(
+            viewSources.contains("@Bindable private var state: RemoteDockerFeatureState")
+        )
+        XCTAssertTrue(
+            viewSources.contains("@Bindable private var state: LocalRuntimeFeatureState")
+        )
+    }
+
+    func testPerformanceDiagnosticsAreOptInAndSummarizeTwentySamples() {
+        XCTAssertFalse(
+            PerformanceDiagnosticsConfiguration(environment: [:]).isEnabled
+        )
+        XCTAssertTrue(
+            PerformanceDiagnosticsConfiguration(
+                environment: ["CAPSULE_PERF_DIAGNOSTICS": "1"]
+            ).isEnabled
+        )
+        let summary = InteractionLatencySummary(
+            milliseconds: (1...20).map(Double.init)
+        )
+        XCTAssertEqual(summary.sampleCount, 20)
+        XCTAssertEqual(summary.p50Milliseconds, 10)
+        XCTAssertEqual(summary.p95Milliseconds, 19)
+        XCTAssertEqual(
+            PerformanceDiagnosticInteraction.workspaceNavigation.rawValue,
+            "workspaceNavigation"
+        )
+    }
     func testBreakpointProjectionMatchesDesignContract() {
         XCTAssertEqual(WorkspaceLayoutMode(width: 1_440), .expansive)
         XCTAssertEqual(WorkspaceLayoutMode(width: 1_180), .desktop)

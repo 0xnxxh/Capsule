@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct ApplicationSidebar: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Binding var showingVault: Bool
@@ -221,6 +221,7 @@ struct ApplicationSidebar: View {
             openContext()
             return
         }
+        CapsulePerformanceDiagnostics.interaction(.workspaceNavigation)
         model.destination = destination
         if hasContextNavigation(destination), contextUsesDrawer {
             openContext()

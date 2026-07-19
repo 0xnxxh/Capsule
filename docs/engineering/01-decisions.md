@@ -1,7 +1,7 @@
 # Capsule 工程决策
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：记录仍然约束当前实现的关键选择、理由和重新评估条件。
 
 ## D1 Capsule 自有 Encrypted Credential Vault
@@ -83,6 +83,22 @@
 **决定**：权威文档只保留当前合同、计划和最新验证入口；完成 Gate 的逐步记录、旧原型和单次 prompt 不作为持续维护的第二套真值。历史细节由 Git 保存。
 
 **理由**：重复的路线、证据和设计来源已经产生冲突与导航成本。
+
+## D12 UI 使用属性级 Observation 与合并发布
+
+**决定**：`AppModel` 保留 `@MainActor` 动作 façade；Workspace、Host、Security Prompt、Remote Command、Terminal、Remote Docker、Local Runtime、Streaming Presentation 使用独立 `@Observable` owner，feature root 直接 `@Bindable` 对应 owner。兼容 forwarding property 只服务现有动作/测试迁移。Local Runtime stream presentation 以 75ms cadence 合并发布并在终态 flush。
+
+**理由**：广播式 `@Published` 使任一变化重算所有观察 View，逐 chunk mutation 又放大失效频率；两者是交互卡顿的主要展示层来源。
+
+**重新评估**：owner 边界需要跨进程/scene、系统 Observation 行为或最低平台发生变化时。
+
+## D13 Confirmation 与阻塞层按风险比例化
+
+**决定**：最终按钮直接确认 standard/elevated plan；不可逆或数据丢失操作增加精确 target identity proof。Core confirmation、plan binding、drift 和 post-truth 不变。只有 Trust/passphrase、最终 review 和 security/fatal state 阻塞背景。
+
+**理由**：重复 checkbox 和连续 modal 增加点击与认知成本，但不提供额外的 typed 安全证明；target proof 只保留在误操作后果不可逆的边界。
+
+**重新评估**：风险模型、法律合规要求、批量操作或 Core confirmation contract 改变时。
 
 ## 决策维护
 

@@ -2,7 +2,8 @@ import CapsuleCore
 import SwiftUI
 
 struct LocalRuntimeView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var state: LocalRuntimeFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     let section: LocalRuntimeSection
@@ -10,6 +11,7 @@ struct LocalRuntimeView: View {
     @State private var selection: LocalRuntimeResourceSelection?
     @State private var query = ""
     @State private var mutationDraft: LocalRuntimeMutationDraft?
+    @State private var refreshRequestedAt: ContinuousClock.Instant?
 
     init(
         model: AppModel,
@@ -17,11 +19,13 @@ struct LocalRuntimeView: View {
         visualFixture: VisualUIFixtureConfiguration = .current
     ) {
         self.model = model
+        self._state = Bindable(model.localRuntimeState)
         self.section = section
         self.visualFixture = visualFixture
     }
 
     var body: some View {
+        let _ = CapsulePerformanceDiagnostics.body(.localRuntime)
         GeometryReader { proxy in
             let layout = LocalRuntimeWorkbenchLayout(width: proxy.size.width)
             let workbench = VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
@@ -57,6 +61,14 @@ struct LocalRuntimeView: View {
             selection = nil
             query = ""
         }
+        .onChange(of: state.resources.isRefreshing) { _, refreshing in
+            guard refreshing, let refreshRequestedAt else { return }
+            CapsulePerformanceDiagnostics.feedback(
+                .localRuntimeRefresh,
+                milliseconds: milliseconds(since: refreshRequestedAt)
+            )
+            self.refreshRequestedAt = nil
+        }
         .task {
             if visualFixture.kind == .localRuntime { return }
             if model.localRuntimeDependencies.runsUISmoke {
@@ -76,6 +88,7 @@ struct LocalRuntimeView: View {
                 sampleLabel
                 if isResourceSection { searchField.frame(width: 190) }
                 sectionActions
+                    .disabled(!state.resources.allowsMutation)
                 refreshButton
             }
             VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
@@ -83,6 +96,7 @@ struct LocalRuntimeView: View {
                     titleBlock
                     Spacer(minLength: CapsuleSpacing.xs)
                     sectionActions
+                        .disabled(!state.resources.allowsMutation)
                     refreshButton
                 }
                 HStack(spacing: CapsuleSpacing.sm) {
@@ -168,7 +182,7 @@ struct LocalRuntimeView: View {
                 model.startLocalRuntimePreparation()
             }
             .buttonStyle(.capsulePrimary)
-            .disabled(model.localRuntimeOperationTask != nil)
+            .disabled(state.operationTask != nil)
         case .dashboard, .history, .diagnostics:
             EmptyView()
         }
@@ -176,14 +190,16 @@ struct LocalRuntimeView: View {
 
     private var refreshButton: some View {
         Group {
-            if model.localRuntimeResourceTask != nil
-                || model.localRuntimeOperationTask != nil {
+            if state.resourceTask != nil
+                || state.operationTask != nil {
                 Button(copy("common.cancel")) {
                     Task { await model.cancelCurrentOperation() }
                 }
                 .buttonStyle(.capsuleDanger)
             } else {
                 Button(copy("runtime.action.refresh"), systemImage: "arrow.clockwise") {
+                    refreshRequestedAt = .now
+                    CapsulePerformanceDiagnostics.interaction(.localRuntimeRefresh)
                     Task { await refreshResources() }
                 }
                 .buttonStyle(.capsuleSecondary)
@@ -195,6 +211,11 @@ struct LocalRuntimeView: View {
     private func refreshResources() async {
         if visualFixture.kind == .localRuntime {
             do {
+                let previousDiscovery = state.discovery.snapshot
+                let previousResources = state.resources.inventory
+                state.discovery = .loading(previous: previousDiscovery)
+                state.resources = .refreshing(previous: previousResources)
+                try await Task.sleep(for: .milliseconds(50))
                 try LocalRuntimeUIFixture.applyIfEnabled(to: model)
             } catch {
                 model.show(error)
@@ -202,6 +223,12 @@ struct LocalRuntimeView: View {
         } else {
             await model.refreshLocalRuntime()
         }
+    }
+
+    private func milliseconds(since start: ContinuousClock.Instant) -> Double {
+        let components = start.duration(to: .now).components
+        return Double(components.seconds) * 1_000
+            + Double(components.attoseconds) / 1_000_000_000_000_000
     }
 
     @ViewBuilder
@@ -224,7 +251,7 @@ struct LocalRuntimeView: View {
         case .dashboard:
             ScrollView {
                 VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
-                    LocalRuntimeDiscoveryPanel(model: model)
+                    LocalRuntimeDiscoveryPanel(state: state)
                     LocalRuntimeDashboardHistoryView(
                         model: model,
                         sections: [.dashboard]
@@ -274,16 +301,18 @@ struct LocalRuntimeView: View {
     }
 
     private var actionOverlayVisible: Bool {
-        switch model.localRuntimeResourceAction {
+        switch state.resourceAction {
         case .idle: false
-        case .preparing, .reviewing, .executing, .finished, .failed: true
+        case .reviewing: true
+        case .preparing, .executing, .finished, .failed: false
         }
     }
 
     private var updateOverlayVisible: Bool {
-        switch model.localRuntimeUpdate {
+        switch state.update {
         case .idle: false
-        case .preparing, .reviewing, .executing, .finished, .failed: true
+        case .reviewing: true
+        case .preparing, .executing, .finished, .failed: false
         }
     }
 
@@ -324,7 +353,7 @@ struct RuntimeFactList: View {
 }
 
 private struct LocalRuntimeDiscoveryPanel: View {
-    @ObservedObject var model: AppModel
+    @Bindable var state: LocalRuntimeFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
 
@@ -335,26 +364,37 @@ private struct LocalRuntimeDiscoveryPanel: View {
                     title: copy("runtime.discovery.title"),
                     detail: copy("runtime.discovery.detail")
                 )
-                switch model.localRuntimeDiscovery {
+                switch state.discovery {
                 case .idle:
                     Text(copy("runtime.discovery.idle"))
                         .foregroundStyle(theme.palette.secondaryText.color)
-                case .loading:
-                    ProgressView(copy("runtime.discovery.loading"))
+                case .loading(let previous):
+                    if let previous {
+                        discoveryFacts(previous)
+                        ProgressView(copy("runtime.discovery.loading"))
+                            .controlSize(.small)
+                    } else {
+                        ProgressView(copy("runtime.discovery.loading"))
+                    }
                 case .loaded(let snapshot):
-                    RuntimeFactRow(title: copy("runtime.fact.host"), value: snapshot.hostSupport.displayValue)
-                    RuntimeFactRow(title: copy("runtime.fact.platform"), value: platform(snapshot))
-                    RuntimeFactRow(title: copy("runtime.fact.binary"), value: snapshot.binaryState.displayValue)
-                    RuntimeFactRow(title: copy("runtime.fact.cli"), value: snapshot.versionState.displayValue)
-                    RuntimeFactRow(title: copy("runtime.fact.service"), value: snapshot.serviceState.state.rawValue)
-                    RuntimeFactRow(title: copy("runtime.fact.running"), value: snapshot.runningResources.displayValue)
-                    RuntimeFactRow(
-                        title: copy("runtime.fact.sampled"),
-                        value: snapshot.sampledAt.formatted(date: .abbreviated, time: .standard)
-                    )
+                    discoveryFacts(snapshot)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func discoveryFacts(_ snapshot: LocalRuntimeDiscoverySnapshot) -> some View {
+        RuntimeFactRow(title: copy("runtime.fact.host"), value: snapshot.hostSupport.displayValue)
+        RuntimeFactRow(title: copy("runtime.fact.platform"), value: platform(snapshot))
+        RuntimeFactRow(title: copy("runtime.fact.binary"), value: snapshot.binaryState.displayValue)
+        RuntimeFactRow(title: copy("runtime.fact.cli"), value: snapshot.versionState.displayValue)
+        RuntimeFactRow(title: copy("runtime.fact.service"), value: snapshot.serviceState.state.rawValue)
+        RuntimeFactRow(title: copy("runtime.fact.running"), value: snapshot.runningResources.displayValue)
+        RuntimeFactRow(
+            title: copy("runtime.fact.sampled"),
+            value: snapshot.sampledAt.formatted(date: .abbreviated, time: .standard)
+        )
     }
 
     private func platform(_ snapshot: LocalRuntimeDiscoverySnapshot) -> String {

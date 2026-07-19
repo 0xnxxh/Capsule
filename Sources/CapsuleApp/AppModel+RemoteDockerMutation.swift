@@ -40,15 +40,15 @@ extension AppModel {
             )
             return
         }
-        updateDockerMutation(
-            host: intent.host,
-            mutation: .preparing(intent)
-        )
         guard await prepareRemoteDockerCredential(
             host: intent.host,
             passphrase: unsavedPassphrase,
             pending: .remoteDockerMutationPreparation(intent)
         ) else { return }
+        updateDockerMutation(
+            host: intent.host,
+            mutation: .preparing(intent)
+        )
 
         activeRemoteDockerRequest = .mutationPreparation(intent)
         cancelledRemoteDockerRequestIDs.remove(intent.id)
@@ -126,15 +126,15 @@ extension AppModel {
             show(RemoteDockerFailure.confirmationMismatch)
             return
         }
-        updateDockerMutation(
-            host: plan.request.host,
-            mutation: .executing(plan)
-        )
         guard await prepareRemoteDockerCredential(
             host: plan.request.host,
             passphrase: unsavedPassphrase,
             pending: .remoteDockerMutationExecution(execution)
         ) else { return }
+        updateDockerMutation(
+            host: plan.request.host,
+            mutation: .executing(plan)
+        )
 
         activeRemoteDockerRequest = .mutationExecution(plan)
         cancelledRemoteDockerRequestIDs.remove(plan.request.id)

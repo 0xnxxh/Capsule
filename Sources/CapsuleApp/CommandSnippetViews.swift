@@ -2,7 +2,7 @@ import CapsuleCore
 import SwiftUI
 
 struct CommandSnippetLibraryView: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @State private var editorDraft: CommandSnippetDraft?
@@ -369,7 +369,7 @@ private struct CommandSnippetRow: Identifiable {
 }
 
 private struct CommandSnippetEditorSheet: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss

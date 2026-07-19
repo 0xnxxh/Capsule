@@ -237,6 +237,61 @@ final class LocalRuntimeWorkbenchPresentationTests: XCTestCase {
         XCTAssertFalse(source.contains("private func inspectorFacts("))
     }
 
+    func testRuntimeReviewsDoNotRequireGenericAcknowledgementToggles() throws {
+        let action = try String(
+            contentsOf: repositoryRoot.appendingPathComponent(
+                "Sources/CapsuleApp/LocalRuntimeActionView.swift"
+            ),
+            encoding: .utf8
+        )
+        let update = try String(
+            contentsOf: repositoryRoot.appendingPathComponent(
+                "Sources/CapsuleApp/LocalRuntimeUpdateOverlay.swift"
+            ),
+            encoding: .utf8
+        )
+
+        XCTAssertFalse(action.contains("runtime.action.review.confirmExact"))
+        XCTAssertFalse(action.contains("runtime.action.review.confirmImpact"))
+        XCTAssertFalse(update.contains("runtime.update.confirm.preview"))
+        XCTAssertFalse(update.contains("runtime.update.confirm.interruption"))
+        XCTAssertFalse(update.contains("runtime.update.confirm.admin"))
+        XCTAssertTrue(update.contains("previewConfirmed: true"))
+        XCTAssertTrue(update.contains("interruptionConfirmed: true"))
+        XCTAssertTrue(update.contains("administratorAuthorizationAcknowledged: true"))
+    }
+
+    func testIrreversibleTargetProofFailsClosedWithoutExactIdentity() {
+        XCTAssertTrue(
+            ConfirmationPresentationPolicy.targetIdentityMatches(
+                required: false,
+                expected: nil,
+                actual: ""
+            )
+        )
+        XCTAssertFalse(
+            ConfirmationPresentationPolicy.targetIdentityMatches(
+                required: true,
+                expected: nil,
+                actual: ""
+            )
+        )
+        XCTAssertFalse(
+            ConfirmationPresentationPolicy.targetIdentityMatches(
+                required: true,
+                expected: "api-gateway",
+                actual: "api"
+            )
+        )
+        XCTAssertTrue(
+            ConfirmationPresentationPolicy.targetIdentityMatches(
+                required: true,
+                expected: "api-gateway",
+                actual: "api-gateway"
+            )
+        )
+    }
+
     @MainActor
     func testUIFixtureSeedsCurrentLastKnownAndDestructiveReviewTruth() throws {
         let current = AppModel(autoReload: false)
@@ -267,6 +322,24 @@ final class LocalRuntimeWorkbenchPresentationTests: XCTestCase {
             return XCTFail("Expected retained Last-Known Local Runtime fixture")
         }
         XCTAssertEqual(retained.containers.availability, .lastKnown(.commandFailed))
+
+        let refreshing = AppModel(autoReload: false)
+        try LocalRuntimeUIFixture.applyIfEnabled(
+            to: refreshing,
+            environment: [
+                "CAPSULE_LOCAL_RUNTIME_UI_FIXTURE": "1",
+                "CAPSULE_LOCAL_RUNTIME_UI_STATE": "refreshing-retained"
+            ]
+        )
+        guard case .refreshing(let previous?) = refreshing.localRuntimeResources,
+              case .loading(let discovery?) = refreshing.localRuntimeDiscovery else {
+            return XCTFail("Expected retained refresh fixture")
+        }
+        XCTAssertEqual(previous.containers.values.count, 4)
+        XCTAssertEqual(
+            discovery.sampledAt,
+            current.localRuntimeDiscovery.snapshot?.sampledAt
+        )
 
         let review = AppModel(autoReload: false)
         try LocalRuntimeUIFixture.applyIfEnabled(

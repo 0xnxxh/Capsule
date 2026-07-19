@@ -1,7 +1,7 @@
 # Capsule 原生设计系统
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义生产 SwiftUI 应用的视觉、布局、交互、状态和辅助功能合同。
 
 ## 设计原则
@@ -44,7 +44,7 @@ Window breakpoint 来自当前 geometry，不持久化；sidebar expand/collapse
 
 Logo 是固定 expand/collapse control；icon center 不因 sidebar 状态移动。窄屏 overlay 不覆盖 icon rail，Escape/scrim 可关闭。
 
-Host selection、runtime truth 和 execution state 始终属于 `AppModel`；View 只持有 drawer、tab、sheet、overlay 等 presentation state。
+Host selection、runtime truth、security prompt 和 execution presentation 属于对应 feature owner；`AppModel` 保留动作 façade。feature root 直接 `@Bindable` Workspace/Host/Security/Command/Terminal/Docker/Local Runtime/Streaming owner；View 只持有 drawer、tab、sheet draft、selection 等局部状态。禁止退回广播式 `@Published` 全模型失效。
 
 ## Workbench 结构
 
@@ -52,7 +52,7 @@ Host selection、runtime truth 和 execution state 始终属于 `AppModel`；Vie
 
 1. Header：title、target identity、capability/sample/status、primary action。
 2. Navigation/filter：typed tab、search、scope filter。
-3. Main content：table/list/card，明确 loading/empty/error。
+3. Main content：table/list/card，明确 initial loading/retained refresh/empty/error。
 4. Detail/inspector：宽屏 split、窄屏 overlay。
 5. Review/outcome：target、preview、impact、confirmation、typed result。
 
@@ -72,14 +72,16 @@ Remote Docker、Local Runtime、Commands、Terminal、Snippets、Audit 和 Setti
 - Standalone sheet 保持设计宽度、合理 min/initial height，并允许垂直 resize。
 - `CapsuleModal` 拥有滚动，短窗口下 footer/action 仍可到达。
 - Window configurator 只负责已批准的 AppKit sheet/window 边界。
-- Destructive review 隐藏背景 accessibility，初始 focus 指向安全操作；取消/Escape 恢复调用方 focus。
+- 只有最终 review 与安全/fatal prompt 隐藏背景 accessibility；准备、执行、结果和可恢复错误保持局部、非阻塞。
+- Standard/elevated review 不要求通用 checkbox；最终按钮是确认动作。仅不可逆/数据丢失操作要求精确 target identity proof。
 - Modal scrim、failure、warning 和 destructive state 使用共享 semantic role。
 
 ## 状态模型
 
 所有数据 surface 从下列状态中明确选择：
 
-- loading；
+- initial loading（没有可显示 truth）；
+- refreshing with retained truth（保留采样时间、选择、过滤、滚动和 inspector）；
 - empty（真实空集合）；
 - filter-empty；
 - fresh/current；
@@ -98,6 +100,7 @@ Remote Docker、Local Runtime、Commands、Terminal、Snippets、Audit 和 Setti
 
 - Host overview 和 detail 显示 fresh/stale/Last-Known/offline/never-refreshed。
 - Vault、Known Host、passphrase、delete 和 backup/restore 使用共享 field/modal/review。
+- Known Host 与 passphrase 是互斥的单一阻塞状态；普通 feature error 使用顶部 notice，不与 sheet 叠加第二个 modal。
 - Secret 在 View 内同步 copy-and-clear 后才跨 async boundary。
 
 ### Command/Terminal
@@ -110,13 +113,14 @@ Remote Docker、Local Runtime、Commands、Terminal、Snippets、Audit 和 Setti
 
 - Containers、Images、Compose 使用 typed table、keyboard selection 和 inspector。
 - 显示 Host、CLI/version/capability、sample time 和 Last-Known/failure。
-- Destructive review 显示 dependency、volume/data loss 和 drift。
+- Destructive review 显示 dependency、volume/data loss 和 drift；不可逆或数据丢失时输入精确 target identity。
 
 ### Local Runtime
 
 - Dashboard 与五类资源使用同构状态/inspector/review。
 - System、History、Diagnostics 只展示 owner 提供的 typed/redacted data。
 - Registry password/token 输入清空后不得出现在 outcome 或 history。
+- 刷新保留旧 truth 并禁用 mutation；流式日志/动作输出按 75ms cadence 合并，终态立即 flush。
 
 ### Tools/Settings
 

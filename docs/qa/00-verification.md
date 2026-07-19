@@ -1,7 +1,7 @@
 # Capsule 验证矩阵
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义可重复验证入口、受控集成边界和当前已验证基线。
 
 ## 状态解释
@@ -43,6 +43,7 @@ scripts/verify.sh
 | Debug packaged app | `scripts/launch.sh --debug` |
 | App logs | `scripts/launch.sh --logs` |
 | Capsule telemetry | `scripts/launch.sh --telemetry` |
+| Privacy-safe interaction diagnostics | `CAPSULE_PERF_DIAGNOSTICS=1 scripts/launch.sh --debug` |
 | Isolated launch smoke | `scripts/launch.sh --verify` |
 
 默认 `DEVELOPER_DIR=/Applications/Xcode-beta.app/Contents/Developer`，可由环境覆盖；脚本不得修改全局 `xcode-select`。
@@ -84,6 +85,7 @@ Router 只分派模式；不同 harness 保持各自 service、Keychain、resour
 ### CapsuleApp
 
 - AppModel Host/Remote Docker/Terminal/Local Runtime flow。
+- Swift Observation focused-owner source policy、Streaming→Workspace 失效隔离、retained refresh success/failure/cancel、75ms stream coalescing/final flush/late-event rejection。
 - Design system、locale、theme、sheet/window、hit target。
 - Responsive sidebar/context/workbench。
 - Host/Security、Command/Terminal、Docker/Compose、Local Runtime、Tools/Settings presentation。
@@ -102,6 +104,10 @@ Router 只分派模式；不同 harness 保持各自 service、Keychain、resour
 - VoiceOver label/identifier、modal background hiding、focus return；
 - short-window resizable sheet 和滚动 footer；
 - current/stale/Last-Known/partial/failure/review/outcome。
+- retained refresh 不清空列表/selection/filter/inspector，refreshing 期间 mutation disabled；recoverable notice 不阻塞 navigation。
+- Standard/elevated operation 从 review 到 dispatch 只需一次最终按钮；不可逆/data-loss 需精确 target proof；Escape/default action/focus return 保持可用。
+
+性能采样使用受控 fixture，在同一 packaged build 上对常用导航与刷新反馈各重复 20 次；记录 p50/p95 和 opt-in body event count。目标 p95 `<= 100ms`。未完成当前构建测量时不得沿用历史数字。
 
 旧 React/Vite prototype 不属于验证输入。
 
@@ -125,6 +131,14 @@ secret scan、全量 unit、clean debug build、release package、Info.plist、c
 source existence 也独立验证通过。
 
 本任务或后续任务完成时，以实际新执行结果更新该段；不要保留逐 Gate 重复报告。
+
+### 2026-07-19 交互性能修复
+
+最终 `scripts/verify.sh` 通过：source policy/secret scan、CapsuleCore 365 tests（36 个受控环境 skip）、CapsuleApp 126 tests（2 个受控环境 skip）、clean debug build、production package、Info.plist、codesign 和 isolated launch 均为 0 failure。
+
+当前已打包应用的 Local Runtime fixture 完成 20 次真实刷新点击：20/20 产生 retained-refresh feedback，p50 `21.41ms`、p95 `25.09ms`、最大 `29.64ms`；当前 PID 记录到 42 次 Local Runtime body evaluation（2.1/点击）和 5 次仅发生在启动阶段的 Workspace evaluation，刷新点击没有追加 Workspace body evaluation。相同构建交替执行 Hosts/Local Runtime 导航 20 次：20/20 产生 feedback，p50 `46.99ms`、p95 `80.26ms`、最大 `80.48ms`。Observation tracking unit test另行证明 Streaming owner 更新不触发 Workspace owner。Light/简体中文 retained-refresh 与 Dark/简体中文 irreversible review 截图确认旧 truth 保留、无全页 loading、通用 confirmation toggle 已移除、target identity proof 生效。
+
+真实 SSH/Docker/Apple runtime integration 未在本任务运行，因为这些 lane 需要独立授权；现有 unit/contract 与 packaged fixture 证据不替代该授权边界。
 
 ## 失败处理
 

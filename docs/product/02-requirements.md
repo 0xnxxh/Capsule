@@ -1,7 +1,7 @@
 # Capsule 需求规格
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义当前公开行为和可验证验收标准。
 
 ## 状态规则
@@ -41,6 +41,7 @@
 - stdout、stderr、exit status、duration、timeout、cancellation、output limit 和 transport failure 分离。
 - Secret variable 无 persisted default，不进入 metadata、backup、Audit 或结果。
 - 结果发布后 tracked transport/channel/activity 为零。
+- Review 展示 exact request、target 与风险；最终执行按钮直接生成 Core confirmation，高风险只改变语义与危险样式，不增加通用勾选项。
 
 ## R4 Interactive SSH Terminal
 
@@ -77,6 +78,8 @@
 - Compose：pull、up、down、start、stop、restart、logs。
 - Plan/confirmation 绑定 Host、resource/project identity、capability 和 baseline truth。
 - Destructive action 展示对象、依赖、force/volume/recreate 等影响；confirmation 后重新检查 drift。
+- Standard/elevated review 由一次最终按钮确认；`irreversible || dataLossRisk` 时额外要求精确 target identity proof。
+- 缺少 protected-key passphrase 时先进入唯一 passphrase sheet，再发布 preparing/executing；恢复后继续原 intent/plan，不叠加活动遮罩。
 - Dispatch 后刷新真实 CLI truth；结果显式区分 not-dispatched、verified、unconfirmed、partial 和 unknown。
 
 ## R7 Apple container Discovery 与 Version
@@ -88,6 +91,7 @@
 - Missing、unsupported、outdated、current、unknown 和 service stopped 分离。
 - External release metadata 必须通过 allowlisted official source、asset name、size、digest 和 signature/installer checks。
 - Plan 包含 current/target version、来源、权限、service interruption、running-resource impact 和 post-checks。
+- Update review 将 preview、interruption 和 Installer authorization 合并为最终危险按钮的一次显式确认，Core 仍验证三个 confirmation 字段。
 - Capsule 不收集管理员密码，不运行 hidden sudo，不把 Installer handoff 当作完成。
 - Update 后以 bounded polling 重新确认 binary/version/service truth。
 
@@ -99,8 +103,9 @@
 
 - 所有 process request 使用 absolute executable URL、argv、allowlisted environment、bounded output/timeout；禁止 shell launcher。
 - Read snapshot 携带 CLI/capability identity、`sampledAt`、availability 和 partial/stale issue。
+- Refreshing 保留上一份 inventory/discovery、选择、过滤和 inspector；局部 indicator 显示进行中，mutation 在替换完成前禁用。
 - Mutation 使用 immutable plan/impact/confirmation、两阶段 drift 和 post-action truth。
-- Streaming action 有 bounded admission、consumer acknowledgement、sticky truncation、timeout/cancel 和 exactly-once cleanup。
+- Streaming action 有 bounded admission、consumer acknowledgement、sticky truncation、timeout/cancel 和 exactly-once cleanup；App presentation 以 75ms cadence 合并 chunk，终态 flush 一次，取消后拒绝迟到发布。
 - In-use/builtin/dependency/registry policy 在 dispatch 前 fail closed。
 
 ## R9 Registry Secret、History 与 Diagnostics
@@ -122,8 +127,10 @@
 验收：
 
 - Application Sidebar 支持 persisted expand/collapse；窄窗口使用固定 icon rail + labeled overlay。
-- Host/Local Runtime context navigation 在宽屏 dock、窄屏 drawer；runtime truth 仍由 AppModel/service owner 持有。
+- Host/Local Runtime context navigation 在宽屏 dock、窄屏 drawer；runtime truth 仍由 service/Core owner 提供，App presentation 分属 Workspace/Host/Security/Command/Terminal/Docker/Local Runtime/Streaming owner，`AppModel` 只保留动作 façade 与兼容转发。
 - 共享 control/surface 覆盖 field、search、select、toggle、status、failure、modal、table 和 destructive review。
 - Sheet 保持设计宽度并允许垂直 resize；长内容可滚动；sheet 继承 active Locale。
 - 支持 System/Light/Dark、English/简体中文、keyboard/VoiceOver 关键路径、Reduced Motion 和 200% text。
 - UI 不显示 mock success，不用颜色作为唯一状态信号，不隐藏 target、sample time、failure 或 destructive impact。
+- Recoverable feature failure 使用非阻塞 notice；只有 Trust/passphrase、最终 review、startup/security fatal state 可以阻塞背景，且同一时刻只展示一个阻塞层。
+- `CAPSULE_PERF_DIAGNOSTICS=1` 仅记录固定 body/interaction 名；默认关闭，不记录 target、command、path、secret 或 output。

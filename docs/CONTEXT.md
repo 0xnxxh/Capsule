@@ -1,7 +1,7 @@
 # Capsule 上下文与术语
 
 状态：Active
-最后更新：2026-07-13
+最后更新：2026-07-19
 职责：定义跨产品、代码和文档使用的统一词汇。
 
 ## 产品与状态
@@ -45,6 +45,10 @@ Capsule 自有的加密凭据文件，保存 SSH password、private key 和用�
 ### Last-Known
 
 当前刷新失败时保留的最近一次有效 snapshot。UI 必须同时显示失败原因和采样时间，不得把旧数据表示为实时数据。
+
+### Retained Refresh
+
+刷新进行中继续显示上一份带原采样时间的有效 truth，并用局部活动指示标记“正在刷新”。刷新成功后原子替换；失败时转为带当前 failure 的 Last-Known。刷新期不允许基于旧 truth 发起 mutation。
 
 ## 远端执行
 
@@ -125,3 +129,11 @@ Preview 后，Host、credential、known-host、binary、capability、target、re
 ### Outcome
 
 Mutation 的公开终态使用适用的 typed 集合，例如 `notDispatched`、`verified`、`executedUnconfirmed`、`partialApplication`、`outcomeUnknown`。Exit 0 或 cancellation 都不能自动表示 verified/rollback。
+
+### Proportional Confirmation
+
+最终审查页的执行按钮本身构成标准或 elevated 操作的显式确认；不可逆或有数据丢失风险的操作额外要求输入精确 target identity。该展示策略不替代 Core 的 immutable plan binding、confirmation validation 或 drift check。
+
+### Feature Notice
+
+属于当前功能且可恢复的错误/警告，以可关闭、非阻塞的局部通知展示。Known Host、passphrase、最终 destructive review、startup blocker 等安全或致命状态仍使用唯一阻塞 surface。

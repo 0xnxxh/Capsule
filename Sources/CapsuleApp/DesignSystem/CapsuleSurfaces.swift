@@ -521,32 +521,89 @@ private struct CapsuleErrorOverlay: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .accessibilityHidden(message != nil)
-            .overlay {
+            .overlay(alignment: .topTrailing) {
                 if let message {
-                    CapsuleModalScrim(
-                        opacity: 0.55,
-                        identifier: "security.error-overlay"
-                    ) {
-                        CapsuleMessageModal(
-                            symbol: "exclamationmark.triangle.fill",
-                            title: CapsuleCopy.localized(
-                                "security.error.title",
-                                locale: locale
-                            ),
-                            detail: message,
-                            confirmTitle: CapsuleCopy.localized(
-                                "common.ok",
-                                locale: locale
-                            ),
-                            confirmRole: .primary,
-                            cancelTitle: nil,
-                            confirm: { self.message = nil },
-                            cancel: { self.message = nil }
-                        )
-                    }
+                    CapsuleNoticeBanner(
+                        severity: .error,
+                        title: CapsuleCopy.localized(
+                            "security.error.title",
+                            locale: locale
+                        ),
+                        message: message,
+                        dismissLabel: CapsuleCopy.localized(
+                            "common.close",
+                            locale: locale
+                        ),
+                        dismiss: { self.message = nil }
+                    )
+                    .padding(CapsuleSpacing.md)
+                    .transition(.move(edge: .top).combined(with: .opacity))
                 }
             }
+            .animation(.easeOut(duration: 0.16), value: message)
+    }
+}
+
+enum CapsuleNoticeSeverity {
+    case info
+    case warning
+    case error
+}
+
+struct CapsuleNoticeBanner: View {
+    @Environment(\.capsuleTheme) private var theme
+    let severity: CapsuleNoticeSeverity
+    let title: String
+    let message: String
+    let dismissLabel: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: CapsuleSpacing.sm) {
+            Image(systemName: symbol)
+                .foregroundStyle(color)
+            VStack(alignment: .leading, spacing: CapsuleSpacing.xxs) {
+                Text(title).font(CapsuleTypography.label)
+                Text(message)
+                    .font(CapsuleTypography.caption)
+                    .foregroundStyle(theme.palette.secondaryText.color)
+            }
+            Spacer(minLength: CapsuleSpacing.sm)
+            CapsuleIconButton(
+                symbol: "xmark",
+                label: dismissLabel,
+                help: dismissLabel,
+                identifier: "feature.notice.dismiss",
+                action: dismiss
+            )
+        }
+        .padding(CapsuleSpacing.sm)
+        .frame(width: 380, alignment: .leading)
+        .background(theme.palette.raisedBackground.color)
+        .overlay {
+            RoundedRectangle(cornerRadius: 6)
+                .stroke(color.opacity(0.5), lineWidth: 1)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 6))
+        .shadow(radius: 8, y: 3)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("feature.notice")
+    }
+
+    private var symbol: String {
+        switch severity {
+        case .info: "info.circle.fill"
+        case .warning: "exclamationmark.triangle.fill"
+        case .error: "xmark.octagon.fill"
+        }
+    }
+
+    private var color: Color {
+        switch severity {
+        case .info: theme.palette.info.color
+        case .warning: theme.palette.warning.color
+        case .error: theme.palette.danger.color
+        }
     }
 }
 

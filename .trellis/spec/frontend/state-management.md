@@ -79,7 +79,7 @@ guard freshness.state == .fresh else { return freshness.label }
 - A one-time passphrase handoff copies the current `@State` value into an immutable local value and clears the field synchronously before creating an async `Task`. The task must capture only that local copy; it must never read mutable view state after suspension.
 - Preview retains one immutable `RemoteCommandExecutionRequest`; confirmation and trust/passphrase resume submit that exact value and request ID.
 - `AppModel` permits one foreground command, retains only redacted display command plus structured terminal result in memory, and never creates Command History.
-- Every command requires primary confirmation; high risk or production additionally requires elevated confirmation.
+- The final review action generates primary confirmation. High-risk or production requests use the danger action and set elevated confirmation from the immutable request policy; no generic acknowledgement toggle is shown.
 - Host edit/delete, Vault lock, metadata/Vault restore and model shutdown cancel and wait for SSH cleanup plus terminal Audit completion.
 - Result UI separates stdout, stderr, exit, duration, exact failure category and terminal-Audit warning.
 
@@ -180,9 +180,10 @@ await cleanup.release()
   Views never construct argv, metadata, version, receipt or service truth.
 - Review renders source, current/target, asset/digest, permission, interruption,
   running count, expiry and verification plan from one Core plan.
-- All three acknowledgements are required. AppModel validates confirmation and
-  expiry before writing `runtimeUpdateConfirmed`; invalid confirmation writes a
-  blocked Audit and never reaches the manager.
+- The single final danger action constructs all three plan-bound acknowledgement
+  fields. AppModel/Core still validates confirmation and expiry before writing
+  `runtimeUpdateConfirmed`; an absent field in any bypass path writes a blocked
+  Audit and never reaches the manager.
 - UI never projects installed success optimistically. Discovery is replaced
   only from a post-update observation carried by the Core outcome.
 - Cancellation, partial, executed-unconfirmed and unknown have distinct text;
@@ -244,7 +245,7 @@ projectDiscovery(from: outcome) // only if Core supplied an observation
 
 ### 3. Contracts
 
-- `AppModel` has one Local Runtime resource/action owner. Views consume typed
+- `LocalRuntimeFeatureState` has one Local Runtime resource/action presentation owner. Views consume typed
   inventory, detail, immutable plan, outcome, dashboard and metadata projections;
   they never parse CLI JSON or construct argv.
 - The registry secret stays in a `SecureField`. The action copies it with
@@ -456,7 +457,7 @@ NSApp.terminate(nil)
 - View-local forms produce `RemoteDockerMutationAction` values only. Exec arguments are one argv value per line; Compose services are a typed list. No UI state contains a rendered mutation command.
 - The Host name, username/address/port, environment and Host ID remain visible through review and result. Review shows targets, IDs, states, affected count, dependencies, force/remove/recreate flags, irreversibility, data-loss risk and recovery guidance.
 - AppModel retains the exact intent for preparation trust/passphrase resume and the exact plan/confirmation pair for execution resume. It never rebuilds either from mutable form state.
-- Elevated plans require a second explicit checkbox. `stateDrift` invalidates the old review and execution is blocked.
+- Standard/elevated plans use the final review button as explicit confirmation. `irreversible || dataLossRisk` additionally requires exact target identity input; missing impact identity fails closed. `stateDrift` invalidates the old review and execution is blocked.
 - Result presentation separates remote exit/output/duration from post-action verification. Unknown and executed-unconfirmed outcomes remain visible; cancellation does not discard them.
 - Rejecting trust or cancelling passphrase clears the pending mutation view. Host selection/edit/delete, Vault lock, restore and shutdown cancel/wait before cross-Host publication.
 - Output is bounded by Core policy, memory-only and never written to history, Audit details or logs.
@@ -466,7 +467,7 @@ NSApp.terminate(nil)
 - Locked Vault or stale Host -> visible failure; no operation starts.
 - Second foreground Docker operation -> visible wait/cancel message; no hidden queue.
 - Missing passphrase/trust -> pending state keeps the same intent or plan/confirmation.
-- Elevated confirmation absent -> execute button disabled and Core still returns `confirmationRequired` if bypassed.
+- Irreversible target proof missing/mismatched -> execute disabled. Missing elevated Core confirmation in a bypass path still returns `confirmationRequired`.
 - Drift -> failed review message; prepare again.
 - Cancellation after possible dispatch -> `outcomeUnknown`, optional refreshed truth and explicit no-rollback warning.
 
@@ -499,10 +500,82 @@ Button("Confirm") {
     Task {
         await model.executeRemoteDockerMutation(
             plan: reviewedPlan,
-            elevatedConfirmed: elevatedConfirmed
+            elevatedConfirmed: reviewedPlan.impact.risk == .elevated
         )
     }
 }
+```
+
+## Scenario: Property-level UI observation, retained refresh, and stream publication
+
+### 1. Scope / Trigger
+
+- Trigger: adding App presentation state, refreshing Local Runtime truth, or publishing high-frequency Local Runtime stream events.
+
+### 2. Signatures
+
+- `@MainActor @Observable final class AppModel`
+- focused `@MainActor @Observable` Workspace/Host/Security/Command/Terminal/
+  Docker/Local Runtime/Streaming presentation owners
+- `@State private var model: AppModel` at the application owner
+- `@Bindable` focused owners in feature roots; `AppModel` remains the action facade
+- `LocalRuntimeDiscoveryState.loading(previous:)`
+- `LocalRuntimeResourceState.refreshing(previous:)`
+- `StreamPresentationCoalescer.append(_:)` / `flushNow()` / `cancel()`
+
+### 3. Contracts
+
+- Mutable App presentation state belongs to a focused feature owner. AppModel
+  forwarding accessors preserve the action facade and compatibility; feature
+  roots bind focused owners directly. Do not add `@Published` or restore
+  `@ObservedObject var model: AppModel`.
+- Refresh publishes discovery/resource retained states before the first suspension. Previous truth keeps its original `sampledAt`; mutation remains disabled until `.loaded` replacement.
+- Refresh success atomically replaces retained truth. Failure publishes `.failed(lastKnown:failure:)`; cancellation/late work cannot overwrite the winner.
+- Local Runtime stream presentation batches typed events at `75ms`. Completion calls `flushNow()` once before outcome publication. Cancel/deinit calls `cancel()` and drops pending events.
+- `CAPSULE_PERF_DIAGNOSTICS=1` is opt-in and logs only fixed surface/interaction names and numeric latency; user/runtime strings are forbidden.
+
+### 4. Validation & Error Matrix
+
+- initial refresh without previous truth -> compact initial loading state.
+- refresh with previous truth -> retained rows/details plus scoped indicator; mutation disabled.
+- refresh failure -> explicit Last-Known/failure with prior sample time.
+- stream burst -> at most one publication per cadence; output remains bounded by existing App projection/Core policy.
+- cancel, replaced request ID, or dismissed presentation -> pending batch dropped; late event ignored.
+- performance diagnostics absent or not exactly `1` -> no diagnostics logging.
+
+### 5. Good/Base/Bad Cases
+
+- Good: Streaming owner changes do not invalidate Workspace tracking, one
+  resource change invalidates its readers, 100 chunks publish as one batch, and
+  refresh preserves selected content.
+- Base: first load has no previous truth and shows a compact scoped progress state.
+- Bad: `@Published var localRuntimeLogs`, per-chunk AppModel mutation, blanking inventory during refresh, or logging target/output in diagnostics.
+
+### 6. Tests Required
+
+- Source policy asserts focused owners, `@Observable`, no `@Published`, and no
+  AppModel `@ObservedObject` consumers. Observation tracking proves cross-owner
+  invalidation isolation.
+- State tests assert retained truth before replacement, failure Last-Known, cancellation, and late-result suppression.
+- Coalescer tests assert burst batching, sticky truncation, final flush, cancel/drop, and owned cleanup.
+- Packaged fixture records 20 click-to-feedback samples, p50/p95, and feature/workspace body counts without sensitive fields.
+
+### 7. Wrong vs Correct
+
+#### Wrong
+
+```swift
+@Published var resources: Inventory?
+resources = nil
+for await chunk in stream { output += chunk.text }
+```
+
+#### Correct
+
+```swift
+@Observable final class LocalRuntimeFeatureState { var resources: ResourceState = .idle }
+localRuntimeState.resources = .refreshing(previous: localRuntimeState.resources.inventory)
+coalescer.append(event)
 ```
 
 > How state is managed in this project.

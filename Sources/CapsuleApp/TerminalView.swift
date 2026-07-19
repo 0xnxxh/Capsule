@@ -3,10 +3,16 @@ import SwiftUI
 import WebKit
 
 struct TerminalView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var terminalState: TerminalFeatureState
+
+    init(model: AppModel) {
+        self.model = model
+        self._terminalState = Bindable(model.terminalState)
+    }
 
     var body: some View {
-        if let presentation = model.terminalPresentation {
+        if let presentation = terminalState.presentation {
             TerminalSessionView(model: model, presentation: presentation)
         } else {
             EmptyView()
@@ -15,11 +21,20 @@ struct TerminalView: View {
 }
 
 private struct TerminalSessionView: View {
-    @ObservedObject var model: AppModel
+    let model: AppModel
+    @Bindable private var terminalState: TerminalFeatureState
+    @Bindable private var securityState: SecurityPromptFeatureState
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.locale) private var locale
     let presentation: TerminalPresentation
+
+    init(model: AppModel, presentation: TerminalPresentation) {
+        self.model = model
+        self.presentation = presentation
+        self._terminalState = Bindable(model.terminalState)
+        self._securityState = Bindable(model.securityState)
+    }
 
     private var showsReview: Bool {
         presentation.pasteCandidate != nil
@@ -47,14 +62,14 @@ private struct TerminalSessionView: View {
         }
         .sheet(
             isPresented: Binding(
-                get: { model.terminalSecurityPrompt != nil },
+                get: { terminalState.securityPrompt != nil },
                 set: { if !$0 { model.abortTerminalSecurityPrompt() } }
             )
         ) {
             Group {
-                switch model.terminalSecurityPrompt {
+                switch terminalState.securityPrompt {
                 case .trust?:
-                    if let trust = model.pendingTrust {
+                    if let trust = securityState.pendingTrust {
                         KnownHostSheet(model: model, trust: trust)
                     }
                 case .passphrase?:
@@ -65,7 +80,7 @@ private struct TerminalSessionView: View {
             }
             .environment(\.locale, locale)
         }
-        .capsuleErrorOverlay(message: $model.alertMessage)
+        .capsuleErrorOverlay(message: $securityState.alertMessage)
     }
 
     private var toolbar: some View {
@@ -291,7 +306,7 @@ private struct TerminalSessionView: View {
             } footer: {
                 HStack {
                     Button(copy("common.cancel")) {
-                        model.terminalPresentation?.handoffConfirmationRequested = false
+                        terminalState.presentation?.handoffConfirmationRequested = false
                     }
                     .buttonStyle(.capsuleSecondary)
                     .keyboardShortcut(.cancelAction)
@@ -305,7 +320,7 @@ private struct TerminalSessionView: View {
             }
             .frame(width: 600, height: 360)
             .onExitCommand {
-                model.terminalPresentation?.handoffConfirmationRequested = false
+                terminalState.presentation?.handoffConfirmationRequested = false
             }
         }
     }

@@ -2,7 +2,7 @@ import CapsuleCore
 import SwiftUI
 
 struct HostRail: View {
-    @ObservedObject var model: AppModel
+    @Bindable var model: AppModel
     @Environment(\.capsuleTheme) private var theme
     @Environment(\.locale) private var locale
     @Binding var editorDraft: HostDraft?
