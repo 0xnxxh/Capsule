@@ -483,3 +483,36 @@ Completed all eight Gate 8 children and the parent audit; unified modal scrims, 
 ### Next Steps
 
 - None - task complete
+
+
+## Session 15: Performance and interaction remediation
+
+**Date**: 2026-07-19
+**Task**: Performance and interaction remediation
+**Branch**: `main`
+
+### Summary
+
+Reduced perceived interaction latency and confirmation friction, added performance diagnostics and presentation coalescing, synchronized product/design/engineering/security/QA docs, completed verification, and archived Trellis task 07-19-performance-interaction-remediation.
+
+### Main Changes
+
+- Detailed change bullets were not supplied; see the summary above.
+
+### Git Commits
+
+| Hash | Message |
+|------|---------|
+| `4b9f125` | (see git log) |
+
+### Testing
+
+- Validation was not recorded for this session.
+
+### Status
+
+[OK] **Completed**
+
+### Next Steps
+
+- None - task complete
