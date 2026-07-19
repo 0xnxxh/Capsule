@@ -9,7 +9,6 @@ session key there is no active task.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 import re
 import sys
@@ -18,6 +17,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from .io import read_json_object, write_json
 
 DIR_WORKFLOW = ".trellis"
 DIR_TASKS = "tasks"
@@ -338,7 +339,7 @@ def _matching_cursor_ticket_context_key(
     repo_root: Path,
     now: float,
 ) -> str | None:
-    ticket = _read_json(ticket_path)
+    ticket = read_json_object(ticket_path)
     if ticket is None or ticket.get("platform") != "cursor":
         return None
     if not _ticket_is_fresh(ticket, ticket_path, now):
@@ -417,26 +418,6 @@ def resolve_context_key(
     return None
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (FileNotFoundError, json.JSONDecodeError, OSError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def _write_json(path: Path, data: dict[str, Any]) -> bool:
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(
-            json.dumps(data, indent=2, ensure_ascii=False) + "\n",
-            encoding="utf-8",
-        )
-        return True
-    except OSError:
-        return False
-
-
 def _canonical_task_ref(task_path: str, repo_root: Path) -> str | None:
     normalized = normalize_task_ref(task_path)
     if not normalized:
@@ -483,7 +464,7 @@ def resolve_active_task(
     """
     context_key = resolve_context_key(platform_input, platform)
     if context_key:
-        context = _read_json(_context_path(repo_root, context_key)) or {}
+        context = read_json_object(_context_path(repo_root, context_key)) or {}
         task_ref = _string_value(context.get("current_task"))
         active = _active_from_ref(task_ref, repo_root, "session", context_key)
         if active:
@@ -512,7 +493,7 @@ def _resolve_single_session_fallback(repo_root: Path) -> ActiveTask | None:
         return None
 
     session_file = session_files[0]
-    context = _read_json(session_file) or {}
+    context = read_json_object(session_file) or {}
     task_ref = _string_value(context.get("current_task"))
     if not task_ref:
         return None
@@ -567,11 +548,16 @@ def set_active_task(
         return None
 
     context_path = _context_path(repo_root, context_key)
-    context = _read_json(context_path) or {}
+    context = read_json_object(context_path) or {}
     context.update(_context_metadata(platform_input, platform, context_key))
     context["current_task"] = canonical
     context.setdefault("current_run", None)
-    if not _write_json(context_path, context):
+    if not write_json(
+        context_path,
+        context,
+        create_parents=True,
+        trailing_newline=True,
+    ):
         return None
     return ActiveTask(canonical, "session", context_key)
 
@@ -605,7 +591,7 @@ def clear_task_from_sessions(task_path: str, repo_root: Path) -> int:
         return cleared
 
     for session_path in sessions_dir.glob("*.json"):
-        context = _read_json(session_path) or {}
+        context = read_json_object(session_path) or {}
         current = _string_value(context.get("current_task"))
         if not current:
             continue

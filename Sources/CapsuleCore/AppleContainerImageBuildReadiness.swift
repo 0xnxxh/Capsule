@@ -70,7 +70,7 @@ public actor SystemLocalRuntimeImageBuildReadinessProvider:
         environment: LocalProcessEnvironment? = nil
     ) {
         self.runner = runner
-        self.environment = environment ?? Self.systemEnvironment()
+        self.environment = environment ?? .system()
     }
 
     public func capture(
@@ -153,14 +153,6 @@ public actor SystemLocalRuntimeImageBuildReadinessProvider:
         let image: String
     }
 
-    private static func systemEnvironment() -> LocalProcessEnvironment {
-        let source = ProcessInfo.processInfo.environment
-        let values = ["HOME", "LANG", "LC_ALL", "LC_CTYPE", "LOGNAME", "TMPDIR", "USER"]
-            .reduce(into: [String: String]()) { result, key in
-                if let value = source[key] { result[key] = value }
-            }
-        return (try? LocalProcessEnvironment(values: values)) ?? .empty
-    }
 }
 
 private struct LocalOCIImageStore {

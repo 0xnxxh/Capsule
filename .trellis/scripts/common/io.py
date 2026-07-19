@@ -8,10 +8,13 @@ for JSON file operations across all Trellis scripts.
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 from pathlib import Path
+from typing import Any
 
 
-def read_json(path: Path) -> dict | None:
+def read_json(path: Path) -> Any | None:
     """Read and parse a JSON file.
 
     Returns None if the file doesn't exist, is invalid JSON, or can't be read.
@@ -22,16 +25,47 @@ def read_json(path: Path) -> dict | None:
         return None
 
 
-def write_json(path: Path, data: dict) -> bool:
+def read_json_object(path: Path) -> dict | None:
+    """Read a JSON object, rejecting other valid JSON top-level values."""
+    data = read_json(path)
+    return data if isinstance(data, dict) else None
+
+
+def write_json(
+    path: Path,
+    data: dict,
+    *,
+    create_parents: bool = False,
+    trailing_newline: bool = False,
+) -> bool:
     """Write dict to JSON file with pretty formatting.
+
+    The write is atomic: content goes to a temp file in the same directory
+    and is then renamed over the target. A crash or Ctrl-C mid-write leaves
+    the existing file intact rather than truncated, so a corrupted task.json
+    can never make a task silently vanish from `task.py list`.
 
     Returns True on success, False on error.
     """
+    payload = json.dumps(data, indent=2, ensure_ascii=False)
+    if trailing_newline:
+        payload += "\n"
     try:
-        path.write_text(
-            json.dumps(data, indent=2, ensure_ascii=False),
-            encoding="utf-8",
+        if create_parents:
+            path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(
+            dir=str(path.parent), prefix=f".{path.name}.", suffix=".tmp"
         )
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(payload)
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
         return True
     except (OSError, IOError):
         return False

@@ -81,7 +81,7 @@ public actor AppleContainerCoordinator {
         self.binaryLocator = binaryLocator
         self.identityProvider = identityProvider
         self.reader = reader
-        self.environment = environment ?? Self.systemEnvironment()
+        self.environment = environment ?? .system()
     }
 
     public func discover(sampledAt: Date = Date()) async -> LocalRuntimeDiscoverySnapshot {
@@ -280,13 +280,4 @@ public actor AppleContainerCoordinator {
         return .supported
     }
 
-    private static func systemEnvironment() -> LocalProcessEnvironment {
-        let source = ProcessInfo.processInfo.environment
-        let values = ["HOME", "LANG", "LC_ALL", "LC_CTYPE", "LOGNAME", "TMPDIR", "USER"]
-            .reduce(into: [String: String]()) { result, key in
-                if let value = source[key] { result[key] = value }
-            }
-        return (try? LocalProcessEnvironment(values: values))
-            ?? (try! LocalProcessEnvironment())
-    }
 }

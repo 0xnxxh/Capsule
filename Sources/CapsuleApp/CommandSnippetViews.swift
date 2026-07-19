@@ -231,24 +231,37 @@ struct CommandSnippetLibraryView: View {
 
     private var columns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("snippet.column.name"), width: 190)
-            column(copy("snippet.column.template"), width: 300)
-            column(copy("snippet.column.risk"), width: 100)
-            column(copy("snippet.column.environments"), width: 190)
+            CapsuleTableHeaderCell(text: copy("snippet.column.name"), width: 190)
+            CapsuleTableHeaderCell(text: copy("snippet.column.template"), width: 300)
+            CapsuleTableHeaderCell(text: copy("snippet.column.risk"), width: 100)
+            CapsuleTableHeaderCell(text: copy("snippet.column.environments"), width: 190)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func columns(_ snippet: CommandSnippet) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(snippet.name, width: 190)
-            value(snippet.commandTemplate, width: 300, mono: true)
+            CapsuleTableValueCell(
+                text: snippet.name,
+                width: 190,
+                showsHelp: true
+            )
+            CapsuleTableValueCell(
+                text: snippet.commandTemplate,
+                width: 300,
+                monospaced: true,
+                showsHelp: true
+            )
             StatusPill(
                 text: copy("command.risk.\(snippet.riskLevel.rawValue)"),
                 kind: snippet.riskLevel.capsuleStatusKind
             )
             .frame(width: 100, alignment: .leading)
-            value(environments(snippet), width: 190)
+            CapsuleTableValueCell(
+                text: environments(snippet),
+                width: 190,
+                showsHelp: true
+            )
         }
         .padding(.horizontal, CapsuleSpacing.sm)
         .accessibilityIdentifier("snippet.row.\(snippet.id.uuidString)")
@@ -343,26 +356,6 @@ struct CommandSnippetLibraryView: View {
                 .foregroundStyle(theme.palette.primaryText.color)
                 .textSelection(.enabled)
         }
-    }
-
-    private func column(_ text: String, width: CGFloat) -> some View {
-        Text(text)
-            .font(CapsuleTypography.label)
-            .foregroundStyle(theme.palette.secondaryText.color)
-            .frame(width: width, alignment: .leading)
-    }
-
-    private func value(
-        _ text: String,
-        width: CGFloat,
-        mono: Bool = false
-    ) -> some View {
-        Text(text)
-            .font(mono ? CapsuleTypography.mono : CapsuleTypography.body)
-            .foregroundStyle(theme.palette.primaryText.color)
-            .lineLimit(1)
-            .help(text)
-            .frame(width: width, alignment: .leading)
     }
 
     private func copy(_ key: String) -> String {

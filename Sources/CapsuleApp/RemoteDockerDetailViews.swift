@@ -77,7 +77,10 @@ struct RemoteDockerResourceInspector: View {
         ) {
             VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
                 inspectorCloseRow(
-                    status: resourceState(container.state),
+                    status: RemoteDockerResourcePresentation.stateLabel(
+                        container.state,
+                        locale: locale
+                    ),
                     kind: container.state == "running" ? .healthy : .warning
                 )
                 DockerFactList(facts: [
@@ -91,10 +94,13 @@ struct RemoteDockerResourceInspector: View {
                 if let stats {
                     inspectorSection(copy("docker.inspector.liveUsage")) {
                         VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-                            usageRow("CPU", percent(stats.cpuPercent))
+                            usageRow(
+                                "CPU",
+                                RemoteDockerResourcePresentation.percent(stats.cpuPercent)
+                            )
                             usageRow(
                                 copy("docker.table.memory"),
-                                "\(stats.memoryUsage) · \(percent(stats.memoryPercent))"
+                                "\(stats.memoryUsage) · \(RemoteDockerResourcePresentation.percent(stats.memoryPercent))"
                             )
                             usageRow(copy("docker.inspector.networkIO"), stats.networkIO)
                             usageRow(copy("docker.inspector.blockIO"), stats.blockIO)
@@ -213,7 +219,9 @@ struct RemoteDockerResourceInspector: View {
             VStack(alignment: .leading, spacing: CapsuleSpacing.lg) {
                 inspectorCloseRow(
                     status: project.status,
-                    kind: composeStatusKind(project.status)
+                    kind: RemoteDockerResourcePresentation.composeStatusKind(
+                        project.status
+                    )
                 )
                 DockerFactList(facts: [
                     (copy("docker.table.services"), display(services.map(\.name))),
@@ -382,29 +390,8 @@ struct RemoteDockerResourceInspector: View {
         String(value.prefix(20))
     }
 
-    private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.1f%%", $0) } ?? "—"
-    }
-
     private func display(_ values: [String]) -> String {
         values.isEmpty ? copy("common.none") : values.joined(separator: ", ")
-    }
-
-    private func resourceState(_ value: String) -> String {
-        switch value.lowercased() {
-        case "running": copy("docker.resource.running")
-        case "restarting": copy("docker.resource.restarting")
-        case "exited", "stopped": copy("docker.resource.stopped")
-        default: value
-        }
-    }
-
-    private func composeStatusKind(_ value: String) -> CapsuleStatusKind {
-        let normalized = value.lowercased()
-        if normalized.contains("running") && !normalized.contains("partial") {
-            return .healthy
-        }
-        return normalized.contains("partial") ? .warning : .neutral
     }
 
     private func copy(_ key: String) -> String {

@@ -193,6 +193,21 @@ final class DesignSystemTests: XCTestCase {
         )
     }
 
+    func testTableTypographyCellsAreOwnedByTheDesignSystem() throws {
+        let surfaces = try source(named: "DesignSystem/CapsuleSurfaces.swift")
+        let consumers = try [
+            "AuditSettingsViews.swift",
+            "CommandSnippetViews.swift",
+            "LocalRuntimeResourcesView.swift",
+            "LocalRuntimeManagedResourcesView.swift"
+        ].map(source(named:)).joined(separator: "\n")
+
+        XCTAssertTrue(surfaces.contains("struct CapsuleTableHeaderCell"))
+        XCTAssertTrue(surfaces.contains("struct CapsuleTableValueCell"))
+        XCTAssertFalse(consumers.contains("private func column("))
+        XCTAssertFalse(consumers.contains("private func value("))
+    }
+
     func testInteractiveControlsDeclareFullHitTargets() throws {
         let controls = try source(named: "DesignSystem/CapsuleControls.swift")
         let surfaces = try source(named: "DesignSystem/CapsuleSurfaces.swift")

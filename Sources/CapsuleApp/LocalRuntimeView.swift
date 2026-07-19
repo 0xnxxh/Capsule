@@ -311,6 +311,18 @@ struct RuntimeFactRow: View {
     }
 }
 
+struct RuntimeFactList: View {
+    let facts: [(String, String)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
+            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
+                RuntimeFactRow(title: fact.0, value: fact.1)
+            }
+        }
+    }
+}
+
 private struct LocalRuntimeDiscoveryPanel: View {
     @ObservedObject var model: AppModel
     @Environment(\.capsuleTheme) private var theme

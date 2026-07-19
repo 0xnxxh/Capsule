@@ -185,7 +185,7 @@ public actor RuntimeUpdateSystemCommandService {
         environment: LocalProcessEnvironment? = nil
     ) {
         self.runner = runner
-        self.environment = environment ?? Self.systemEnvironment()
+        self.environment = environment ?? .system()
     }
 
     public func readContainerReceipt() async throws -> RuntimePackageReceipt? {
@@ -251,15 +251,6 @@ public actor RuntimeUpdateSystemCommandService {
         )
     }
 
-    private static func systemEnvironment() -> LocalProcessEnvironment {
-        let source = ProcessInfo.processInfo.environment
-        let allowed = ["HOME", "LANG", "LC_ALL", "LC_CTYPE", "LOGNAME", "TMPDIR", "USER"]
-        let values = allowed.reduce(into: [String: String]()) { result, key in
-            if let value = source[key] { result[key] = value }
-        }
-        return (try? LocalProcessEnvironment(values: values))
-            ?? (try! LocalProcessEnvironment())
-    }
 }
 
 public struct RuntimeUpdateToolIdentityProvider: Sendable {

@@ -268,6 +268,56 @@ where Row.ID: Hashable {
     }
 }
 
+struct CapsuleTableHeaderCell: View {
+    @Environment(\.capsuleTheme) private var theme
+    let text: String
+    let width: CGFloat
+
+    var body: some View {
+        Text(text)
+            .font(CapsuleTypography.label)
+            .foregroundStyle(theme.palette.secondaryText.color)
+            .frame(width: width, alignment: .leading)
+    }
+}
+
+struct CapsuleTableValueCell: View {
+    @Environment(\.capsuleTheme) private var theme
+    let text: String
+    let width: CGFloat
+    var monospaced = false
+    var lineLimit = 1
+    var showsHelp = false
+    var selectable = false
+
+    @ViewBuilder
+    var body: some View {
+        if selectable && showsHelp {
+            content
+                .help(text)
+                .textSelection(.enabled)
+                .frame(width: width, alignment: .leading)
+        } else if selectable {
+            content
+                .textSelection(.enabled)
+                .frame(width: width, alignment: .leading)
+        } else if showsHelp {
+            content
+                .help(text)
+                .frame(width: width, alignment: .leading)
+        } else {
+            content.frame(width: width, alignment: .leading)
+        }
+    }
+
+    private var content: some View {
+        Text(text)
+            .font(monospaced ? CapsuleTypography.mono : CapsuleTypography.body)
+            .foregroundStyle(theme.palette.primaryText.color)
+            .lineLimit(lineLimit)
+    }
+}
+
 struct ResourceInspector<Content: View, Actions: View>: View {
     @Environment(\.capsuleTheme) private var theme
     let title: String

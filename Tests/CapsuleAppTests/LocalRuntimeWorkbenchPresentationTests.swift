@@ -232,6 +232,9 @@ final class LocalRuntimeWorkbenchPresentationTests: XCTestCase {
         ] {
             XCTAssertFalse(source.contains(forbidden), forbidden)
         }
+        XCTAssertTrue(source.contains("RuntimeFactList("))
+        XCTAssertFalse(source.contains("private func facts("))
+        XCTAssertFalse(source.contains("private func inspectorFacts("))
     }
 
     @MainActor

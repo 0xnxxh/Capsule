@@ -76,6 +76,24 @@ final class LocalProcessRequestTests: XCTestCase {
         }
     }
 
+    func testSystemEnvironmentKeepsOnlySafeAllowlistedValues() {
+        let environment = LocalProcessEnvironment.system(from: [
+            "HOME": "/tmp/capsule-home",
+            "LANG": "en_US.UTF-8",
+            "PATH": "/usr/local/bin",
+            "DYLD_INSERT_LIBRARIES": "/tmp/unsafe"
+        ])
+
+        XCTAssertEqual(environment.values, [
+            "HOME": "/tmp/capsule-home",
+            "LANG": "en_US.UTF-8"
+        ])
+        XCTAssertEqual(
+            LocalProcessEnvironment.system(from: ["HOME": "unsafe\nvalue"]),
+            .empty
+        )
+    }
+
     func testRequestRejectsShellAndCommandLaunchers() {
         for executable in [
             "/bin/sh", "/bin/bash", "/bin/zsh", "/usr/bin/env", "/usr/bin/sudo",

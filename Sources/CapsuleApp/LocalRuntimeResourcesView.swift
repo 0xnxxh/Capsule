@@ -130,29 +130,41 @@ struct LocalRuntimeResourcesView: View {
 
     private var containerColumns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("runtime.table.id"), width: 180)
-            column(copy("runtime.table.image"), width: 210)
-            column(copy("runtime.table.state"), width: 100)
-            column(copy("runtime.table.cpuTime"), width: 90)
-            column(copy("runtime.table.memory"), width: 120)
-            column(copy("runtime.table.attachments"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.id"), width: 180)
+            CapsuleTableHeaderCell(text: copy("runtime.table.image"), width: 210)
+            CapsuleTableHeaderCell(text: copy("runtime.table.state"), width: 100)
+            CapsuleTableHeaderCell(text: copy("runtime.table.cpuTime"), width: 90)
+            CapsuleTableHeaderCell(text: copy("runtime.table.memory"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.attachments"), width: 120)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func containerColumns(_ row: LocalContainerRow) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(row.summary.id.rawValue, width: 180, mono: true)
-            value(row.summary.imageReference, width: 210)
+            CapsuleTableValueCell(
+                text: row.summary.id.rawValue,
+                width: 180,
+                monospaced: true
+            )
+            CapsuleTableValueCell(text: row.summary.imageReference, width: 210)
             StatusPill(
                 text: copy("runtime.container.state.\(row.summary.state.rawValue)"),
                 kind: row.summary.state == .running ? .healthy : .warning
             )
             .frame(width: 100, alignment: .leading)
-            value(cpu(row.summary), width: 90, mono: true)
-            value(memory(row.summary), width: 120, mono: true)
-            value(
-                CapsuleCopy.formatted(
+            CapsuleTableValueCell(
+                text: cpu(row.summary),
+                width: 90,
+                monospaced: true
+            )
+            CapsuleTableValueCell(
+                text: memory(row.summary),
+                width: 120,
+                monospaced: true
+            )
+            CapsuleTableValueCell(
+                text: CapsuleCopy.formatted(
                     "runtime.table.attachments.format",
                     locale: locale,
                     row.summary.mountCount,
@@ -167,21 +179,29 @@ struct LocalRuntimeResourcesView: View {
 
     private var imageColumns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("runtime.table.reference"), width: 240)
-            column(copy("runtime.table.digest"), width: 210)
-            column(copy("runtime.table.variants"), width: 100)
-            column(copy("runtime.table.size"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.reference"), width: 240)
+            CapsuleTableHeaderCell(text: copy("runtime.table.digest"), width: 210)
+            CapsuleTableHeaderCell(text: copy("runtime.table.variants"), width: 100)
+            CapsuleTableHeaderCell(text: copy("runtime.table.size"), width: 120)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func imageColumns(_ row: LocalImageRow) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(row.summary.reference.rawValue, width: 240, mono: true)
-            value(row.summary.digest, width: 210, mono: true)
-            value("\(row.summary.variants.count)", width: 100)
-            value(
-                ByteCountFormatter.string(
+            CapsuleTableValueCell(
+                text: row.summary.reference.rawValue,
+                width: 240,
+                monospaced: true
+            )
+            CapsuleTableValueCell(
+                text: row.summary.digest,
+                width: 210,
+                monospaced: true
+            )
+            CapsuleTableValueCell(text: "\(row.summary.variants.count)", width: 100)
+            CapsuleTableValueCell(
+                text: ByteCountFormatter.string(
                     fromByteCount: row.summary.variants.reduce(0) { $0 + $1.sizeBytes },
                     countStyle: .file
                 ),
@@ -201,7 +221,7 @@ struct LocalRuntimeResourcesView: View {
                     title: copy("runtime.inspector.container"),
                     identity: item.id.rawValue
                 ) {
-                    inspectorFacts([
+                    RuntimeFactList(facts: [
                         (copy("runtime.table.image"), item.imageReference),
                         (copy("runtime.table.state"), item.state.rawValue),
                         (copy("runtime.table.cpuTime"), cpu(item)),
@@ -222,7 +242,7 @@ struct LocalRuntimeResourcesView: View {
                     title: copy("runtime.inspector.image"),
                     identity: item.reference.rawValue
                 ) {
-                    inspectorFacts([
+                    RuntimeFactList(facts: [
                         (copy("runtime.table.digest"), item.digest),
                         (copy("runtime.table.variants"), "\(item.variants.count)"),
                         (copy("runtime.table.size"), ByteCountFormatter.string(
@@ -301,13 +321,13 @@ struct LocalRuntimeResourcesView: View {
             Text(failure.localizedMessage(locale: locale))
                 .foregroundStyle(theme.palette.warning.color)
         case .container(let detail):
-            inspectorFacts([
+            RuntimeFactList(facts: [
                 (copy("runtime.fact.readOnly"), yesNo(detail.readOnly)),
                 (copy("runtime.fact.mounts"), detail.mountSources.joined(separator: ", ").nilIfEmpty ?? copy("common.none")),
                 (copy("runtime.fact.networks"), detail.networkNames.joined(separator: ", ").nilIfEmpty ?? copy("common.none"))
             ])
         case .image(let detail):
-            inspectorFacts([
+            RuntimeFactList(facts: [
                 (copy("runtime.table.variants"), "\(detail.summary.variants.count)")
             ])
         case .idle, .volume, .network:
@@ -476,29 +496,6 @@ struct LocalRuntimeResourcesView: View {
         guard let bytes = model.localRuntimeStats?.values.first(where: { $0.id == item.id })?
             .memoryUsageBytes else { return copy("common.unknown") }
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .memory)
-    }
-
-    private func inspectorFacts(_ facts: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                RuntimeFactRow(title: fact.0, value: fact.1)
-            }
-        }
-    }
-
-    private func column(_ text: String, width: CGFloat) -> some View {
-        Text(text)
-            .font(CapsuleTypography.label)
-            .foregroundStyle(theme.palette.secondaryText.color)
-            .frame(width: width, alignment: .leading)
-    }
-
-    private func value(_ text: String, width: CGFloat, mono: Bool = false) -> some View {
-        Text(text)
-            .font(mono ? CapsuleTypography.mono : CapsuleTypography.body)
-            .foregroundStyle(theme.palette.primaryText.color)
-            .lineLimit(1)
-            .frame(width: width, alignment: .leading)
     }
 
     private func yesNo(_ value: Bool) -> String {

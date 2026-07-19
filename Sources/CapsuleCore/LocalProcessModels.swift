@@ -48,6 +48,17 @@ public struct LocalProcessEnvironment: Equatable, Sendable {
         self.values = values
     }
 
+    public static func system(
+        from source: [String: String] = ProcessInfo.processInfo.environment
+    ) -> Self {
+        let values = Self.allowedKeys.reduce(into: [String: String]()) { result, key in
+            if let value = source[key] {
+                result[key] = value
+            }
+        }
+        return (try? Self(values: values)) ?? .empty
+    }
+
     private init(values: [String: String], validated: Void) {
         self.values = values
     }

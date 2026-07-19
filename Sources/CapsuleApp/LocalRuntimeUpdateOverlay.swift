@@ -57,7 +57,7 @@ struct LocalRuntimeUpdateOverlay: View {
         ) {
             VStack(alignment: .leading, spacing: CapsuleSpacing.sm) {
                 StatusPill(text: copy("runtime.risk.elevated"), kind: .warning)
-                facts([
+                RuntimeFactList(facts: [
                     (copy("runtime.fact.operation"), plan.request.operation.rawValue.capitalized),
                     (copy("runtime.update.current"), currentVersion(plan)),
                     (copy("runtime.update.target"), plan.releaseSource.version.description),
@@ -193,14 +193,6 @@ struct LocalRuntimeUpdateOverlay: View {
             identifier: "local-runtime-update-overlay"
         ) {
             content()
-        }
-    }
-
-    private func facts(_ facts: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                RuntimeFactRow(title: fact.0, value: fact.1)
-            }
         }
     }
 

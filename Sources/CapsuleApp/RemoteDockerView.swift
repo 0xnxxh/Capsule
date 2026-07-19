@@ -486,16 +486,22 @@ struct RemoteDockerView: View {
             tableValue(row.resource.image, width: 180, monospaced: true)
             HStack {
                 StatusPill(
-                    text: resourceState(row.resource.state),
+                    text: RemoteDockerResourcePresentation.stateLabel(
+                        row.resource.state,
+                        locale: locale
+                    ),
                     kind: row.resource.state == "running" ? .healthy : .warning
                 )
                 Spacer()
             }
             .frame(width: 110)
-            tableValue(percent(row.stats?.cpuPercent), width: 85)
+            tableValue(
+                RemoteDockerResourcePresentation.percent(row.stats?.cpuPercent),
+                width: 85
+            )
             tableValue(
                 row.stats.map {
-                    "\($0.memoryUsage) · \(percent($0.memoryPercent))"
+                    "\($0.memoryUsage) · \(RemoteDockerResourcePresentation.percent($0.memoryPercent))"
                 } ?? "—",
                 width: 140
             )
@@ -537,7 +543,9 @@ struct RemoteDockerView: View {
             HStack {
                 StatusPill(
                     text: row.project.status,
-                    kind: composeStatusKind(row.project.status)
+                    kind: RemoteDockerResourcePresentation.composeStatusKind(
+                        row.project.status
+                    )
                 )
                 Spacer()
             }
@@ -752,30 +760,6 @@ struct RemoteDockerView: View {
         case .available(let version): version.displayValue
         case .unavailable: copy("docker.discovery.unavailable")
         }
-    }
-
-    private func percent(_ value: Double?) -> String {
-        value.map { String(format: "%.1f%%", $0) } ?? "—"
-    }
-
-    private func resourceState(_ value: String) -> String {
-        switch value.lowercased() {
-        case "running": copy("docker.resource.running")
-        case "restarting": copy("docker.resource.restarting")
-        case "exited", "stopped": copy("docker.resource.stopped")
-        default: value
-        }
-    }
-
-    private func composeStatusKind(_ value: String) -> CapsuleStatusKind {
-        let normalized = value.lowercased()
-        if normalized.contains("running") && !normalized.contains("partial") {
-            return .healthy
-        }
-        if normalized.contains("partial") || normalized.contains("degraded") {
-            return .warning
-        }
-        return .neutral
     }
 
     private func copy(_ key: String) -> String {

@@ -51,6 +51,7 @@ from .safe_commit import (
 from .task_utils import (
     archive_task_complete,
     find_task_by_name,
+    is_within_tasks_dir,
     resolve_task_dir,
     run_task_hooks,
 )
@@ -106,6 +107,32 @@ def _repo_relative_path(path: Path, repo_root: Path) -> str:
         return path.relative_to(repo_root).as_posix()
     except ValueError:
         return str(path)
+
+
+def _activate_created_task(task_dir: Path, repo_root: Path) -> None:
+    try:
+        from .active_task import resolve_context_key, set_active_task
+
+        if not resolve_context_key():
+            return
+        active = set_active_task(_repo_relative_path(task_dir, repo_root), repo_root)
+        if active:
+            print(
+                colored(
+                    f"Activated task for this session: {active.task_path}",
+                    Colors.GREEN,
+                ),
+                file=sys.stderr,
+            )
+            print(f"Source: {active.source}", file=sys.stderr)
+    except Exception as error:
+        print(
+            colored(
+                f"Warning: could not activate task for this session: {error}",
+                Colors.YELLOW,
+            ),
+            file=sys.stderr,
+        )
 
 
 # =============================================================================
@@ -390,22 +417,7 @@ def cmd_create(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
     else:
-        try:
-            from .active_task import resolve_context_key, set_active_task
-            if resolve_context_key():
-                try:
-                    rel_dir = task_dir.relative_to(repo_root).as_posix()
-                except ValueError:
-                    rel_dir = str(task_dir)
-                active = set_active_task(rel_dir, repo_root)
-                if active:
-                    print(
-                        colored(f"Activated task for this session: {active.task_path}", Colors.GREEN),
-                        file=sys.stderr,
-                    )
-                    print(f"Source: {active.source}", file=sys.stderr)
-        except Exception:
-            pass
+        _activate_created_task(task_dir, repo_root)
 
     print(colored(f"Created task: {dir_name}", Colors.GREEN), file=sys.stderr)
     print("", file=sys.stderr)
@@ -453,6 +465,17 @@ def cmd_archive(args: argparse.Namespace) -> int:
         from .tasks import iter_active_tasks
         for t in iter_active_tasks(tasks_dir):
             print(f"  - {t.dir_name}/", file=sys.stderr)
+        return 1
+
+    # Refuse to archive anything that isn't a real task directly under
+    # .trellis/tasks/. A mistyped name (e.g. "src") resolves to repo_root/src,
+    # which is a dir but not a task — without this guard archive would move the
+    # user's source directory out of the repo.
+    if not is_within_tasks_dir(task_dir, repo_root):
+        print(colored(
+            f"Error: refusing to archive '{task_name}': "
+            f"{task_dir} is not a task under {tasks_dir}",
+            Colors.RED), file=sys.stderr)
         return 1
 
     dir_name = task_dir.name

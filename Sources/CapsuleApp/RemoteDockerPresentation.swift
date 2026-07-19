@@ -85,3 +85,31 @@ extension RemoteDockerImageIdentity {
         "\(hostID.uuidString)\u{1F}\(id)\u{1F}\(reference)"
     }
 }
+
+enum RemoteDockerResourcePresentation {
+    static func percent(_ value: Double?) -> String {
+        value.map { String(format: "%.1f%%", $0) } ?? "—"
+    }
+
+    static func stateLabel(_ value: String, locale: Locale) -> String {
+        let key: String
+        switch value.lowercased() {
+        case "running": key = "docker.resource.running"
+        case "restarting": key = "docker.resource.restarting"
+        case "exited", "stopped": key = "docker.resource.stopped"
+        default: return value
+        }
+        return CapsuleCopy.localized(key, locale: locale)
+    }
+
+    static func composeStatusKind(_ value: String) -> CapsuleStatusKind {
+        let normalized = value.lowercased()
+        if normalized.contains("running") && !normalized.contains("partial") {
+            return .healthy
+        }
+        if normalized.contains("partial") || normalized.contains("degraded") {
+            return .warning
+        }
+        return .neutral
+    }
+}

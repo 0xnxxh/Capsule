@@ -191,28 +191,47 @@ struct AuditLogView: View {
 
     private var columns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("audit.column.time"), width: 170)
-            column(copy("audit.column.event"), width: 210)
-            column(copy("audit.column.outcome"), width: 110)
-            column(copy("audit.column.summary"), width: 300)
+            CapsuleTableHeaderCell(text: copy("audit.column.time"), width: 170)
+            CapsuleTableHeaderCell(text: copy("audit.column.event"), width: 210)
+            CapsuleTableHeaderCell(text: copy("audit.column.outcome"), width: 110)
+            CapsuleTableHeaderCell(text: copy("audit.column.summary"), width: 300)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func columns(_ record: AuditRecord) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(
-                record.occurredAt.formatted(date: .abbreviated, time: .standard),
+            CapsuleTableValueCell(
+                text: record.occurredAt.formatted(
+                    date: .abbreviated,
+                    time: .standard
+                ),
                 width: 170,
-                mono: true
+                monospaced: true,
+                lineLimit: 2,
+                showsHelp: true,
+                selectable: true
             )
-            value(record.kind.rawValue, width: 210, mono: true)
+            CapsuleTableValueCell(
+                text: record.kind.rawValue,
+                width: 210,
+                monospaced: true,
+                lineLimit: 2,
+                showsHelp: true,
+                selectable: true
+            )
             StatusPill(
                 text: copy("audit.outcome.\(record.outcome.rawValue)"),
                 kind: record.outcome.capsuleStatusKind
             )
             .frame(width: 110, alignment: .leading)
-            value(record.summary, width: 300)
+            CapsuleTableValueCell(
+                text: record.summary,
+                width: 300,
+                lineLimit: 2,
+                showsHelp: true,
+                selectable: true
+            )
         }
         .padding(.horizontal, CapsuleSpacing.sm)
         .accessibilityIdentifier("audit.row.\(record.id.uuidString)")
@@ -221,27 +240,6 @@ struct AuditLogView: View {
     private func clearAudit() {
         showingClear = false
         Task { await model.clearAudit() }
-    }
-
-    private func column(_ text: String, width: CGFloat) -> some View {
-        Text(text)
-            .font(CapsuleTypography.label)
-            .foregroundStyle(theme.palette.secondaryText.color)
-            .frame(width: width, alignment: .leading)
-    }
-
-    private func value(
-        _ text: String,
-        width: CGFloat,
-        mono: Bool = false
-    ) -> some View {
-        Text(text)
-            .font(mono ? CapsuleTypography.mono : CapsuleTypography.body)
-            .foregroundStyle(theme.palette.primaryText.color)
-            .lineLimit(2)
-            .help(text)
-            .textSelection(.enabled)
-            .frame(width: width, alignment: .leading)
     }
 
     private func copy(_ key: String) -> String {

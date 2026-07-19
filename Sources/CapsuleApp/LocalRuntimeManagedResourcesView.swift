@@ -134,23 +134,27 @@ struct LocalRuntimeManagedResourcesView: View {
 
     private var volumeColumns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("runtime.table.name"), width: 190)
-            column(copy("runtime.table.driver"), width: 120)
-            column(copy("runtime.table.format"), width: 100)
-            column(copy("runtime.table.size"), width: 130)
-            column(copy("runtime.table.kind"), width: 110)
+            CapsuleTableHeaderCell(text: copy("runtime.table.name"), width: 190)
+            CapsuleTableHeaderCell(text: copy("runtime.table.driver"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.format"), width: 100)
+            CapsuleTableHeaderCell(text: copy("runtime.table.size"), width: 130)
+            CapsuleTableHeaderCell(text: copy("runtime.table.kind"), width: 110)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func volumeColumns(_ row: LocalVolumeRow) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(row.summary.id.rawValue, width: 190, mono: true)
-            value(row.summary.driver, width: 120)
-            value(row.summary.format, width: 100)
-            value(format(row.summary.sizeBytes), width: 130)
-            value(
-                copy(row.summary.isAnonymous ? "runtime.value.anonymous" : "runtime.value.named"),
+            CapsuleTableValueCell(
+                text: row.summary.id.rawValue,
+                width: 190,
+                monospaced: true
+            )
+            CapsuleTableValueCell(text: row.summary.driver, width: 120)
+            CapsuleTableValueCell(text: row.summary.format, width: 100)
+            CapsuleTableValueCell(text: format(row.summary.sizeBytes), width: 130)
+            CapsuleTableValueCell(
+                text: copy(row.summary.isAnonymous ? "runtime.value.anonymous" : "runtime.value.named"),
                 width: 110
             )
         }
@@ -160,22 +164,33 @@ struct LocalRuntimeManagedResourcesView: View {
 
     private var networkColumns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("runtime.table.name"), width: 180)
-            column(copy("runtime.table.mode"), width: 120)
-            column(copy("runtime.table.plugin"), width: 120)
-            column(copy("runtime.table.ipv4"), width: 160)
-            column(copy("runtime.table.kind"), width: 100)
+            CapsuleTableHeaderCell(text: copy("runtime.table.name"), width: 180)
+            CapsuleTableHeaderCell(text: copy("runtime.table.mode"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.plugin"), width: 120)
+            CapsuleTableHeaderCell(text: copy("runtime.table.ipv4"), width: 160)
+            CapsuleTableHeaderCell(text: copy("runtime.table.kind"), width: 100)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func networkColumns(_ row: LocalNetworkRow) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(row.summary.id.rawValue, width: 180, mono: true)
-            value(row.summary.mode, width: 120)
-            value(row.summary.plugin, width: 120)
-            value(row.summary.ipv4Subnet ?? copy("common.none"), width: 160, mono: true)
-            value(copy(row.summary.isBuiltin ? "runtime.value.builtin" : "runtime.value.custom"), width: 100)
+            CapsuleTableValueCell(
+                text: row.summary.id.rawValue,
+                width: 180,
+                monospaced: true
+            )
+            CapsuleTableValueCell(text: row.summary.mode, width: 120)
+            CapsuleTableValueCell(text: row.summary.plugin, width: 120)
+            CapsuleTableValueCell(
+                text: row.summary.ipv4Subnet ?? copy("common.none"),
+                width: 160,
+                monospaced: true
+            )
+            CapsuleTableValueCell(
+                text: copy(row.summary.isBuiltin ? "runtime.value.builtin" : "runtime.value.custom"),
+                width: 100
+            )
         }
         .padding(.horizontal, CapsuleSpacing.sm)
         .accessibilityIdentifier("local-runtime-network-\(row.summary.id.rawValue)")
@@ -183,19 +198,23 @@ struct LocalRuntimeManagedResourcesView: View {
 
     private var registryColumns: some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            column(copy("runtime.table.endpoint"), width: 230)
-            column(copy("runtime.table.account"), width: 180)
-            column(copy("runtime.table.modified"), width: 180)
+            CapsuleTableHeaderCell(text: copy("runtime.table.endpoint"), width: 230)
+            CapsuleTableHeaderCell(text: copy("runtime.table.account"), width: 180)
+            CapsuleTableHeaderCell(text: copy("runtime.table.modified"), width: 180)
         }
         .padding(.horizontal, CapsuleSpacing.sm)
     }
 
     private func registryColumns(_ row: LocalRegistryRow) -> some View {
         HStack(spacing: CapsuleSpacing.sm) {
-            value(row.summary.endpoint.rawValue, width: 230, mono: true)
-            value(row.summary.account.rawValue, width: 180)
-            value(
-                row.summary.modifiedAt.formatted(date: .abbreviated, time: .shortened),
+            CapsuleTableValueCell(
+                text: row.summary.endpoint.rawValue,
+                width: 230,
+                monospaced: true
+            )
+            CapsuleTableValueCell(text: row.summary.account.rawValue, width: 180)
+            CapsuleTableValueCell(
+                text: row.summary.modifiedAt.formatted(date: .abbreviated, time: .shortened),
                 width: 180
             )
         }
@@ -212,7 +231,7 @@ struct LocalRuntimeManagedResourcesView: View {
                     title: copy("runtime.inspector.volume"),
                     identity: item.id.rawValue
                 ) {
-                    facts([
+                    RuntimeFactList(facts: [
                         (copy("runtime.table.driver"), item.driver),
                         (copy("runtime.table.format"), item.format),
                         (copy("runtime.table.size"), format(item.sizeBytes)),
@@ -233,7 +252,7 @@ struct LocalRuntimeManagedResourcesView: View {
                     title: copy("runtime.inspector.network"),
                     identity: item.id.rawValue
                 ) {
-                    facts([
+                    RuntimeFactList(facts: [
                         (copy("runtime.table.mode"), item.mode),
                         (copy("runtime.table.plugin"), item.plugin),
                         (copy("runtime.table.ipv4"), item.ipv4Subnet ?? copy("common.none")),
@@ -256,7 +275,7 @@ struct LocalRuntimeManagedResourcesView: View {
                     title: copy("runtime.inspector.registry"),
                     identity: item.endpoint.rawValue
                 ) {
-                    facts([
+                    RuntimeFactList(facts: [
                         (copy("runtime.table.account"), item.account.rawValue),
                         (copy("runtime.table.modified"), item.modifiedAt.formatted(date: .abbreviated, time: .standard)),
                         (copy("runtime.fact.secretOwner"), copy("runtime.registry.secretOwner.value"))
@@ -285,7 +304,7 @@ struct LocalRuntimeManagedResourcesView: View {
             Text(failure.localizedMessage(locale: locale))
                 .foregroundStyle(theme.palette.warning.color)
         case .volume(let detail):
-            facts([(copy("runtime.fact.source"), detail.source)])
+            RuntimeFactList(facts: [(copy("runtime.fact.source"), detail.source)])
             HStack {
                 Button(copy("runtime.action.revealFinder")) {
                     model.revealLocalRuntimePathInFinder(detail.source)
@@ -297,7 +316,7 @@ struct LocalRuntimeManagedResourcesView: View {
                 .buttonStyle(.capsuleSecondary)
             }
         case .network(let detail):
-            facts([
+            RuntimeFactList(facts: [
                 (copy("runtime.fact.gateway"), detail.ipv4Gateway ?? copy("common.none"))
             ])
         case .idle, .container, .image:
@@ -434,33 +453,10 @@ struct LocalRuntimeManagedResourcesView: View {
             .localizedCaseInsensitiveContains(query)
     }
 
-    private func facts(_ facts: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                RuntimeFactRow(title: fact.0, value: fact.1)
-            }
-        }
-    }
-
     private func format(_ bytes: UInt64?) -> String {
         bytes.map {
             ByteCountFormatter.string(fromByteCount: Int64($0), countStyle: .file)
         } ?? copy("common.unknown")
-    }
-
-    private func column(_ text: String, width: CGFloat) -> some View {
-        Text(text)
-            .font(CapsuleTypography.label)
-            .foregroundStyle(theme.palette.secondaryText.color)
-            .frame(width: width, alignment: .leading)
-    }
-
-    private func value(_ text: String, width: CGFloat, mono: Bool = false) -> some View {
-        Text(text)
-            .font(mono ? CapsuleTypography.mono : CapsuleTypography.body)
-            .foregroundStyle(theme.palette.primaryText.color)
-            .lineLimit(1)
-            .frame(width: width, alignment: .leading)
     }
 
     private func copy(_ key: String) -> String {

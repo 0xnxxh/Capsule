@@ -44,6 +44,33 @@ final class RemoteDockerWorkbenchPresentationTests: XCTestCase {
         XCTAssertEqual(selection.id, "container:\(hostID):sha256:container")
     }
 
+    func testSharedResourceFormattingKeepsListAndInspectorStatusConsistent() {
+        let locale = Locale(identifier: "en")
+
+        XCTAssertEqual(RemoteDockerResourcePresentation.percent(nil), "—")
+        XCTAssertEqual(RemoteDockerResourcePresentation.percent(12.34), "12.3%")
+        XCTAssertEqual(
+            RemoteDockerResourcePresentation.stateLabel("running", locale: locale),
+            CapsuleCopy.localized("docker.resource.running", locale: locale)
+        )
+        XCTAssertEqual(
+            RemoteDockerResourcePresentation.stateLabel("custom", locale: locale),
+            "custom"
+        )
+        XCTAssertEqual(
+            RemoteDockerResourcePresentation.composeStatusKind("running(3)"),
+            .healthy
+        )
+        XCTAssertEqual(
+            RemoteDockerResourcePresentation.composeStatusKind("partial"),
+            .warning
+        )
+        XCTAssertEqual(
+            RemoteDockerResourcePresentation.composeStatusKind("degraded"),
+            .warning
+        )
+    }
+
     func testEveryDockerFailureHasEnglishAndChineseCopy() throws {
         let failures: [RemoteDockerFailure] = [
             .invalidRequest, .hostMismatch, .requestMismatch, .requestStale,

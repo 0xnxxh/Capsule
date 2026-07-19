@@ -73,7 +73,7 @@ struct LocalRuntimeActionView: View {
                         kind: presentation.impact.irreversible ? .danger : .neutral
                     )
                 }
-                facts([
+                RuntimeFactList(facts: [
                     (copy("runtime.fact.operation"), presentation.operation),
                     (copy("runtime.fact.executable"), presentation.preview.executableURL.path),
                     (copy("runtime.fact.arguments"), presentation.preview.arguments.joined(separator: " ⏎ ")),
@@ -304,14 +304,6 @@ struct LocalRuntimeActionView: View {
                         .font(CapsuleTypography.mono)
                         .textSelection(.enabled)
                 }
-            }
-        }
-    }
-
-    private func facts(_ facts: [(String, String)]) -> some View {
-        VStack(alignment: .leading, spacing: CapsuleSpacing.xs) {
-            ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
-                RuntimeFactRow(title: fact.0, value: fact.1)
             }
         }
     }
