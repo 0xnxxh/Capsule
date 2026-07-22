@@ -47,15 +47,6 @@
 |Review:先按严重度列 finding，给精确 `file:line`、风险、缺失测试；推断必须回查调用链。
 |Deliver:说明原因/范围/影响/验证/风险，引用关键绝对路径与行号，不堆未请求后续任务。
 
-<!-- TRELLIS:START -->
-|Trellis:本仓库由 Trellis 管理；开始工作先运行 `python3 ./.trellis/scripts/get_context.py`，再按需要读取 `.trellis/workflow.md`、`.trellis/spec/`、`.trellis/tasks/` 与 `.trellis/workspace/`。`.trellis/tasks/`仅保留本地状态，不进入 Git 跟踪；禁止 `git add -f`，归档使用 `task.py archive <task> --no-commit`。
-|Triage:无 active task 时先分类；小任务仅询问是否创建 Trellis task，用户未要求建 task 则直接最小闭环；复杂任务需先征得建 task 同意并进入 planning。
-|Lifecycle:创建 task 不等于允许实现；Phase 1 先写/审 `prd.md`，复杂任务还需 `design.md` 与 `implement.md`，再 `task.py start` 后进入 Phase 2。
-|CodexInline:本会话默认主线程直接实现/检查，不委派实现或检查子代理；写代码前读相关 `.trellis/spec/.../index.md` 与必要指南，改完后运行 `trellis-check` 或等价验证。
-|Skills:规划/需求不清用 `trellis-brainstorm`；写代码前用 `trellis-before-dev`；质量验证用 `trellis-check`；重复 bug 用 `trellis-break-loop`；需要沉淀规则用 `trellis-update-spec`。
-|Commands:若平台提供 `/trellis:*` 命令优先使用；否则用 `.trellis/scripts/get_context.py` 与 `.trellis/scripts/task.py` 的本地命令替代，并转述关键输出。
-|Managed:保留 `TRELLIS:START/END` marker；此块由 Trellis 管理，未来 `trellis update` 可能覆盖块内内容；块外项目规则不得被 Trellis 更新改写。
-<!-- TRELLIS:END -->
 <!-- GRAPHIFY:START -->
 |graphify:`graphify-out/{graph.json,GRAPH_REPORT.md}`|god nodes|community structure|cross-file relationships
 |graphify rules:先读 `graphify-out/GRAPH_REPORT.md` 再看源码；跨模块问题优先 `graphify query`/`graphify path`/`graphify explain`；若存在 `graphify-out/wiki/index.md` 则优先导航该索引
