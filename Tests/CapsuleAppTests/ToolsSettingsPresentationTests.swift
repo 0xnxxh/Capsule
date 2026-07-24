@@ -4,6 +4,41 @@ import XCTest
 @testable import CapsuleApp
 
 final class ToolsSettingsPresentationTests: XCTestCase {
+    @MainActor
+    func testUpdateCommandDelegatesToOwnedUpdater() {
+        var checkCount = 0
+        let updater = CapsuleUpdateController(checkAction: {
+            checkCount += 1
+        })
+
+        updater.checkForUpdates()
+
+        XCTAssertEqual(checkCount, 1)
+    }
+
+    func testUpdateDistributionContractUsesVersionedGitHubRelease() throws {
+        let infoPlist = try String(
+            contentsOf: repositoryRoot.appendingPathComponent(
+                "Resources/Info.plist"
+            ),
+            encoding: .utf8
+        )
+        let package = try String(
+            contentsOf: repositoryRoot.appendingPathComponent("Package.swift"),
+            encoding: .utf8
+        )
+
+        XCTAssertTrue(package.contains("sparkle-project/Sparkle"))
+        XCTAssertTrue(package.contains(".product(name: \"Sparkle\""))
+        XCTAssertTrue(
+            infoPlist.contains(
+                "https://github.com/0xnxxh/Capsule/releases/latest/download/appcast.xml"
+            )
+        )
+        XCTAssertTrue(infoPlist.contains("SUPublicEDKey"))
+        XCTAssertTrue(infoPlist.contains("SUEnableDownloaderSystemProfiling"))
+    }
+
     func testSettingsSectionsHaveStableCompleteIdentity() {
         XCTAssertEqual(
             SettingsSection.allCases.map(\.rawValue),

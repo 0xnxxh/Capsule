@@ -24,5 +24,11 @@
     <string>15.0</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>SUEnableDownloaderSystemProfiling</key>
+    <false/>
+    <key>SUFeedURL</key>
+    <string>https://github.com/0xnxxh/Capsule/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>Ns/FToArH9WjZrnCMDQhpt4EKuvP+dO9nm843bxFcuA=</string>
 </dict>
 </plist>

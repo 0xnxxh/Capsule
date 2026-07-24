@@ -111,8 +111,11 @@ Apple `container` 路径由多个 narrow owner 组成：
 AppKit/WebKit 只存在于已批准边界：
 
 - `CapsuleApp.swift`：window/sheet configuration。
+- `CapsuleApp.swift`：应用生命周期持有 `SPUStandardUpdaterController`；SwiftUI command 只调用窄化的 `CapsuleUpdateController.checkForUpdates()`，feed 与公钥由 bundle `Info.plist` 固定。
 - `TerminalView.swift` / `TerminalSystemHandoff.swift`：Terminal bridge/handoff。
 - `TerminalEmulatorAdapter.swift`：离线 WebKit terminal owner。
+
+Release packaging 从 SwiftPM binary target 复制完整 `Sparkle.framework`（包括 Updater 与 XPC services）到 app bundle，注入版本后验证嵌套签名与隔离启动。`generate-appcast.sh` 仅使用本地 ignored private key 为版本化 DMG 生成固定 GitHub Release URL 的 appcast。
 
 视觉、响应式与辅助功能合同由 [design system](../design/00-design-system.md) 负责。
 

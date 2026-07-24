@@ -134,3 +134,15 @@
 - UI 不显示 mock success，不用颜色作为唯一状态信号，不隐藏 target、sample time、failure 或 destructive impact。
 - Recoverable feature failure 使用非阻塞 notice；只有 Trust/passphrase、最终 review、startup/security fatal state 可以阻塞背景，且同一时刻只展示一个阻塞层。
 - `CAPSULE_PERF_DIAGNOSTICS=1` 仅记录固定 body/interaction 名；默认关闭，不记录 target、command、path、secret 或 output。
+
+## R11 应用更新与分发
+
+用户可以从应用菜单检查并安装经过签名验证的 GitHub Release 更新。
+
+验收：
+
+- 应用菜单提供 English/简体中文的 `Check for Updates…` 入口，由应用生命周期持有的 Sparkle controller 执行。
+- Feed 固定为 `https://github.com/0xnxxh/Capsule/releases/latest/download/appcast.xml`，不接受用户输入或运行时重定向。
+- 每个 release 提供匹配版本的 `Capsule-v<version>.dmg` 与 `appcast.xml`，appcast 包含 Sparkle EdDSA signature。
+- Sparkle private key 不进入 Git、app bundle、日志或 release asset；应用只嵌入匹配公钥。
+- 当前 ad-hoc 签名且未 notarize 的产物在 README 明示 Gatekeeper 安装步骤，不表述为 Developer ID/notarized build。

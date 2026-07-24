@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 
 @main
@@ -92,6 +93,11 @@ struct CapsuleApp: App {
             height: galleryFixture.defaultHeight
         )
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button(copy("shell.command.checkForUpdates")) {
+                    appDelegate.updateController.checkForUpdates()
+                }
+            }
             CommandGroup(replacing: .appTermination) {
                 Button("Quit Capsule") {
                     Task {
@@ -436,7 +442,32 @@ enum Theme {
 }
 
 @MainActor
+final class CapsuleUpdateController {
+    private let checkAction: () -> Void
+
+    init(checkAction: @escaping () -> Void) {
+        self.checkAction = checkAction
+    }
+
+    convenience init() {
+        let controller = SPUStandardUpdaterController(
+            startingUpdater: true,
+            updaterDelegate: nil,
+            userDriverDelegate: nil
+        )
+        self.init {
+            controller.checkForUpdates(nil)
+        }
+    }
+
+    func checkForUpdates() {
+        checkAction()
+    }
+}
+
+@MainActor
 final class CapsuleAppDelegate: NSObject, NSApplicationDelegate {
+    let updateController = CapsuleUpdateController()
     weak var model: AppModel?
     private var terminationReplyPending = false
 

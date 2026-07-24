@@ -15,6 +15,7 @@ let package = Package(
         )
     ],
     dependencies: [
+        .package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.3"),
         .package(url: "https://github.com/orlandos-nl/Citadel.git", exact: "0.12.1"),
         .package(url: "https://github.com/Wellz26/swift-nio-ssh.git", exact: "0.3.6"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.81.0"),
@@ -37,7 +38,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "CapsuleApp",
-            dependencies: ["CapsuleCore"],
+            dependencies: [
+                "CapsuleCore",
+                .product(name: "Sparkle", package: "Sparkle")
+            ],
             resources: [
                 .copy("Resources/Terminal"),
                 .process("Resources/Localizable.xcstrings")

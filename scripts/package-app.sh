@@ -4,6 +4,7 @@ set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)
 export DEVELOPER_DIR=${DEVELOPER_DIR:-/Applications/Xcode-beta.app/Contents/Developer}
 configuration=${CAPSULE_CONFIGURATION:-release}
+swift_command=$(xcrun --find swift)
 app="$root/build/Capsule.app"
 contents="$app/Contents"
 macos="$contents/MacOS"
@@ -29,7 +30,7 @@ filter_known_dependency_warnings() {
 
 run_swift_build() {
   mkdir -p "$root/.build"
-  if swift build "$@" 2>"$swift_build_diagnostics"; then
+  if "$swift_command" build "$@" 2>"$swift_build_diagnostics"; then
     filter_known_dependency_warnings <"$swift_build_diagnostics" >&2
     return 0
   else
@@ -50,6 +51,13 @@ cp "$bin_path/Capsule" "$macos/Capsule"
 cp "$root/Resources/Info.plist" "$contents/Info.plist"
 cp "$root/Resources/Capsule.icns" "$resources/Capsule.icns"
 cp -R "$bin_path/Capsule_CapsuleApp.bundle" "$resources/"
+cp -R "$bin_path/Sparkle.framework" "$frameworks/"
+
+app_version=$(tr -d '[:space:]' <"$root/VERSION")
+build_number=$(tr -d '[:space:]' <"$root/BUILD_NUMBER")
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $app_version" "$contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $build_number" "$contents/Info.plist"
+/usr/bin/install_name_tool -add_rpath "@executable_path/../Frameworks" "$macos/Capsule"
 
 stdlib_tool=$(xcrun --find swift-stdlib-tool)
 "$stdlib_tool" \
@@ -59,6 +67,7 @@ stdlib_tool=$(xcrun --find swift-stdlib-tool)
   --platform macosx
 
 find "$frameworks" -type f -perm +111 -exec codesign --force --sign - {} \; 2>/dev/null || true
+codesign --force --deep --sign - "$frameworks/Sparkle.framework"
 codesign --force --deep --sign - "$app"
 codesign --verify --deep --strict "$app"
 echo "$app"

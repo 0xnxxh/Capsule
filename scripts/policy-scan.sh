@@ -61,6 +61,18 @@ if git grep -n "BEGIN OPENSSH PRIVATE KEY" -- Sources Tests Resources Package.sw
   exit 1
 fi
 
+if ! rg -q 'sparkle-project/Sparkle", exact: "2\.9\.3"' Package.swift \
+  || ! rg -q 'https://github\.com/0xnxxh/Capsule/releases/latest/download/appcast\.xml' Resources/Info.plist \
+  || rg -q 'SPARKLE_PUBLIC_KEY_PLACEHOLDER' Resources/Info.plist; then
+  echo "Sparkle dependency, feed, or public key contract is invalid" >&2
+  exit 1
+fi
+
+if git ls-files --error-unmatch sparkle_private_key >/dev/null 2>&1; then
+  echo "Sparkle private key must not be tracked" >&2
+  exit 1
+fi
+
 if {
   git diff --no-ext-diff --unified=0 -- . ':(exclude)scripts/policy-scan.sh'
   git diff --cached --no-ext-diff --unified=0 -- \

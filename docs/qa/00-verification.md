@@ -28,6 +28,14 @@ scripts/verify.sh
 
 `launch --verify` 使用临时 `CAPSULE_DATA_DIR` 并在退出时清理。
 
+该门还验证完整 `Sparkle.framework`、固定 GitHub feed、关闭 downloader profiling 和 app 内隔离启动。完整分发验证使用：
+
+```sh
+scripts/release-check.sh
+```
+
+它在标准门之上生成并验证 `Capsule-v<version>.dmg` 与 EdDSA-signed `appcast.xml`，并校验版本、GitHub Release URL 和签名字段。
+
 ## 开发期快速检查
 
 | 目的 | 命令 |
@@ -38,6 +46,9 @@ scripts/verify.sh
 | 局部测试 | `swift test --filter <TestCase>` |
 | Policy/secret scan | `scripts/policy-scan.sh` |
 | Release app | `scripts/package-app.sh` |
+| Release DMG | `scripts/package-dmg.sh` |
+| Signed Sparkle appcast | `scripts/generate-appcast.sh` |
+| Full distribution check | `scripts/release-check.sh` |
 | Run packaged app | `scripts/launch.sh` |
 | Rebuild and run | `scripts/launch.sh --rebuild` |
 | Debug packaged app | `scripts/launch.sh --debug` |

@@ -6,3 +6,4 @@ build/
 .DS_Store
 cache/
 tmp/
+sparkle_private_key

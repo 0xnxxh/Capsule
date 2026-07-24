@@ -95,4 +95,12 @@
 
 ## 发布安全门
 
+Sparkle 更新边界：
+
+- Sparkle 固定为审查过的 2.9.3；feed 只允许 `0xnxxh/Capsule` 的 GitHub Releases HTTPS appcast。
+- appcast DMG 必须由项目独立 EdDSA private key 签名；应用仅嵌入公钥并关闭 downloader system profiling。
+- private key 只允许存在于本地 ignored `sparkle_private_key` 或显式 `SPARKLE_PRIVATE_KEY` 路径；禁止跟踪、打包、上传或写入输出。
+- `release-check.sh` 验证 app bundle、嵌套 Sparkle framework、DMG、版本、固定下载 URL 和 `sparkle:edSignature`，任一缺失即停止发布。
+- 当前产物只有 ad-hoc code signature，没有 Developer ID signing/notarization；安装文档必须显式说明 Gatekeeper 边界。
+
 标准安全检查由 `scripts/policy-scan.sh` 和 [QA matrix](../qa/00-verification.md) 定义。任何新增 AppKit/WebKit、execution surface、stdin、persistence、dependency 或 external update source 都必须同步测试和本策略。
